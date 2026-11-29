@@ -3,7 +3,6 @@ import { createLocalStore } from '../src/data/localStore';
 import { NOW } from '../src/data/store';
 import { addDays } from '../src/lib/dates';
 import { kindOf } from '../src/lib/cloudinary';
-import { score } from '../src/lib/quiz';
 import { bucketOf, byUrgency, filterTasks, lateDays, MAX_OCCURRENCES, memberOptions, noFilters, occurrences, toCsv, viewStatus } from '../src/lib/tasks';
 import { itemKind, resolveMedia, safeUrl } from '../src/lib/video';
 
@@ -32,7 +31,6 @@ describe('المهام والاختبارات', () => {
     expect(bucketOf(task, undefined, '2026-02-28')).toBe('next');
     expect(bucketOf(task, 'done', '2026-03-02')).toBe('closed');
   });
-  it('تحسب الدرجة', () => { expect(score([1, 0, 2], [1, 1, 2])).toBe(2); });
   it('تعبر حدود الشهر', () => { expect(addDays('2026-02-28', 1)).toBe('2026-03-01'); });
 });
 

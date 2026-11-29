@@ -3,14 +3,17 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCollection, useSession } from '../../data/context';
 import type { Quiz } from '../../data/types';
+import { windowState } from '../../lib/quiz';
 import { Empty, PageHead, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 import QuizForm from './QuizForm';
+import { stamp } from './Review';
+import { quizTypeKey } from './tags';
 
 export default function QuizzesPage() {
   const { isAdmin } = useSession();
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const subjects = useSubjects();
   const quizzes = useCollection<Quiz>('quizzes', isAdmin ? {} : { where: ['published', '==', true] });
   const [params, setParams] = useSearchParams();
@@ -29,17 +32,21 @@ export default function QuizzesPage() {
       <Status loading={quizzes.loading} error={quizzes.error} />
       {!quizzes.loading && !quizzes.error && !shown.length && <Empty title={t('noQuizzes')} />}
       {shown.length > 0 && <ul className="card-grid">
-        {shown.map((q) => (
+        {shown.map((q) => { const state = windowState(q, Date.now()); return (
           <li key={q.id}>
             <Link to={`/quizzes/${q.id}`} className="row link">
               <span className={`tile tone-${subjects.tone(q.subjectId)}`}>{q.kind === 'pdf' ? <FileText size={22} aria-hidden /> : <ClipboardList size={22} aria-hidden />}</span>
               <span className="row-main"><strong>{q.title}</strong>
-                <span className="meta"><span>{subjects.nameOf(q.subjectId)}</span><span>{q.kind === 'pdf' ? t('pdf') : <>{t('questions')}: <bdi>{q.questions.length}</bdi></>}</span></span>
+                <span className="meta"><span>{subjects.nameOf(q.subjectId)}</span>{quizTypeKey(q) !== 'modeExam' && <span>{t(quizTypeKey(q))}</span>}
+                  {q.kind !== 'pdf' && <span>{t('questions')}: <bdi>{q.count ?? q.questions.length}</bdi></span>}
+                  {Boolean(q.duration) && <span><bdi>{q.duration}</bdi> {t('minutes')}</span>}
+                  {state === 'open' && Boolean(q.closesAt) && <span>{t('closesOn')} {stamp(q.closesAt!, lang)}</span>}</span>
               </span>
+              {state !== 'open' && <span className="tag">{t(state === 'soon' ? 'soonTag' : 'closedTag')}</span>}
               {isAdmin && <span className={`tag ${q.published ? 'done' : ''}`}>{t(q.published ? 'published' : 'draft')}</span>}
             </Link>
           </li>
-        ))}
+        ); })}
       </ul>}
       {adding && <QuizForm subjectId={filter} onClose={() => setAdding(false)} />}
     </>

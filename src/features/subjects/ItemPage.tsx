@@ -1,9 +1,9 @@
 import { Check, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, NotebookPen, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useDoc, useSession, useStore } from '../../data/context';
+import { useCollection, useDoc, useSession, useStore } from '../../data/context';
 import { NOW } from '../../data/store';
-import type { Item, Progress, Subject } from '../../data/types';
+import type { Item, Progress, Quiz, Subject } from '../../data/types';
 import { collectFiles } from '../../lib/files';
 import { partsOf } from '../../lib/lectures';
 import { loadPlayer, savePlayer } from '../../lib/playerPrefs';
@@ -41,6 +41,7 @@ function ItemView({ item }: { item: Item }) {
   const subjects = useSubjects();
   const subject = useDoc<Subject>(`subjects/${item.subjectId}`);
   const { tasks, rows, ready } = useTaskList();
+  const quizzes = useCollection<Quiz>('quizzes', isAdmin ? {} : { where: ['published', '==', true] });
   const path = `users/${user.uid}/progress/${item.id}`;
   const progress = useDoc<Progress>(path);
   const { watch, known, events } = useWatch(item.id, item.subjectId);
@@ -80,6 +81,9 @@ function ItemView({ item }: { item: Item }) {
   const lecturer = subject.data?.lecturers?.find((l) => l.id === item.lecturerId);
   const files = collectFiles({ items: [item] }).filter((f) => f.source === 'attachment');
   const linked = ready.filter((x) => x.itemId === item.id);
+  // اختبارات المحاضرة: المربوطة بها، والمربوطة بمهامها.
+  const viaTasks = new Set(linked.map((x) => x.quizId));
+  const related = quizzes.data.filter((q) => q.itemIds?.includes(item.id) || viaTasks.has(q.id));
   const back = `/subjects/${item.subjectId}?tab=${item.category}`;
 
   return (
@@ -164,7 +168,7 @@ function ItemView({ item }: { item: Item }) {
       </button>
       {playable && part && <a className="btn block" href={part.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden />{t('openLink')}</a>}
       {linked.length > 0 && tasks.data.length > 0 && <section className="group"><h2>{t('linkedTasks')}</h2>{rows(linked, () => ({ date: true }))}</section>}
-      {linked.some((x) => x.quizId) && <ul className="card">{[...new Set(linked.flatMap((x) => (x.quizId ? [x.quizId] : [])))].map((id) => <li key={id}><Link className="row link" to={`/quizzes/${id}`}><span className="tile small"><ClipboardList size={18} aria-hidden /></span><span className="row-main"><strong>{t('linkedQuiz')}</strong></span></Link></li>)}</ul>}
+      {related.length > 0 && <section className="group"><h2>{t('linkedQuizzes')}</h2><ul className="card">{related.map((q) => <li key={q.id}><Link className="row link" to={`/quizzes/${q.id}`}><span className="tile small"><ClipboardList size={18} aria-hidden /></span><span className="row-main"><strong>{q.title}</strong></span></Link></li>)}</ul></section>}
 
       </div>
       <div className="lecture-body">

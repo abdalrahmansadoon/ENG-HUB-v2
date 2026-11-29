@@ -1,38 +1,38 @@
-import { useEffect, useState } from 'react';
-import { useSession, useStore } from '../../data/context';
-import type { AnswerKey, Attempt, Quiz } from '../../data/types';
-import { score } from '../../lib/quiz';
+import { useSession } from '../../data/context';
+import type { AnswerKey, Quiz, QuizPaper } from '../../data/types';
+import { useDocs } from '../../data/useDocs';
+import { bestOf, isFinished, keyOpen, resultOf } from '../../lib/quiz';
+import { useMyAttempts, useNow } from '../quizzes/useAttempts';
 
 export interface QuizResult { quiz: Quiz; score: number; total: number; at: number }
 
-/** درجات العضو في الاختبارات التي سلّمها، محسوبة من إجاباته ومفتاح الاختبار. */
+/**
+ * أفضل درجة للعضو في كل اختبار أنهاه: من تصحيح المشرف، أو من إجاباته ومفتاح الاختبار
+ * إن كان مسموحاً بقراءته. اختبارات التدريب لا تدخل.
+ */
 export function useQuizResults(quizzes: Quiz[]) {
-  const store = useStore();
-  const { user } = useSession();
-  const ids = quizzes.filter((q) => q.kind === 'mcq').map((q) => q.id).sort().join(',');
-  const [attempts, setAttempts] = useState<Record<string, Attempt | null>>({});
-  const [keys, setKeys] = useState<Record<string, number[]>>({});
-  useEffect(() => {
-    if (!ids) return;
-    const stops: (() => void)[] = [];
-    const asked = new Set<string>();
-    for (const id of ids.split(',')) {
-      stops.push(store.watchDoc(`quizzes/${id}/attempts/${user.uid}`, (doc) => {
-        setAttempts((old) => ({ ...old, [id]: doc as unknown as Attempt | null }));
-        // المفتاح لا يُقرأ إلا بعد التسليم.
-        if (!doc || asked.has(id)) return;
-        asked.add(id);
-        stops.push(store.watchDoc(`quizzes/${id}/private/key`,
-          (key) => setKeys((old) => ({ ...old, [id]: (key as unknown as AnswerKey | null)?.answers ?? [] })), (e) => console.error(e)));
-      }, (e) => { console.error(e); setAttempts((old) => ({ ...old, [id]: null })); }));
-    }
-    return () => stops.forEach((stop) => stop());
-  }, [ids, store, user.uid]);
-  const results: QuizResult[] = quizzes.flatMap((quiz) => {
-    const attempt = attempts[quiz.id];
-    const key = keys[quiz.id];
-    return attempt && key?.length ? [{ quiz, score: score(attempt.answers, key), total: key.length, at: attempt.submittedAt }] : [];
+  const { rules5 } = useSession();
+  const now = useNow(60_000);
+  const counted = quizzes.filter((q) => q.mode !== 'practice' && (q.kind === 'mcq' || rules5));
+  const attempts = useMyAttempts(counted);
+  const finished = (q: Quiz) => (attempts[q.id] ?? []).filter((a) => isFinished(q, a, now));
+  // المفتاح (وورقة الأسئلة المحمية) لا يُطلبان إلا لمحاولة لم يصححها المشرف.
+  const needs = counted.filter((q) => q.kind === 'mcq' && finished(q).some((a) => !a.grade));
+  const docs = useDocs(needs.flatMap((q) => (keyOpen(q, attempts[q.id]?.[0], now)
+    ? [`quizzes/${q.id}/private/key`, ...(q.guarded ? [`quizzes/${q.id}/private/paper`] : [])] : [])));
+  const results: QuizResult[] = counted.flatMap((quiz) => {
+    const key = docs[`quizzes/${quiz.id}/private/key`] as unknown as AnswerKey | null | undefined;
+    const paper = docs[`quizzes/${quiz.id}/private/paper`] as unknown as QuizPaper | null | undefined;
+    const questions = quiz.guarded ? paper?.questions ?? [] : quiz.questions;
+    const scored = finished(quiz).flatMap((a) => {
+      const r = resultOf(quiz, questions, a, key);
+      return r ? [{ ...r, at: a.submittedAt ?? a.startedAt ?? quiz.createdAt }] : [];
+    });
+    const best = bestOf(scored);
+    return best && best.total ? [{ quiz, score: best.earned, total: best.total, at: best.at }] : [];
   }).sort((a, b) => b.at - a.at);
-  const loading = quizzes.some((q) => q.kind === 'mcq' && (attempts[q.id] === undefined || (attempts[q.id] && !keys[q.id])));
+  const loading = counted.some((q) => attempts[q.id] === undefined)
+    || needs.some((q) => keyOpen(q, attempts[q.id]?.[0], now)
+      && (docs[`quizzes/${q.id}/private/key`] === undefined || (q.guarded && docs[`quizzes/${q.id}/private/paper`] === undefined)));
   return { results, loading };
 }

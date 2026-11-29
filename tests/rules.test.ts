@@ -5,7 +5,7 @@
  */
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
+  collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
   type Firestore,
 } from 'firebase/firestore';
 import { readFileSync } from 'node:fs';
@@ -371,6 +371,98 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertSucceeds(getDocs(query(many(admin(), 'reports'), where('itemId', '==', 'lec1'))));
     await assertSucceeds(getDocs(query(many(admin(), 'reports'), orderBy('createdAt', 'desc'), limit(30))));
     await assertSucceeds(deleteDoc(at(admin(), 'reports/r1')));
+  });
+
+  const quizSeed = async (id: string, quiz: Record<string, unknown>, attempts: [string, Record<string, unknown>][] = []) => {
+    await env.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore() as unknown as Firestore;
+      await setDoc(at(db, `quizzes/${id}`), { published: true, questions: [], ...quiz });
+      await setDoc(at(db, `quizzes/${id}/private/key`), { answers: [0, ''] });
+      await setDoc(at(db, `quizzes/${id}/private/paper`), { questions: [{}, {}] });
+      for (const [uid, data] of attempts) await setDoc(at(db, `quizzes/${id}/attempts/${uid}`), data);
+    });
+  };
+  const sent = (extra = {}) => ({ answers: [0, 'x'], name: 'Sara', submittedAt: serverTimestamp(), ...extra });
+  const started = (extra = {}) => ({ answers: [-1, ''], name: 'Sara', startedAt: serverTimestamp(), savedAt: serverTimestamp(), leaves: 0, ...extra });
+  const ago = (minutes: number) => Timestamp.fromMillis(Date.now() - minutes * 60_000);
+
+  it('المؤقت: الأسئلة بعد البدء، والحفظ والتسليم داخل الوقت', async () => {
+    await quizSeed('timed', { count: 2, duration: 10, guarded: true });
+    await assertSucceeds(getDoc(at(sara(), 'probe5/r5')));
+    await assertSucceeds(getDoc(at(sara(), 'quizzes/timed/attempts/sara')));
+    await assertFails(getDoc(at(sara(), 'quizzes/timed/private/paper')));
+    const path = 'quizzes/timed/attempts/sara';
+    await assertFails(setDoc(at(sara(), path), sent()));
+    await assertFails(setDoc(at(sara(), path), started({ startedAt: ago(1) })));
+    await assertFails(setDoc(at(sara(), path), started({ answers: [-1] })));
+    await assertFails(setDoc(at(omar(), path), started({ name: 'Omar' })));
+    await assertSucceeds(setDoc(at(sara(), path), started()));
+    await assertSucceeds(getDoc(at(sara(), 'quizzes/timed/private/paper')));
+    await assertFails(getDoc(at(sara(), 'quizzes/timed/private/key')));
+    await assertSucceeds(updateDoc(at(sara(), path), { answers: [1, 'a'], savedAt: serverTimestamp(), leaves: 2 }));
+    await assertFails(updateDoc(at(sara(), path), { leaves: 1 }));
+    await assertFails(updateDoc(at(sara(), path), { startedAt: serverTimestamp() }));
+    await assertFails(updateDoc(at(sara(), path), { name: 'Omar' }));
+    await assertFails(updateDoc(at(sara(), path), { submittedAt: ago(1) }));
+    await assertSucceeds(updateDoc(at(sara(), path), { answers: [0, 'a'], submittedAt: serverTimestamp() }));
+    await assertFails(updateDoc(at(sara(), path), { answers: [1, 'b'] }));
+    await assertSucceeds(getDoc(at(sara(), 'quizzes/timed/private/key')));
+  });
+
+  it('المؤقت: بعد انتهاء الوقت لا حفظ، ويُقرأ المفتاح', async () => {
+    await quizSeed('late', { count: 2, duration: 10 }, [['sara', { answers: [-1, ''], name: 'Sara', startedAt: ago(20) }]]);
+    await assertFails(updateDoc(at(sara(), 'quizzes/late/attempts/sara'), { answers: [0, 'a'] }));
+    await assertSucceeds(getDoc(at(sara(), 'quizzes/late/private/key')));
+  });
+
+  it('موعد الفتح والإغلاق', async () => {
+    await quizSeed('soon', { count: 2, opensAt: Date.now() + 3_600_000 });
+    await assertFails(getDoc(at(sara(), 'quizzes/soon/private/paper')));
+    await assertFails(setDoc(at(sara(), 'quizzes/soon/attempts/sara'), sent()));
+    await quizSeed('closed', { count: 2, closesAt: Date.now() - 3_600_000 });
+    await assertFails(setDoc(at(sara(), 'quizzes/closed/attempts/sara'), sent()));
+    await assertSucceeds(getDoc(at(sara(), 'quizzes/closed/private/paper')));
+    await quizSeed('draftPaper', { published: false, count: 2 });
+    await assertFails(getDoc(at(sara(), 'quizzes/draftPaper/private/paper')));
+  });
+
+  it('عدد المحاولات', async () => {
+    await quizSeed('many', { count: 2, attempts: 2 });
+    await assertFails(setDoc(at(sara(), 'quizzes/many/attempts/sara_2'), sent()));
+    await assertSucceeds(setDoc(at(sara(), 'quizzes/many/attempts/sara'), sent()));
+    await assertSucceeds(setDoc(at(sara(), 'quizzes/many/attempts/sara_2'), sent({ n: 2 })));
+    await assertFails(setDoc(at(sara(), 'quizzes/many/attempts/sara_3'), sent({ n: 3 })));
+    await assertFails(setDoc(at(sara(), 'quizzes/many/attempts/omar_2'), sent({ n: 2 })));
+    await assertSucceeds(getDoc(at(sara(), 'quizzes/many/attempts/sara_2')));
+    await assertFails(getDoc(at(omar(), 'quizzes/many/attempts/sara_2')));
+  });
+
+  it('إظهار الإجابات حسب الإعداد', async () => {
+    const mine: [string, Record<string, unknown>][] = [['sara', { answers: [0, ''], name: 'Sara', submittedAt: ago(5) }]];
+    await quizSeed('never', { count: 2, reveal: 'never' }, mine);
+    await assertFails(getDoc(at(sara(), 'quizzes/never/private/key')));
+    await quizSeed('endLater', { count: 2, reveal: 'end', closesAt: Date.now() + 3_600_000 }, mine);
+    await assertFails(getDoc(at(sara(), 'quizzes/endLater/private/key')));
+    await quizSeed('ended', { count: 2, reveal: 'end', closesAt: Date.now() - 3_600_000 }, mine);
+    await assertSucceeds(getDoc(at(sara(), 'quizzes/ended/private/key')));
+    await assertFails(getDoc(at(omar(), 'quizzes/ended/private/key')));
+    await assertFails(getDoc(at(sara(), 'quizzes/ended/private/other')));
+  });
+
+  it('ملفات الحل من Cloudinary فقط، والتصحيح للمشرف وحده', async () => {
+    await quizSeed('files', { count: 1 });
+    const path = 'quizzes/files/attempts/sara';
+    const work = (url: string) => sent({ answers: ['تعليق'], urls: [url], names: ['حل'], slots: [0] });
+    await assertFails(setDoc(at(sara(), path), work('https://example.com/a.pdf')));
+    await assertFails(setDoc(at(sara(), path), { ...work('https://res.cloudinary.com/x/a.pdf'), names: [] }));
+    await assertFails(setDoc(at(sara(), path), { ...work('https://res.cloudinary.com/x/a.pdf'), grade: { marks: [9], earned: 9, note: '', by: 'sara' } }));
+    await assertSucceeds(setDoc(at(sara(), path), work('https://res.cloudinary.com/x/a.pdf')));
+    const grade = { grade: { marks: [8.5], earned: 8.5, note: 'جيد', by: 'boss' }, gradedAt: serverTimestamp() };
+    await assertFails(updateDoc(at(sara(), path), grade));
+    await assertFails(updateDoc(at(admin(), path), { ...grade, answers: ['x'] }));
+    await assertFails(updateDoc(at(admin(), path), { ...grade, grade: { ...grade.grade, by: 'omar' } }));
+    await assertSucceeds(updateDoc(at(admin(), path), grade));
+    await assertFails(updateDoc(at(sara(), path), { 'grade.earned': 10 }));
   });
 
   it('أي مسار غير معرّف مرفوض', async () => {

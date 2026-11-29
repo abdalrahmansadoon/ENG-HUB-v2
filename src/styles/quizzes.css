@@ -1,0 +1,103 @@
+/* حل الاختبارات وتصحيحها وطباعتها */
+.runner { display: grid; gap: 1rem; }
+.runner-bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; position: sticky; top: var(--appbar-h); z-index: 5; padding: .75rem 1rem; border: 1px solid var(--line-soft); border-radius: var(--radius-m); background: var(--surface); box-shadow: var(--shadow); }
+.runner-progress { flex: 1 1 7rem; display: grid; gap: .35rem; font-size: .9rem; font-weight: 500; }
+.runner-progress progress { width: 100%; height: 8px; border: 0; border-radius: 99px; overflow: hidden; background: var(--surface-2); appearance: none; }
+.runner-progress progress::-webkit-progress-bar { background: var(--surface-2); }
+.runner-progress progress::-webkit-progress-value { background: var(--primary); transition: inline-size .3s var(--ease); }
+.runner-progress progress::-moz-progress-bar { background: var(--primary); }
+.quiz-timer { display: inline-flex; align-items: center; gap: .5rem; min-height: 44px; padding: 0 .9rem; border-radius: var(--radius-m); background: var(--mat); color: var(--signal); font: 700 1.35rem/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.quiz-timer.low { background: var(--red-soft); color: var(--red); }
+.sync { flex-basis: 100%; color: var(--soft); font-size: .8rem; }
+.runner-body { display: grid; gap: 1rem; align-items: start; }
+.runner-body > .group { min-width: 0; }
+.q-palette { display: flex; flex-wrap: wrap; gap: .5rem; }
+.q-palette button { min-width: 44px; height: 44px; border: 1.5px solid var(--control); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); font: 700 1rem/1 var(--font-display); }
+.q-palette button.done { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
+.q-palette button[aria-current] { outline: 3px solid var(--signal); outline-offset: 2px; }
+.runner-nav { display: flex; flex-wrap: wrap; gap: .6rem; }
+.runner-nav .submit { margin-inline-start: auto; }
+.question:focus { outline: none; }
+.question:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.question > input, .question > textarea { width: 100%; }
+@media (min-width: 900px) {
+  .runner:not(.single) .runner-body { grid-template-columns: 14rem minmax(0, 1fr); }
+  .runner:not(.single) .q-palette { position: sticky; top: 6.5rem; display: grid; grid-template-columns: repeat(4, 1fr); padding: .9rem; border: 1px solid var(--line-soft); border-radius: var(--radius-l); background: var(--surface); }
+}
+@media (max-width: 479px) { .runner-nav > .btn { flex: 1 1 8rem; } .runner-nav .submit { flex-basis: 100%; margin: 0; } }
+
+.code-block { margin: 0; padding: .85rem 1rem; overflow-x: auto; border-radius: var(--radius-m); background: var(--surface-2); color: var(--ink); font: .85rem/1.6 ui-monospace, 'SFMono-Regular', Menlo, monospace; text-align: left; tab-size: 2; }
+.code-input { font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace; font-size: .85rem; }
+.answer > .rich { flex: 1; min-width: 0; }
+/* الأرقام والمعادلات تبقى باتجاهها، ومحاذاتها تتبع اتجاه الصفحة. */
+.answer > .rich, .q-text > .rich, .given > p, .given > .rich { text-align: -webkit-match-parent; text-align: match-parent; }
+.q-text > .rich { flex: 1; min-width: 0; }
+.answer .tag { flex: none; }
+.answer.chosen { border-color: var(--primary); background: var(--primary-soft); color: var(--on-primary-soft); }
+.answer .dot { flex: none; }
+.given { display: grid; gap: .25rem; padding: .7rem .9rem; border-radius: var(--radius-m); background: var(--surface-2); overflow-wrap: anywhere; }
+.given > span { color: var(--soft); font-size: .8rem; font-weight: 600; }
+.given p { white-space: pre-wrap; }
+.given.right { background: var(--green-soft); color: var(--green); }
+.given.right > span { color: inherit; }
+.q-mark { justify-self: end; color: var(--soft); font-size: .9rem; font-weight: 600; }
+
+.start-card { justify-items: start; }
+.start-card .facts { justify-self: stretch; }
+.attempt-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
+.attempt-tabs button { display: grid; justify-items: center; gap: .15rem; min-width: 6.5rem; min-height: 56px; padding: .5rem .9rem; border: 1.5px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); }
+.attempt-tabs button[aria-pressed='true'] { border-color: var(--primary); background: var(--primary-soft); color: var(--on-primary-soft); }
+.related { display: flex; flex-wrap: wrap; gap: .25rem .9rem; align-items: center; color: var(--soft); }
+.related a { display: inline-flex; align-items: center; min-height: 44px; color: var(--primary); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.pdf-preview > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--primary); font-weight: 600; }
+.pdf-preview iframe { width: 100%; height: min(75dvh, 50rem); border: 1px solid var(--line); border-radius: var(--radius-m); background: #fff; }
+
+/* نتائج المشرف */
+.quiz-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.25rem, 1fr)); gap: .6rem; margin: 0; }
+.quiz-figures > div { display: grid; align-content: space-between; gap: .25rem; padding: .75rem .85rem; border: 1px solid var(--line-soft); border-radius: var(--radius-m); background: var(--surface); }
+.quiz-figures dt { color: var(--soft); font-size: .85rem; }
+.quiz-figures dd { margin: 0; font: 700 1.6rem/1.2 var(--font-display); }
+.attempt-list > li { border-bottom: 1px solid var(--line-soft); }
+.attempt-list > li:last-child { border: 0; }
+.attempt-list > li > ul { padding: 0 1rem .6rem; }
+.attempt-list > li > ul > li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem 1rem; padding-block: .35rem; border-top: 1px dashed var(--line-soft); }
+.attempt-list .actions { margin: 0; align-items: center; }
+.attempt-score { font: 700 1.05rem/1 var(--font-display); }
+.mark-input { max-width: 9rem; }
+.grade-total { font: 700 1.2rem/1.3 var(--font-display); }
+
+/* محرر الأسئلة */
+@media (min-width: 900px) { dialog.wide { width: min(46rem, calc(100% - 2rem)); max-height: 92dvh; } }
+.form .settings-box { padding: .25rem 1rem; border: 1px solid var(--line); border-radius: var(--radius-m); }
+.form .settings-box[open] { padding-bottom: 1rem; }
+.type-row { display: grid; grid-template-columns: minmax(0, 1fr) 6.5rem; align-items: start; gap: 1rem; }
+.pick-list { max-height: 14rem; overflow-y: auto; }
+.question-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.question-tools .text-btn { margin-inline-start: auto; }
+.text-btn.start { justify-self: start; }
+fieldset[aria-invalid] { border: 2px solid var(--red); }
+
+/* الورقة المطبوعة */
+.paper { display: grid; gap: 1.25rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); }
+.paper > header { display: grid; gap: .5rem; padding-bottom: 1rem; border-bottom: 2px solid var(--ink); }
+.paper-name { margin-top: 1rem; padding-bottom: .25rem; border-bottom: 1px dotted var(--control); }
+.paper-question { display: grid; gap: .6rem; padding-bottom: 1rem; border-bottom: 1px solid var(--line-soft); break-inside: avoid; }
+.paper-question img { max-width: 100%; max-height: 18rem; justify-self: start; }
+.paper-options { display: grid; gap: .5rem; padding-inline-start: 2.35rem; }
+.paper-options li { display: flex; align-items: center; gap: .65rem; }
+.paper-options li.right { font-weight: 700; }
+.bubble { flex: none; display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border: 1.5px solid var(--ink); border-radius: 50%; font-size: .8rem; line-height: 1; }
+.bubble.square { border-radius: 4px; }
+.paper-lines { height: 3.6rem; flex: 1; background: repeating-linear-gradient(transparent 0 calc(1.8rem - 1px), var(--control) calc(1.8rem - 1px) 1.8rem); }
+.paper-lines.long { height: 10.8rem; }
+.answer-sheet { display: grid; gap: .9rem; }
+.answer-sheet li { display: flex; align-items: flex-start; gap: 1rem; break-inside: avoid; }
+.bubbles { display: flex; flex-wrap: wrap; gap: .6rem 1.25rem; }
+.bubbles > span { display: inline-flex; align-items: center; gap: .4rem; }
+@media print {
+  .paper { padding: 0; border: 0; }
+  .runner-bar { position: static; }
+  .code-block { white-space: pre-wrap; border: 1px solid #bbb; }
+  /* الخلفيات تُطبع حتى تظهر أسطر الكتابة. */
+  .paper-lines, .q-num { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

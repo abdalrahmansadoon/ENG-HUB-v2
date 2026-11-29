@@ -131,10 +131,12 @@ label.answer:hover { border-color: var(--control); }
 .answer.wrong { border-color: var(--red); background: var(--red-soft); color: var(--red); }
 .dot { width: 18px; flex: none; }
 .option-edit { display: flex; align-items: center; gap: .5rem; }
+.option-correct { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; cursor: pointer; }
 .thumb { max-height: 8rem; justify-self: start; border-radius: var(--radius-m); }
 .question img { justify-self: start; border-radius: var(--radius-m); }
-.score .meter-track { height: 12px; }
-.score .meter-value { font: 700 1.35rem/1 var(--font-display); color: var(--ink); }
+.quiz-score { display: grid; gap: .6rem; }
+.quiz-score .meter-track { height: 12px; }
+.quiz-score .meter-value { font: 700 1.35rem/1 var(--font-display); color: var(--ink); }
 
 /* الحساب */
 .person { display: grid; justify-items: center; text-align: center; gap: .35rem; padding: 1.5rem 1rem; border-radius: var(--radius-l); }

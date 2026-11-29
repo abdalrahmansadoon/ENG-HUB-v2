@@ -49,6 +49,27 @@ function seed(): Record<string, Data> {
     ],
   };
   db['quizzes/q1/private/key'] = { answers: [1, 1] };
+  // اختبار مؤقت بأنواع أسئلة متعددة: أسئلته في مستند لا يُقرأ قبل البدء.
+  db['quizzes/q2'] = {
+    title: 'اختبار مؤقت متنوع (مثال)', subjectId: 'calculus-1', kind: 'mcq', pdfUrl: '', published: true, createdAt: now - 1000,
+    description: 'مثال تجريبي: نهايات سريعة.', itemIds: ['i1'], mode: 'exam', duration: 15, opensAt: 0, closesAt: 0, attempts: 2, shuffle: false, reveal: 'submit', pass: 50,
+    guarded: true, count: 5, total: 10, questions: [],
+  };
+  db['quizzes/q2/private/paper'] = {
+    pdfUrl: '', questions: [
+      { text: 'قيمة $\\lim_{x \\to 0} \\frac{\\sin x}{x}$ هي:', imageUrl: '', options: ['$0$', '$1$', 'غير موجودة'] },
+      { text: 'حدد الدوال المتصلة على كل الأعداد الحقيقية.', imageUrl: '', options: ['$x^2$', '$1/x$', '$\\sin x$'], type: 'multi', marks: 2 },
+      { text: 'كل دالة قابلة للاشتقاق عند نقطة تكون متصلة عندها.', imageUrl: '', options: [], type: 'truefalse' },
+      { text: 'ما مشتقة $x^2$ عند $x = 3$؟', imageUrl: '', options: [], type: 'numeric', marks: 2 },
+      { text: 'اشرح بأسلوبك معنى النهاية.', imageUrl: '', options: [], type: 'long', marks: 4 },
+    ],
+  };
+  db['quizzes/q2/private/key'] = { answers: [1, 5, 0, '6', ''], explanations: ['من النهايات الأساسية.', '', '', 'المشتقة $2x$.', ''], tolerance: [0, 0, 0, 0, 0] };
+  db['quizzes/q3'] = {
+    title: 'واجب: ملف PDF (مثال)', subjectId: 'physics-1', kind: 'pdf', pdfUrl: 'https://example.com/exam.pdf', published: true, createdAt: now - 2000,
+    mode: 'assignment', count: 1, total: 20, questions: [],
+  };
+  db['quizzes/q3/private/key'] = { answers: [''] };
   // مذاكرة الطالب التجريبي: جلسات وأهداف وملاحظة وبطاقتان.
   const mine = (path: string, data: Data) => { db[`users/demo-student/${path}`] = data; };
   const session = (id: string, offset: number, subjectId: string, minutes: number, goal: string, extra: Data = {}) => mine(`sessions/${id}`, {
@@ -79,7 +100,7 @@ function seed(): Record<string, Data> {
   return db;
 }
 
-const DB_KEY = 'enghub.demo.db.v4';
+const DB_KEY = 'enghub.demo.db.v5';
 const USER_KEY = 'enghub.demo.user';
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => {

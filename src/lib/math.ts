@@ -33,3 +33,11 @@ export function splitMath(text: string): Part[] {
   flush();
   return parts;
 }
+
+/** اسم مقروء لنص فيه معادلة (لقارئ الشاشة)، أو undefined للنص العادي. */
+export function spokenName(text: string): string | undefined {
+  const parts = splitMath(text);
+  if (parts.every((p) => p.type === 'text')) return undefined;
+  return parts.map((p) => (p.type === 'text' ? p.value : ` ${p.value.replace(/\\([a-zA-Z]+)/g, ' $1 ').replace(/[{}\\]/g, ' ')} `))
+    .join('').replace(/\s+/g, ' ').trim();
+}

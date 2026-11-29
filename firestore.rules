@@ -772,30 +772,97 @@ service cloud.firestore {
         }
       }
 
+      // مستند غير موجود؛ نجاح قراءته يعني أن قواعد الاختبارات المتقدمة منشورة.
+      match /probe5/{docId} {
+        allow read: if signedIn();
+      }
+
       match /quizzes/{quizId} {
         function quiz() { return get(/databases/$(database)/documents/v2/main/quizzes/$(quizId)).data; }
+        function attemptAt(id) { return /databases/$(database)/documents/v2/main/quizzes/$(quizId)/attempts/$(id); }
+        // أوقات الفتح والإغلاق بالملي ثانية، و0 دون حد. المهلة بعد الانتهاء 90 ثانية.
+        function opened() { return request.time.toMillis() >= quiz().get('opensAt', 0); }
+        function notClosed() { return quiz().get('closesAt', 0) == 0 || request.time.toMillis() <= quiz().get('closesAt', 0) + 90000; }
+        function timed() { return quiz().get('duration', 0) > 0; }
+        function inTime(startedAt) { return request.time <= startedAt + duration.value(quiz().get('duration', 0), 'm') + duration.value(90, 's'); }
+        function finished(attempt) { return 'submittedAt' in attempt || (timed() && (!inTime(attempt.startedAt) || !notClosed())); }
+
+        // متى يقرأ العضو الإجابات الصحيحة: بعد انتهاء محاولته الأولى، وحسب إعداد المشرف.
+        function revealed() {
+          let reveal = quiz().get('reveal', 'submit');
+          return reveal != 'never'
+            && exists(attemptAt(request.auth.uid))
+            && finished(get(attemptAt(request.auth.uid)).data)
+            && (reveal == 'submit' || (quiz().get('closesAt', 0) > 0 && request.time.toMillis() > quiz().get('closesAt', 0) + 90000));
+        }
 
         allow read: if v2Admin() || (signedIn() && resource.data.published == true);
         allow write: if v2Admin();
 
-        // الإجابات الصحيحة لا تُقرأ إلا بعد تسليم المحاولة.
+        // key: الإجابات الصحيحة. paper: أسئلة الاختبار المؤقت أو المجدول، لا تُقرأ قبل فتحه أو بدء المؤقت.
         match /private/{docId} {
           allow read: if v2Admin()
-            || (signedIn() && exists(/databases/$(database)/documents/v2/main/quizzes/$(quizId)/attempts/$(request.auth.uid)));
+            || (signedIn() && docId == 'key' && revealed())
+            || (signedIn() && docId == 'paper' && quiz().published == true && opened()
+                  && (!timed() || exists(attemptAt(request.auth.uid))));
           allow write: if v2Admin();
         }
 
-        // محاولة واحدة لا تُعدَّل. الدرجة تُحسب من الإجابات ولا تُخزَّن.
-        match /attempts/{uid} {
-          allow get: if isSelf(uid) || v2Admin();
+        // معرف المحاولة الأولى معرف العضو، وما بعدها uid_2 وuid_3. الدرجة تُحسب من الإجابات أو يضعها المشرف.
+        match /attempts/{attemptId} {
+          function mine() { return signedIn() && (attemptId == request.auth.uid || attemptId.matches(request.auth.uid + '_[0-9]{1,2}')); }
+          function idFor(n) { return n == 1 ? request.auth.uid : request.auth.uid + '_' + string(n); }
+          function okUrl(urls, i) { return urls.size() <= i || (urls[i] is string && urls[i].matches('https://res[.]cloudinary[.]com/.*')); }
+          function okFiles(d) {
+            let urls = d.get('urls', []);
+            return urls is list && urls.size() <= 10
+              && d.get('names', []) is list && d.get('names', []).size() == urls.size()
+              && d.get('slots', []) is list && d.get('slots', []).size() == urls.size()
+              && okUrl(urls, 0) && okUrl(urls, 1) && okUrl(urls, 2) && okUrl(urls, 3) && okUrl(urls, 4)
+              && okUrl(urls, 5) && okUrl(urls, 6) && okUrl(urls, 7) && okUrl(urls, 8) && okUrl(urls, 9);
+          }
+          function validWork(d) {
+            return d.answers is list && d.answers.size() == quiz().get('count', quiz().questions.size())
+              && d.get('leaves', 0) is int && d.get('leaves', 0) >= 0
+              && okFiles(d);
+          }
+          function validStart() {
+            let d = request.resource.data;
+            let n = d.get('n', 1);
+            return d.keys().hasOnly(['answers', 'name', 'submittedAt', 'startedAt', 'savedAt', 'n', 'leaves', 'urls', 'names', 'slots'])
+              && between(n, 1, quiz().get('attempts', 1)) && attemptId == idFor(n)
+              && validWork(d) && ownName(d.name)
+              // المؤقتة تبدأ بوقت الخادم ثم تُسلَّم، وغيرها تُسلَّم مرة واحدة.
+              && (timed()
+                    ? ('startedAt' in d && d.startedAt == request.time && !('submittedAt' in d))
+                    : ('submittedAt' in d && d.submittedAt == request.time && !('startedAt' in d)));
+          }
+          // حفظ إجابات محاولة مؤقتة قبل تسليمها وفي وقتها.
+          function validSave() {
+            let d = request.resource.data;
+            return timed() && !('submittedAt' in resource.data) && 'startedAt' in resource.data
+              && d.diff(resource.data).affectedKeys().hasOnly(['answers', 'savedAt', 'submittedAt', 'leaves', 'urls', 'names', 'slots'])
+              && inTime(resource.data.startedAt) && notClosed()
+              && validWork(d)
+              && d.get('leaves', 0) >= resource.data.get('leaves', 0)
+              && (!('submittedAt' in d) || d.submittedAt == request.time);
+          }
+          // تصحيح المشرف: لا يغير إجابات الطالب.
+          function validGrade() {
+            let d = request.resource.data;
+            return v2Admin()
+              && d.diff(resource.data).affectedKeys().hasOnly(['grade', 'gradedAt'])
+              && d.grade.keys().hasOnly(['marks', 'earned', 'note', 'by'])
+              && d.grade.marks is list && d.grade.earned is number
+              && text(d.grade.note, 0, 2000)
+              && d.grade.by == request.auth.uid
+              && d.gradedAt == request.time;
+          }
+
+          allow get: if mine() || v2Admin();
           allow list: if v2Admin();
-          allow create: if isSelf(uid)
-            && quiz().published == true
-            && request.resource.data.keys().hasOnly(['answers', 'name', 'submittedAt'])
-            && request.resource.data.answers is list
-            && request.resource.data.answers.size() == quiz().questions.size()
-            && ownName(request.resource.data.name)
-            && request.resource.data.submittedAt == request.time;
+          allow create: if mine() && quiz().published == true && opened() && notClosed() && validStart();
+          allow update: if (mine() && validSave()) || validGrade();
           allow delete: if v2Admin();
         }
       }

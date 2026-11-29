@@ -25,9 +25,11 @@ export function useRules() {
   const second = useProbe('meta/r2', 'enghub.rules2');
   const third = useProbe('probe/r3', 'enghub.rules3');
   const fourth = useProbe('probe4/r4', 'enghub.rules4');
+  const fifth = useProbe('probe5/r5', 'enghub.rules5');
   return {
-    rules2: second.ok || third.ok || fourth.ok, rulesOld: second.refused,
-    rules3: third.ok || fourth.ok, rules3Old: third.refused,
-    rules4: fourth.ok, rules4Old: fourth.refused,
+    rules2: second.ok || third.ok || fourth.ok || fifth.ok, rulesOld: second.refused,
+    rules3: third.ok || fourth.ok || fifth.ok, rules3Old: third.refused,
+    rules4: fourth.ok || fifth.ok, rules4Old: fourth.refused,
+    rules5: fifth.ok, rules5Old: fifth.refused,
   };
 }

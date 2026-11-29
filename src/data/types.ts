@@ -74,13 +74,51 @@ export interface Message { id: string; uid: string; name: string; text: string; 
 export interface Room { id: string; locked: boolean }
 export interface Mute { id: string; name: string }
 
-export interface Question { text: string; imageUrl: string; options: string[] }
+export type QuestionType = 'single' | 'multi' | 'truefalse' | 'short' | 'long' | 'numeric' | 'file';
+export interface Question {
+  text: string; imageUrl: string; options: string[];
+  // اختيارية: أسئلة الاختبارات الأقدم اختيار واحد بدرجة واحدة.
+  type?: QuestionType; marks?: number; code?: string; level?: 'easy' | 'medium' | 'hard'; tags?: string[];
+}
+export type QuizMode = 'exam' | 'practice' | 'assignment';
+/** متى يقرأ الطالب الإجابات الصحيحة: بعد التسليم، أو بعد موعد الإغلاق، أو لا يقرؤها. */
+export type Reveal = 'submit' | 'end' | 'never';
 export interface Quiz {
   id: string; title: string; subjectId: string; kind: 'mcq' | 'pdf'; pdfUrl: string;
   questions: Question[]; published: boolean; createdAt: number;
+  // الحقول التالية اختيارية: الاختبارات الأقدم لا تحملها.
+  description?: string; itemIds?: string[]; mode?: QuizMode;
+  /** بالدقائق، و0 دون مؤقت */
+  duration?: number;
+  /** بالملي ثانية، و0 دون حد */
+  opensAt?: number; closesAt?: number;
+  attempts?: number; shuffle?: boolean; reveal?: Reveal;
+  /** درجة النجاح بالنسبة المئوية، و0 دونها */
+  pass?: number;
+  /** الدرجة الكلية */
+  total?: number;
+  /** عدد الإجابات المطلوبة في المحاولة */
+  count?: number;
+  /** الأسئلة في private/paper حتى لا تُقرأ قبل فتح الاختبار أو بدء المؤقت */
+  guarded?: boolean;
 }
-export interface AnswerKey { id: string; answers: number[] }
-export interface Attempt { id: string; name: string; answers: number[]; submittedAt: number }
+/** رقم الاختيار، أو قناع الاختيارات، أو نص. -1 أو نص فارغ: دون إجابة. */
+export type Answer = number | string;
+export interface AnswerKey { id: string; answers: Answer[]; explanations?: string[]; tolerance?: number[] }
+export interface QuizPaper { id: string; questions: Question[]; pdfUrl?: string }
+/** تصحيح المشرف: درجة لكل سؤال. */
+export interface Grade { marks: number[]; earned: number; note: string; by: string }
+export interface Attempt {
+  id: string; name: string; answers: Answer[]; submittedAt?: number;
+  /** رقم المحاولة، ويغيب في الأولى */
+  n?: number;
+  startedAt?: number; savedAt?: number;
+  /** مرات مغادرة الصفحة أثناء الاختبار */
+  leaves?: number;
+  /** ملفات الحل، وslots رقم سؤال كل ملف */
+  urls?: string[]; names?: string[]; slots?: number[];
+  grade?: Grade; gradedAt?: number;
+}
 
 /* بيانات المذاكرة خاصة بصاحبها: users/{uid}/… */
 export type SessionStatus = 'planned' | 'done' | 'skipped';
