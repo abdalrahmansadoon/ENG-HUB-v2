@@ -32,7 +32,7 @@ export function useSearchEntries() {
     return [
       ...tasks.data.map((x): Entry => ({ id: x.id, type: 'task', title: x.title, body: `${x.details} ${about(x.subjectId)}`, subjectId: x.subjectId, to: taskPath(x) })),
       ...subjects.data.map((s): Entry => ({ id: s.id, type: 'subject', title: subjects.label(s), body: `${s.name} ${s.nameEn}`, subjectId: s.id, to: `/subjects/${s.id}` })),
-      ...items.data.map((i): Entry => ({ id: i.id, type: 'item', title: i.title, body: `${i.group} ${t(i.category)} ${about(i.subjectId)}`, subjectId: i.subjectId, to: `/subjects/${i.subjectId}/items/${i.id}` })),
+      ...items.data.map((i): Entry => ({ id: i.id, type: 'item', title: i.title, body: `${i.group} ${t(i.category)} ${i.description ?? ''} ${(i.files ?? []).map((f) => f.name).join(' ')} ${about(i.subjectId)}`, subjectId: i.subjectId, to: `/subjects/${i.subjectId}/items/${i.id}` })),
       ...quizzes.data.map((q): Entry => ({ id: q.id, type: 'quiz', title: q.title, body: about(q.subjectId), subjectId: q.subjectId, to: `/quizzes/${q.id}` })),
       ...announcements.data.map((a): Entry => ({ id: a.id, type: 'announcement', title: a.title, body: `${a.body} ${about(a.subjectId)}`, subjectId: a.subjectId, to: `/announcements#${a.id}` })),
       ...notes.data.map((n): Entry => ({ id: n.id, type: 'note', title: n.title || t('untitled'), body: `${n.body} ${n.tags.join(' ')} ${about(n.subjectId)}`, subjectId: n.subjectId, to: `/notes/${n.id}` })),

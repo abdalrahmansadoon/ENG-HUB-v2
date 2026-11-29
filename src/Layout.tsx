@@ -1,4 +1,4 @@
-import { Bell, BookOpen, CalendarDays, ChartColumn, ClipboardList, House, Layers, LayoutGrid, ListChecks, Megaphone, MessagesSquare, Moon, NotebookPen, Search, Sun, Timer } from 'lucide-react';
+import { Bell, BookOpen, CalendarDays, ChartColumn, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, MessagesSquare, Moon, NotebookPen, Search, Sun, Timer } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useBackend, useSession } from './data/context';
@@ -14,7 +14,7 @@ import { usePrefs } from './ui/prefs';
 
 const SearchDialog = lazy(() => import('./features/search/SearchDialog'));
 /** أقسام تظهر على الهاتف تحت «المزيد». */
-const underMore = /^\/(more|calendar|study|notes|cards|quizzes|stats|announcements|notifications|profile)(\/|$)/;
+const underMore = /^\/(more|calendar|study|notes|cards|files|quizzes|stats|announcements|notifications|profile)(\/|$)/;
 
 export default function Layout() {
   const { demo } = useBackend();
@@ -51,8 +51,8 @@ export default function Layout() {
   }, []);
 
   const chat = location.pathname.startsWith('/chat');
-  // صفحات القراءة (محاضرة أو اختبار) أضيق من صفحات التصفح.
-  const reading = /^\/(quizzes\/[^/]+|subjects\/[^/]+\/items\/[^/]+|notes\/[^/]+|cards(\/[^/]+)?\/review)/.test(location.pathname);
+  // صفحات القراءة (اختبار أو ملاحظة) أضيق من صفحات التصفح.
+  const reading = /^\/(quizzes\/[^/]+|notes\/[^/]+|cards(\/[^/]+)?\/review)/.test(location.pathname);
   const home = { to: '/', label: t('home'), Icon: House, badge: 0 };
   const taskLink = { to: '/tasks', label: t('tasks'), Icon: ListChecks, badge };
   const subjects = { to: '/subjects', label: t('subjects'), Icon: BookOpen, badge: 0 };
@@ -61,6 +61,7 @@ export default function Layout() {
   const calendar = { to: '/calendar', label: t('calendar'), Icon: CalendarDays, badge: 0 };
   const study = { to: '/study', label: t('study'), Icon: Timer, badge: 0 };
   const tools = [
+    { to: '/files', label: t('files'), Icon: FolderOpen, badge: 0 },
     { to: '/notes', label: t('notes'), Icon: NotebookPen, badge: 0 },
     { to: '/cards', label: t('flashcards'), Icon: Layers, badge: 0 },
     { to: '/stats', label: t('stats'), Icon: ChartColumn, badge: 0 },

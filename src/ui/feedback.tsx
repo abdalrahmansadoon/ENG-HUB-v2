@@ -20,7 +20,15 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const answer = useRef<(v: boolean) => void>(() => {});
   // النافذة المنبثقة تغطي كل ما خارجها، فنعرض التنبيه داخلها إن كانت مفتوحة.
   const [host, setHost] = useState<Element>(document.body);
-  useLayoutEffect(() => { setHost([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body); }, [note]);
+  // وإذا أُغلقت النافذة بعد ظهور التنبيه (كما بعد الحفظ) ننقله خارجها كي لا يختفي معها.
+  useLayoutEffect(() => {
+    if (!note) return;
+    const pick = () => setHost([...document.querySelectorAll('dialog[open]')].at(-1) ?? document.body);
+    pick();
+    const watch = new MutationObserver(pick);
+    watch.observe(document.body, { childList: true, subtree: true });
+    return () => watch.disconnect();
+  }, [note]);
   useEffect(() => {
     if (!note) return;
     const id = setTimeout(() => setNote(null), note.bad ? 6000 : 3000);

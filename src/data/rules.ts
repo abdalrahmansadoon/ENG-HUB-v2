@@ -24,5 +24,10 @@ function useProbe(path: string, key: string) {
 export function useRules() {
   const second = useProbe('meta/r2', 'enghub.rules2');
   const third = useProbe('probe/r3', 'enghub.rules3');
-  return { rules2: second.ok || third.ok, rulesOld: second.refused, rules3: third.ok, rules3Old: third.refused };
+  const fourth = useProbe('probe4/r4', 'enghub.rules4');
+  return {
+    rules2: second.ok || third.ok || fourth.ok, rulesOld: second.refused,
+    rules3: third.ok || fourth.ok, rules3Old: third.refused,
+    rules4: fourth.ok, rules4Old: fourth.refused,
+  };
 }

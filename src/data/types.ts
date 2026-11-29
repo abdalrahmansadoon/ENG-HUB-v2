@@ -1,11 +1,31 @@
-export interface Subject { id: string; name: string; nameEn: string; icon: string; order: number; year: string; term: string }
+export interface Lecturer { id: string; name: string; bio: string; photo: string }
+export interface Subject {
+  id: string; name: string; nameEn: string; icon: string; order: number; year: string; term: string;
+  description?: string;
+  /** بترتيب العرض */
+  lecturers?: Lecturer[];
+}
 
 export type ItemCategory = 'lectures' | 'sheets' | 'exams' | 'resources';
 export interface Item {
   id: string; subjectId: string; category: ItemCategory; title: string; url: string;
   /** اسم الدكتور أو المجلد، اختياري */
   group: string; createdAt: number;
+  // الحقول التالية اختيارية: المحتوى الأقدم لا يحملها.
+  description?: string; number?: number; lecturerId?: string;
+  /** أجزاء المحاضرة. رابط `url` يبقى رابط الجزء الأول. */
+  parts?: VideoPart[];
+  files?: Attachment[];
+  /** نسبة المشاهدة المطلوبة للاكتمال */
+  required?: number;
 }
+export interface VideoPart { id: string; title: string; url: string; captions?: string }
+/** ما شوهد من جزء واحد: آخر موضع ومدة الفيديو بالثواني، والفترات التي شوهدت فعلاً "0-35,120-300". */
+export interface PartState { pos: number; dur: number; seen: string; at: number }
+/** متابعة مشاهدة محاضرة، خاصة بصاحبها. المعرف هو معرف المحتوى. */
+export interface Watch { id: string; subjectId: string; parts: Record<string, PartState>; views: number; at: number }
+/** بلاغ عن مشكلة في فيديو أو ملف، يقرؤه المشرف. */
+export interface Report { id: string; itemId: string; subjectId: string; part: string; text: string; uid: string; name: string; createdAt: number }
 export interface Progress { id: string; subjectId: string; at: number }
 
 export type Priority = 'low' | 'normal' | 'high' | 'urgent';

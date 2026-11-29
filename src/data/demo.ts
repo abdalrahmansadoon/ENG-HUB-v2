@@ -26,7 +26,19 @@ function seed(): Record<string, Data> {
   const item = (id: string, subjectId: string, category: string, title: string, url: string, group = '') => {
     db[`items/${id}`] = { subjectId, category, title, url, group, createdAt: now };
   };
-  item('i1', 'calculus-1', 'lectures', 'مثال لمحاضرة فيديو', 'https://www.youtube.com/watch?v=WUvTyaaNkzM', 'مثال');
+  const video = 'https://www.youtube.com/watch?v=WUvTyaaNkzM';
+  db['subjects/calculus-1'] = {
+    ...db['subjects/calculus-1'], description: 'وصف تجريبي للمادة: النهايات والاتصال والاشتقاق وتطبيقاته.',
+    lecturers: [{ id: 'l1', name: 'محاضر المادة (مثال)', bio: 'المحاضرات الأساسية', photo: '' }],
+  };
+  item('i1', 'calculus-1', 'lectures', 'مثال لمحاضرة فيديو', video);
+  Object.assign(db['items/i1'], {
+    number: 1, lecturerId: 'l1', description: 'وصف تجريبي: تعريف النهاية، ثم أمثلة مثل $\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$',
+    parts: [{ id: 'main', title: 'الشرح النظري (مثال)', url: video }, { id: 'p2', title: 'حل المسائل (مثال)', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' }],
+    files: [{ name: 'ملخص القوانين (مثال)', url: 'https://example.com/summary.pdf' }],
+  });
+  item('i3', 'calculus-1', 'lectures', 'محاضرة ثانية (مثال)', video);
+  Object.assign(db['items/i3'], { number: 2, lecturerId: 'l1', createdAt: now + 1 });
   item('i2', 'calculus-1', 'sheets', 'مثال لملف شيت', 'https://example.com/sheet.pdf');
   db['rooms/general/messages/m1'] = { uid: 'demo-admin', name: demoUsers.admin.name, text: 'أهلاً بكم في شات الدفعة. هذه رسالة تجريبية.', imageUrl: '', replyTo: '', createdAt: now };
   db['quizzes/q1'] = {
@@ -67,7 +79,7 @@ function seed(): Record<string, Data> {
   return db;
 }
 
-const DB_KEY = 'enghub.demo.db.v3';
+const DB_KEY = 'enghub.demo.db.v4';
 const USER_KEY = 'enghub.demo.user';
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => {

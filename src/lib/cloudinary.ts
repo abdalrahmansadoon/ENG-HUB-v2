@@ -8,7 +8,7 @@ export const limitsMB: Record<UploadKind, number> = { image: 10, video: 100, raw
 const extensions: Record<UploadKind, string[]> = {
   image: ['jpg', 'jpeg', 'png', 'webp', 'gif'],
   video: ['mp4', 'mov', 'webm'],
-  raw: ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'csv', 'txt', 'zip'],
+  raw: ['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx', 'csv', 'txt', 'zip', 'vtt'],
 };
 
 export function kindOf(fileName: string): UploadKind | null {

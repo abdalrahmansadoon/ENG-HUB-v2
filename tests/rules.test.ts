@@ -342,6 +342,37 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertFails(getDoc(at(guest(), 'probe/r3')));
   });
 
+  it('موضع المشاهدة لصاحبه وحده وبشكل صحيح', async () => {
+    const path = 'users/sara/watch/lec1';
+    const watch = { subjectId: 'calc', parts: { main: { pos: 30, dur: 600, seen: '0-30', at: 1 } }, views: 1, at: serverTimestamp() };
+    await assertSucceeds(getDoc(at(sara(), 'probe4/r4')));
+    await assertFails(getDoc(at(guest(), 'probe4/r4')));
+    await assertSucceeds(setDoc(at(sara(), path), watch));
+    await assertSucceeds(getDocs(query(many(sara(), 'users/sara/watch'), where('subjectId', '==', 'calc'))));
+    await assertFails(getDoc(at(omar(), path)));
+    await assertFails(getDoc(at(admin(), path)));
+    await assertFails(setDoc(at(omar(), path), watch));
+    for (const bad of [{ views: -1 }, { parts: [] }, { subjectId: '' }, { at: 1 }, { extra: 1 }]) {
+      await assertFails(setDoc(at(sara(), path), { ...watch, ...bad }));
+    }
+    await assertSucceeds(deleteDoc(at(sara(), path)));
+  });
+
+  it('البلاغات: يرسلها العضو باسمه ويقرؤها المشرف وحده', async () => {
+    const report = { itemId: 'lec1', subjectId: 'calc', part: '', text: 'الصوت منقطع', uid: 'sara', name: 'Sara', createdAt: serverTimestamp() };
+    await assertSucceeds(setDoc(at(sara(), 'reports/r1'), report));
+    await assertFails(setDoc(at(sara(), 'reports/r2'), { ...report, uid: 'omar' }));
+    await assertFails(setDoc(at(sara(), 'reports/r3'), { ...report, name: 'Omar' }));
+    await assertFails(setDoc(at(sara(), 'reports/r4'), { ...report, text: '' }));
+    await assertFails(setDoc(at(guest(), 'reports/r5'), report));
+    await assertFails(getDoc(at(sara(), 'reports/r1')));
+    await assertFails(deleteDoc(at(sara(), 'reports/r1')));
+    await assertFails(updateDoc(at(sara(), 'reports/r1'), { text: 'x' }));
+    await assertSucceeds(getDocs(query(many(admin(), 'reports'), where('itemId', '==', 'lec1'))));
+    await assertSucceeds(getDocs(query(many(admin(), 'reports'), orderBy('createdAt', 'desc'), limit(30))));
+    await assertSucceeds(deleteDoc(at(admin(), 'reports/r1')));
+  });
+
   it('أي مسار غير معرّف مرفوض', async () => {
     await assertFails(getDoc(doc(admin(), 'v2/other/subjects/calc')));
     await assertFails(setDoc(doc(admin(), 'whatever/x'), { a: 1 }));

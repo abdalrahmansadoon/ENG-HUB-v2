@@ -1,9 +1,9 @@
-import type { Announcement, Item, Quiz, Task, TaskResponse } from '../data/types';
+import type { Announcement, Item, Quiz, Report, Task, TaskResponse } from '../data/types';
 import { addDays, startOfDay } from './dates';
 
 export const categories = ['tasks', 'deadlines', 'reviews', 'content', 'announcements'] as const;
 export type Category = (typeof categories)[number];
-export type NoticeKind = 'newTask' | 'dueChanged' | 'dueSoon' | 'accepted' | 'rejected' | 'again' | 'submitted' | 'newItem' | 'newQuiz' | 'announcement';
+export type NoticeKind = 'newTask' | 'dueChanged' | 'dueSoon' | 'accepted' | 'rejected' | 'again' | 'submitted' | 'newItem' | 'newQuiz' | 'announcement' | 'report';
 export interface Notice {
   /** ثابت لكل حدث: تغيّر الموعد مرة أخرى يصنع إشعاراً جديداً */
   id: string; kind: NoticeKind; category: Category; at: number; to: string; title: string; subjectId: string;
@@ -18,13 +18,15 @@ export interface Sources {
   uid: string; isAdmin: boolean; today: string; now: number;
   tasks: Task[]; responses: Record<string, TaskResponse[]>;
   items: Item[]; quizzes: Quiz[]; announcements: Announcement[];
+  /** بلاغات مشاكل المحاضرات، تصل للمشرف فقط */
+  reports?: Report[];
 }
 
 const path = (task: Task) => (task.personal ? `/tasks/p/${task.id}` : `/tasks/${task.id}`);
 const dayOf = (ms: number) => Math.floor(ms / 86_400_000);
 
 /** الإشعارات تُشتق من البيانات نفسها، فلا تحتاج خادماً يرسلها. */
-export function buildNotices({ uid, isAdmin, today, now, tasks, responses, items, quizzes, announcements }: Sources): Notice[] {
+export function buildNotices({ uid, isAdmin, today, now, tasks, responses, items, quizzes, announcements, reports = [] }: Sources): Notice[] {
   const cutoff = now - WINDOW_DAYS * 86_400_000;
   const list: Notice[] = [];
   const add = (notice: Notice) => { if (notice.at >= cutoff) list.push(notice); };
@@ -56,6 +58,10 @@ export function buildNotices({ uid, isAdmin, today, now, tasks, responses, items
   if (!isAdmin) {
     for (const i of items) add({ id: `item:${i.id}`, kind: 'newItem', category: 'content', at: i.createdAt, to: `/subjects/${i.subjectId}/items/${i.id}`, title: i.title, subjectId: i.subjectId, group: `item:${i.subjectId}:${dayOf(i.createdAt)}` });
     for (const q of quizzes) if (q.published) add({ id: `quiz:${q.id}`, kind: 'newQuiz', category: 'content', at: q.createdAt, to: `/quizzes/${q.id}`, title: q.title, subjectId: q.subjectId, group: `quiz:${q.id}` });
+  }
+  if (isAdmin) for (const r of reports) {
+    if (r.uid === uid) continue;
+    add({ id: `report:${r.id}`, kind: 'report', category: 'reviews', at: r.createdAt, to: `/subjects/${r.subjectId}/items/${r.itemId}`, title: r.text.slice(0, 80), subjectId: r.subjectId, who: r.name, group: `report:${r.itemId}` });
   }
   for (const a of announcements) {
     if (a.createdBy !== uid) add({ id: `ann:${a.id}`, kind: 'announcement', category: 'announcements', at: a.createdAt, to: `/announcements#${a.id}`, title: a.title, subjectId: a.subjectId, group: `ann:${a.id}` });

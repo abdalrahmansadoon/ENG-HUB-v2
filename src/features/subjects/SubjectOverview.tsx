@@ -1,0 +1,84 @@
+import { Megaphone, MessagesSquare, Play } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useSession } from '../../data/context';
+import type { Item, Quiz, Subject, Watch } from '../../data/types';
+import { percent } from '../../lib/analytics';
+import { addDays, formatShort, today } from '../../lib/dates';
+import { partsOf } from '../../lib/lectures';
+import { minutesBetween } from '../../lib/planner';
+import { bucketOf } from '../../lib/tasks';
+import { lecturePercent } from '../../lib/watch';
+import { Avatar, Meter } from '../../ui/kit';
+import { usePrefs } from '../../ui/prefs';
+import { useAnnouncements } from '../announcements/useAnnouncements';
+import { useSessions } from '../planner/usePlanner';
+import { Figures, hours } from '../stats/parts';
+import { useQuizResults } from '../stats/useQuizResults';
+import { useTaskList } from '../tasks/useTaskList';
+
+interface Props { subject: Subject; lectures: Item[]; studied: Set<string>; watched: Record<string, Watch>; next?: Item; quizzes: Quiz[] }
+
+/** نظرة على المادة: أين وصلت، وما التالي، وما الذي ينتظرك. */
+export default function SubjectOverview({ subject, lectures, studied, watched, next, quizzes }: Props) {
+  const { rules3 } = useSession();
+  const { t, lang } = usePrefs();
+  const { ready, mine, rows } = useTaskList();
+  const sessions = useSessions();
+  const announcements = useAnnouncements();
+  const quiz = useQuizResults(quizzes);
+  const now = today();
+  const tasks = ready.filter((x) => x.subjectId === subject.id && !x.cancelled && mine(x.id) !== 'declined');
+  const upcoming = tasks.filter((x) => ['late', 'today', 'next'].includes(bucketOf(x, mine(x.id), now))).slice(0, 4);
+  const news = announcements.data.filter((a) => a.subjectId === subject.id).slice(0, 3);
+  const minutes = minutesBetween(sessions.data.filter((s) => s.subjectId === subject.id), addDays(now, -6), now);
+  const average = percent(quiz.results.reduce((n, r) => n + r.score, 0), quiz.results.reduce((n, r) => n + r.total, 0));
+  const seen = next ? lecturePercent(partsOf(next).map((p) => p.id), watched[next.id]) : 0;
+  const figures: [string, string | number][] = [
+    ...(rules3 ? [[t('weekStudy'), hours(minutes)] as [string, string]] : []),
+    [t('stQuizAverage'), average === null ? '–' : `${average}%`],
+  ];
+
+  return (
+    <div className="split cols">
+      <div>
+        {next && (
+          <section className="card pad next-up">
+            <h2>{t(seen > 0 ? 'resumeLecture' : 'nextLecture')}</h2>
+            <p dir="auto">{next.title}{seen > 0 && <span className="muted"> · {t('watched')} <bdi>{seen}%</bdi></span>}</p>
+            <Link to={`/subjects/${subject.id}/items/${next.id}`} className="btn primary"><Play size={18} aria-hidden />{t('continueWith')}</Link>
+          </section>
+        )}
+        <section className="group">
+          <h2>{t('upcomingTasks')}</h2>
+          {upcoming.length ? rows(upcoming, () => ({ date: true })) : <p className="muted">{t('noSubjectTasks')}</p>}
+        </section>
+        {news.length > 0 && (
+          <section className="group">
+            <h2>{t('announcements')}</h2>
+            <ul className="card">{news.map((a) => (
+              <li key={a.id}><Link to={`/announcements#${a.id}`} className="row link"><span className="tile small"><Megaphone size={18} aria-hidden /></span><span className="row-main"><strong dir="auto">{a.title}</strong><span className="meta">{formatShort(a.createdAt, lang)}</span></span></Link></li>
+            ))}</ul>
+          </section>
+        )}
+        {subject.description && <section className="group"><h2>{t('aboutSubject')}</h2><p className="card pad prose" dir="auto">{subject.description}</p></section>}
+        {!!subject.lecturers?.length && (
+          <section className="group">
+            <h2>{t('lecturers')}</h2>
+            <ul className="card">{subject.lecturers.map((l) => (
+              <li key={l.id} className="row"><Avatar name={l.name} url={l.photo} /><span className="row-main"><strong dir="auto">{l.name}</strong>{l.bio && <span className="meta" dir="auto">{l.bio}</span>}</span></li>
+            ))}</ul>
+          </section>
+        )}
+      </div>
+      <div>
+        <section className="card pad subject-progress">
+          <h2>{t('yourProgress')}</h2>
+          <div><span>{t('stLectures')}</span><Meter value={lectures.filter((i) => studied.has(i.id)).length} total={lectures.length} label={t('stLectures')} /></div>
+          <div><span>{t('tasks')}</span><Meter value={tasks.filter((x) => mine(x.id) === 'done').length} total={tasks.length} label={t('tasks')} /></div>
+          <Figures items={figures} />
+        </section>
+        <Link to={`/chat/${subject.id}`} className="btn block"><MessagesSquare size={18} aria-hidden />{t('discussSubject')}</Link>
+      </div>
+    </div>
+  );
+}

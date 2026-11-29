@@ -1,4 +1,4 @@
-import { Bell, BellOff, CalendarClock, CheckCheck, ChevronDown, ClipboardCheck, ClipboardList, FileText, ListChecks, Mail, MailOpen, Megaphone, Settings2, Trash2, Undo2 } from 'lucide-react';
+import { Bell, BellOff, CalendarClock, CheckCheck, ChevronDown, ClipboardCheck, ClipboardList, FileText, Flag, ListChecks, Mail, MailOpen, Megaphone, Settings2, Trash2, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDate, formatShort, formatTime, today, toKey } from '../../lib/dates';
@@ -12,7 +12,7 @@ import { noticeKeys, useInbox } from './inbox';
 
 const icons: Record<NoticeKind, typeof Bell> = {
   newTask: ListChecks, dueChanged: CalendarClock, dueSoon: CalendarClock, accepted: ClipboardCheck, rejected: ClipboardCheck,
-  again: ClipboardCheck, submitted: ClipboardCheck, newItem: FileText, newQuiz: ClipboardList, announcement: Megaphone,
+  again: ClipboardCheck, submitted: ClipboardCheck, newItem: FileText, newQuiz: ClipboardList, announcement: Megaphone, report: Flag,
 };
 export const categoryKeys: Record<Category, Key> = { tasks: 'ncTasks', deadlines: 'ncDeadlines', reviews: 'ncReviews', content: 'ncContent', announcements: 'ncAnnouncements' };
 

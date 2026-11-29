@@ -19,10 +19,10 @@ const weekOrder = [6, 0, 1, 2, 3, 4, 5];
 const dayKey = (n: number) => addDays('2026-01-03', (n + 1) % 7); // 3 يناير 2026 سبت
 const diff = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
-interface Props { task?: Task; copy?: Task; later?: Task[]; /** يبدأ مهمة خاصة بصاحبها */ own?: boolean; onClose(): void }
+interface Props { task?: Task; copy?: Task; later?: Task[]; /** يبدأ مهمة خاصة بصاحبها */ own?: boolean; /** مادة المهمة الجديدة */ subjectId?: string; onClose(): void }
 
 /** إضافة مهمة أو تعديلها. `copy` يبدأ مهمة جديدة من أخرى، و`later` النسخ التالية في السلسلة. */
-export default function TaskForm({ task, copy, later = [], own = false, onClose }: Props) {
+export default function TaskForm({ task, copy, later = [], own = false, subjectId: initialSubject = '', onClose }: Props) {
   const store = useStore();
   const { user, isAdmin, rules2 } = useSession();
   const { t, lang } = usePrefs();
@@ -34,7 +34,7 @@ export default function TaskForm({ task, copy, later = [], own = false, onClose 
   const [picked, setPicked] = useState<string[]>(from && !from.personal ? from.audience.filter((a) => a !== 'all') : []);
   const [title, setTitle] = useState(copy ? `${copy.title} ${t('copySuffix')}`.slice(0, 140) : task?.title ?? '');
   const [details, setDetails] = useState(from?.details ?? '');
-  const [subjectId, setSubject] = useState(from?.subjectId ?? '');
+  const [subjectId, setSubject] = useState(from?.subjectId ?? initialSubject);
   const [dueDate, setDue] = useState(task?.dueDate ?? today());
   const [priority, setPriority] = useState<Priority>(from?.priority ?? 'normal');
   const [startDate, setStart] = useState(task?.startDate ?? '');

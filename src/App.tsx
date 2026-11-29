@@ -21,6 +21,7 @@ const DeckPage = lazy(() => import('./features/cards/DeckPage'));
 const DecksPage = lazy(() => import('./features/cards/DecksPage'));
 const ReviewPage = lazy(() => import('./features/cards/ReviewPage'));
 const ChatPage = lazy(() => import('./features/chat/ChatPage'));
+const FilesPage = lazy(() => import('./features/files/FilesPage'));
 const NotificationsPage = lazy(() => import('./features/inbox/NotificationsPage'));
 const MorePage = lazy(() => import('./features/MorePage'));
 const NewNote = lazy(() => import('./features/notes/NewNote'));
@@ -102,6 +103,7 @@ function SignedIn({ user }: { user: AuthUser }) {
             <Route path="cards/review" element={<ReviewPage />} />
             <Route path="cards/:deckId" element={<DeckPage />} />
             <Route path="cards/:deckId/review" element={<ReviewPage />} />
+            <Route path="files" element={<FilesPage />} />
             <Route path="stats" element={<StatsPage />} />
             <Route path="announcements" element={<AnnouncementsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />

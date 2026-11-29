@@ -1,19 +1,36 @@
-import { Check, ClipboardList, Pencil, Play, Plus, Search, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { Check, ClipboardList, FileText, NotebookPen, Pencil, Plus, Search, Trash2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
-import type { Item, ItemCategory, Progress, Subject } from '../../data/types';
+import type { Item, Progress, Quiz, Subject } from '../../data/types';
+import { formatShort } from '../../lib/dates';
+import { collectFiles } from '../../lib/files';
+import { byLecture, groupItems, partsOf } from '../../lib/lectures';
+import { normalize } from '../../lib/search';
 import { itemKind } from '../../lib/video';
+import { lecturePercent } from '../../lib/watch';
 import { useFeedback } from '../../ui/feedback';
 import { SubjectIcon } from '../../ui/icons';
 import { BackLink, Empty, Meter, Status } from '../../ui/kit';
+import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
 import { toneOf } from '../../ui/tone';
+import FileRow from '../files/FileRow';
+import { useNotes } from '../notes/useNotes';
+import QuizForm from '../quizzes/QuizForm';
+import TaskForm from '../tasks/TaskForm';
+import { useTaskList } from '../tasks/useTaskList';
 import { useSubjects } from '../useSubjects';
 import ItemForm from './ItemForm';
 import { KindIcon } from './KindIcon';
 import SubjectForm from './SubjectForm';
-import { categories } from './terms';
+import SubjectOverview from './SubjectOverview';
+import { useWatchList } from './useWatchList';
+
+const tabs = ['overview', 'lectures', 'files', 'quizzes', 'tasks', 'notes'] as const;
+type Tab = (typeof tabs)[number];
+const fileCategories = ['sheets', 'exams', 'resources'] as const;
+const tabKeys = { overview: 'overview', lectures: 'lectures', files: 'filesShort', quizzes: 'quizzes', tasks: 'tasks', notes: 'notes' } as const;
 
 export default function SubjectPage() {
   const { subjectId = '' } = useParams();
@@ -22,7 +39,7 @@ export default function SubjectPage() {
   if (subject.loading || !subject.data) {
     return <><BackLink to="/subjects" />{subject.loading ? <Status loading /> : <Empty page title={t('notFound')} />}</>;
   }
-  return <SubjectView key={subjectId} subject={subject.data} />;
+  return <SubjectView key={subjectId} subject={{ ...subject.data, id: subjectId }} />;
 }
 
 function SubjectView({ subject }: { subject: Subject }) {
@@ -34,20 +51,32 @@ function SubjectView({ subject }: { subject: Subject }) {
   const { label } = useSubjects();
   const items = useCollection<Item>('items', { where: ['subjectId', '==', subject.id] });
   const progress = useCollection<Progress>(`users/${user.uid}/progress`);
+  const quizzes = useCollection<Quiz>('quizzes', isAdmin ? {} : { where: ['published', '==', true] });
   const [params, setParams] = useSearchParams();
-  const tab: ItemCategory = categories.find((c) => c === params.get('tab')) ?? 'lectures';
-  const [form, setForm] = useState<'item' | 'subject' | null>(null);
+  const asked = params.get('tab');
+  // روابط الأقسام القديمة (شيتات، امتحانات، مراجع) تفتح تبويب الملفات مصفى.
+  const oldCategory = fileCategories.find((c) => c === asked);
+  const tab: Tab = oldCategory ? 'files' : tabs.find((x) => x === asked) ?? 'overview';
+  const kind = oldCategory ?? fileCategories.find((c) => c === params.get('kind'));
+  const [form, setForm] = useState<'item' | 'subject' | 'quiz' | 'task' | null>(null);
   const [search, setSearch] = useState<string | null>(null);
+  const bar = useRef<HTMLElement>(null);
+  useEffect(() => { bar.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }, [tab]);
+
   const studied = new Set(progress.data.map((p) => p.id));
-  const needle = search?.trim().toLocaleLowerCase() ?? '';
-  const shown = items.data
-    .filter((i) => (needle ? `${i.title} ${i.group}`.toLocaleLowerCase().includes(needle) : i.category === tab))
-    .sort((a, b) => a.createdAt - b.createdAt);
-  const groups = [...new Set(shown.map((i) => i.group))].sort();
-  // «التالية» هي أول محتوى لم يُذاكر بترتيب العرض.
-  const next = needle || progress.loading ? undefined : groups.flatMap((g) => shown.filter((i) => i.group === g)).find((i) => !studied.has(i.id));
+  const lectures = items.data.filter((i) => i.category === 'lectures').sort(byLecture);
+  const watched = useWatchList(subject.id, lectures.map((i) => i.id));
+  const groups = groupItems(lectures, subject.lecturers);
+  // «التالية» هي أول محاضرة لم تُذاكر بترتيب العرض.
+  const next = progress.loading ? undefined : groups.flatMap((g) => g.items).find((i) => !studied.has(i.id));
+  const subjectQuizzes = quizzes.data.filter((q) => q.subjectId === subject.id).sort((a, b) => b.createdAt - a.createdAt);
+  const words = normalize(search ?? '').split(' ').filter(Boolean);
+  const found = words.length ? items.data.filter((i) => { const text = normalize(`${i.title} ${i.group} ${i.description ?? ''} ${(i.files ?? []).map((f) => f.name).join(' ')}`); return words.every((w) => text.includes(w)); }).sort(byLecture) : [];
+  const others = items.data.filter((i) => i.category !== 'lectures' && (!kind || i.category === kind)).sort((a, b) => a.createdAt - b.createdAt);
+  const attachments = collectFiles({ items: lectures }).filter((f) => f.source === 'attachment');
   const back = `/subjects?year=${subject.year}&term=${subject.term}`;
   const itemPath = (id: string) => `/subjects/${subject.id}/items/${id}`;
+  const open = (value: Tab) => setParams({ tab: value }, { replace: true });
 
   const remove = async () => {
     if (!(await confirm('confirmSubject'))) return;
@@ -57,6 +86,30 @@ function SubjectView({ subject }: { subject: Subject }) {
     }, 'deleted');
     if (ok) navigate(back);
   };
+
+  const row = (i: Item, withCategory = false) => {
+    const type = itemKind(i.url);
+    const parts = partsOf(i);
+    const seen = lecturePercent(parts.map((p) => p.id), watched[i.id]);
+    return (
+      <li key={i.id}>
+        <Link to={itemPath(i.id)} className="row link">
+          <span className={i === next ? 'tile solid' : 'tile'}>{i.number ? <bdi className="lecture-number">{i.number}</bdi> : <KindIcon kind={type} />}</span>
+          <span className="row-main">
+            <strong dir="auto">{i.title}</strong>
+            <span className="meta">
+              {i === next ? <span className="item-sub next">{t('next')}</span> : <span>{t(`kind_${type}`)}</span>}
+              {parts.length > 1 && <span>{t('partsCount')}: <bdi>{parts.length}</bdi></span>}
+              {seen > 0 && <span>{t('watched')} <bdi>{seen}%</bdi></span>}
+              {withCategory && <span>{t(i.category)}</span>}
+            </span>
+          </span>
+          {studied.has(i.id) && <span className="studied-mark" role="img" aria-label={t('studied')}><Check size={22} strokeWidth={2.5} aria-hidden /></span>}
+        </Link>
+      </li>
+    );
+  };
+  const addItem = isAdmin && <button className="btn dashed block" onClick={() => setForm('item')}><Plus size={18} aria-hidden />{t('addItem')}</button>;
 
   return (
     <>
@@ -70,18 +123,14 @@ function SubjectView({ subject }: { subject: Subject }) {
           </>}
         </div>
       </div>
-      <div className="split cols">
-      <div>
       <header className={`subject-head sheet tone-${toneOf(subject.order)}`}>
         <div className="subject-title"><span className="tile large"><SubjectIcon name={subject.icon} size={28} /></span><h1>{label(subject)}</h1></div>
         {items.data.length > 0 && <Meter value={items.data.filter((i) => studied.has(i.id)).length} total={items.data.length} label={t('progress')} />}
       </header>
       {search === null ? (
-        <nav className="segmented" aria-label={t('section')}>
-          {categories.map((c) => (
-            <button key={c} aria-current={tab === c ? 'page' : undefined} onClick={() => setParams({ tab: c }, { replace: true })}>
-              {t(c === 'exams' ? 'examsShort' : c)}
-            </button>
+        <nav className="segmented subject-tabs" aria-label={t('section')} ref={bar}>
+          {tabs.map((x) => (
+            <button key={x} aria-current={tab === x ? 'page' : undefined} onClick={() => open(x)}>{t(tabKeys[x])}</button>
           ))}
         </nav>
       ) : (
@@ -91,41 +140,98 @@ function SubjectView({ subject }: { subject: Subject }) {
         </label>
       )}
       <Status loading={items.loading} error={items.error} />
-      {!items.loading && !items.error && !shown.length && <Empty title={t(needle ? 'noMatches' : 'noItems')} />}
-      {groups.map((g) => (
-        <section key={g} className="group">
-          {g && <h2>{g}</h2>}
-          <ul className="card">
-            {shown.filter((i) => i.group === g).map((i) => {
-              const kind = itemKind(i.url);
-              return (
-                <li key={i.id}>
-                  <Link to={itemPath(i.id)} className="row link">
-                    <span className={i === next ? 'tile solid' : 'tile'}><KindIcon kind={kind} /></span>
-                    <span className="row-main">
-                      <strong>{i.title}</strong>
-                      <span className="meta">
-                        {i === next ? <span className="item-sub next">{t('next')}</span> : <span>{t(`kind_${kind}`)}</span>}
-                        {needle && <span>{t(i.category)}</span>}
-                      </span>
-                    </span>
-                    {studied.has(i.id) && <span className="studied-mark" role="img" aria-label={t('studied')}><Check size={22} strokeWidth={2.5} aria-hidden /></span>}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-      {isAdmin && <button className="btn dashed block" onClick={() => setForm('item')}><Plus size={18} aria-hidden />{t('addItem')}</button>}
-      </div>
-      <div>
-      {next && <Link to={itemPath(next.id)} className="btn primary block"><Play size={18} aria-hidden />{t('continueWith')}: {next.title}</Link>}
-      <Link to={`/quizzes?subject=${subject.id}`} className="btn block"><ClipboardList size={18} aria-hidden />{t('subjectQuizzes')}</Link>
-      </div>
-      </div>
-      {form === 'item' && <ItemForm subjectId={subject.id} category={tab} onClose={() => setForm(null)} />}
+
+      {search !== null && !items.loading && words.length > 0 && (found.length ? <ul className="card">{found.map((i) => row(i, true))}</ul> : <Empty title={t('noMatches')} />)}
+
+      {search === null && !items.loading && !items.error && <>
+        {tab === 'overview' && <SubjectOverview subject={subject} lectures={lectures} studied={studied} watched={watched} next={next} quizzes={subjectQuizzes} />}
+
+        {tab === 'lectures' && <>
+          {!lectures.length && <Empty title={t('noItems')} />}
+          {groups.map((g) => (
+            <section key={g.key} className="group">
+              {g.title && <h2 dir="auto">{g.title}</h2>}
+              <ul className="card">{g.items.map((i) => row(i))}</ul>
+            </section>
+          ))}
+          {addItem}
+        </>}
+
+        {tab === 'files' && <>
+          <div className="segmented" role="group" aria-label={t('section')}>
+            {(['', ...fileCategories] as const).map((c) => <button key={c || 'all'} type="button" aria-pressed={(kind ?? '') === c} onClick={() => setParams(c ? { tab: 'files', kind: c } : { tab: 'files' }, { replace: true })}>{t(c === '' ? 'allNotices' : c === 'exams' ? 'examsShort' : c)}</button>)}
+          </div>
+          {!others.length && (kind || !attachments.length) && <Empty title={t('noItems')} />}
+          {groupItems(others).map((g) => (
+            <section key={g.key} className="group">
+              {g.title && <h2 dir="auto">{g.title}</h2>}
+              <ul className="card">{g.items.map((i) => row(i, !kind))}</ul>
+            </section>
+          ))}
+          {!kind && attachments.length > 0 && <section className="group"><h2>{t('lectureFiles')}</h2><ul className="card">{attachments.map((f) => <FileRow key={f.id} file={f} />)}</ul></section>}
+          {addItem}
+          <Link className="btn block" to={`/files?subject=${subject.id}`}><FileText size={18} aria-hidden />{t('openLibrary')}</Link>
+        </>}
+
+        {tab === 'quizzes' && <QuizList quizzes={subjectQuizzes} loading={quizzes.loading} onAdd={isAdmin ? () => setForm('quiz') : undefined} />}
+        {tab === 'tasks' && <TaskTab subjectId={subject.id} onAdd={() => setForm('task')} />}
+        {tab === 'notes' && <NeedsRules><NoteTab subjectId={subject.id} /></NeedsRules>}
+      </>}
+
+      {form === 'item' && <ItemForm subjectId={subject.id} category={tab === 'lectures' ? 'lectures' : kind ?? 'sheets'} onClose={() => setForm(null)} />}
       {form === 'subject' && <SubjectForm subject={subject} year={subject.year} term={subject.term} order={subject.order} onClose={() => setForm(null)} />}
+      {form === 'quiz' && <QuizForm subjectId={subject.id} onClose={() => setForm(null)} />}
+      {form === 'task' && <TaskForm subjectId={subject.id} onClose={() => setForm(null)} />}
+    </>
+  );
+}
+
+function QuizList({ quizzes, loading, onAdd }: { quizzes: Quiz[]; loading: boolean; onAdd?(): void }) {
+  const { t, lang } = usePrefs();
+  if (loading) return <Status loading />;
+  return (
+    <>
+      {!quizzes.length && <Empty title={t('noQuizzes')} />}
+      {quizzes.length > 0 && <ul className="card">{quizzes.map((q) => (
+        <li key={q.id}><Link to={`/quizzes/${q.id}`} className="row link"><span className="tile">{q.kind === 'pdf' ? <FileText size={22} aria-hidden /> : <ClipboardList size={22} aria-hidden />}</span>
+          <span className="row-main"><strong dir="auto">{q.title}</strong><span className="meta"><span>{formatShort(q.createdAt, lang)}</span>{!q.published && <span className="tag">{t('draft')}</span>}</span></span></Link></li>
+      ))}</ul>}
+      {onAdd && <button className="btn dashed block" onClick={onAdd}><Plus size={18} aria-hidden />{t('newQuiz')}</button>}
+    </>
+  );
+}
+
+function TaskTab({ subjectId, onAdd }: { subjectId: string; onAdd(): void }) {
+  const { isAdmin, rules2 } = useSession();
+  const { t } = usePrefs();
+  const { ready, waiting, rows, mine } = useTaskList();
+  if (waiting) return <Status loading />;
+  const list = ready.filter((x) => x.subjectId === subjectId);
+  const open = list.filter((x) => !x.cancelled && !['done', 'declined'].includes(mine(x.id) ?? ''));
+  const closed = list.filter((x) => !open.includes(x));
+  return (
+    <>
+      {!list.length && <Empty title={t('noSubjectTasks')} />}
+      {open.length > 0 && rows(open, () => ({ date: true }))}
+      {closed.length > 0 && <section className="group"><h2>{t('finished')}</h2>{rows(closed, () => ({ date: true }))}</section>}
+      {(isAdmin || rules2) && <button className="btn dashed block" onClick={onAdd}><Plus size={18} aria-hidden />{t(isAdmin ? 'newTask' : 'personalTask')}</button>}
+      <p className="muted">{t('olderTasksHidden')}</p>
+    </>
+  );
+}
+
+function NoteTab({ subjectId }: { subjectId: string }) {
+  const { t, lang } = usePrefs();
+  const notes = useNotes();
+  if (notes.loading || notes.error) return <Status loading={notes.loading} error={notes.error} />;
+  const list = notes.data.filter((n) => n.subjectId === subjectId).sort((a, b) => b.updatedAt - a.updatedAt);
+  return (
+    <>
+      {!list.length && <Empty title={t('noSubjectNotes')} />}
+      {list.length > 0 && <ul className="card">{list.map((n) => (
+        <li key={n.id}><Link to={`/notes/${n.id}`} className="row link"><span className="tile"><NotebookPen size={20} aria-hidden /></span><span className="row-main"><strong dir="auto">{n.title || t('untitled')}</strong><span className="meta">{formatShort(n.updatedAt, lang)}</span></span></Link></li>
+      ))}</ul>}
+      <Link className="btn dashed block" to={`/notes/new?subject=${subjectId}`}><Plus size={18} aria-hidden />{t('newNote')}</Link>
     </>
   );
 }

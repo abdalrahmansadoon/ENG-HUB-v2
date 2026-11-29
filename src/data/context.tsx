@@ -14,6 +14,9 @@ export interface Session {
   /** القواعد تدعم المذاكرة والملاحظات والبطاقات والإعلانات */
   rules3: boolean;
   rules3Old: boolean;
+  /** القواعد تدعم مزامنة المشاهدة والبلاغات */
+  rules4: boolean;
+  rules4Old: boolean;
 }
 export const SessionContext = createContext<Session | null>(null);
 export const useSession = () => useContext(SessionContext)!;

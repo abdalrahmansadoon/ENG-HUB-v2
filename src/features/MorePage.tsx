@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, ChartColumn, ClipboardList, Languages, Layers, Megaphone, Moon, NotebookPen, Sun, Timer, UserRound } from 'lucide-react';
+import { Bell, CalendarDays, ChartColumn, ClipboardList, FolderOpen, Languages, Layers, Megaphone, Moon, NotebookPen, Sun, Timer, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../data/context';
 import { Avatar, PageHead } from '../ui/kit';
@@ -12,7 +12,7 @@ export default function MorePage() {
   const { unread } = useInbox();
   const links = [
     ['/calendar', 'calendar', CalendarDays], ['/study', 'study', Timer], ['/notes', 'notes', NotebookPen], ['/cards', 'flashcards', Layers],
-    ['/quizzes', 'quizzes', ClipboardList], ['/stats', 'stats', ChartColumn], ['/announcements', 'announcements', Megaphone], ['/notifications', 'notifications', Bell],
+    ['/quizzes', 'quizzes', ClipboardList], ['/files', 'files', FolderOpen], ['/stats', 'stats', ChartColumn], ['/announcements', 'announcements', Megaphone], ['/notifications', 'notifications', Bell],
   ] as const;
   return (
     <>
