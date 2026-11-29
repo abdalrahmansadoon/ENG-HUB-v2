@@ -1,13 +1,15 @@
-import { Bell, CalendarDays, ChartColumn, ClipboardList, FolderOpen, Languages, Layers, Megaphone, Moon, NotebookPen, Sun, Timer, UserRound } from 'lucide-react';
+import { Bell, CalendarDays, ChartColumn, ClipboardList, FolderOpen, Languages, Layers, Megaphone, Moon, NotebookPen, ShieldCheck, Sun, Timer, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../data/context';
 import { Avatar, PageHead } from '../ui/kit';
 import { usePrefs } from '../ui/prefs';
+import { useJoinRequests } from './admin/useJoinRequests';
 import { useInbox } from './inbox/inbox';
 
 /** كل أقسام التطبيق على الهاتف، حيث لا يتسع شريط التنقل لها. */
 export default function MorePage() {
-  const { name, photoURL, isAdmin } = useSession();
+  const { name, photoURL, isAdmin, staff, can } = useSession();
+  const requests = useJoinRequests();
   const { t, lang, setLang, dark, setTheme } = usePrefs();
   const { unread } = useInbox();
   const links = [
@@ -19,10 +21,11 @@ export default function MorePage() {
       <PageHead title={t('more')} />
       <Link to="/profile" className="card row link">
         <Avatar name={name} url={photoURL} />
-        <span className="row-main"><strong><bdi>{name}</bdi></strong><span className="meta">{t(isAdmin ? 'admin' : 'member')}</span></span>
+        <span className="row-main"><strong><bdi>{name}</bdi></strong><span className="meta">{t(isAdmin ? 'admin' : staff ? 'helper' : 'member')}</span></span>
         <span className="tag"><UserRound size={14} aria-hidden /> {t('profile')}</span>
       </Link>
       <ul className="quick sections">
+        {can('members') && <li><Link to="/admin"><span className="tile small"><ShieldCheck size={18} aria-hidden /></span>{t('adminPage')}{requests > 0 && <bdi className="tag day-tag">{requests}</bdi>}</Link></li>}
         {links.map(([to, key, Icon]) => (
           <li key={to}><Link to={to}><span className="tile small"><Icon size={18} aria-hidden /></span>{t(key)}{key === 'notifications' && unread > 0 && <bdi className="tag declined">{unread}</bdi>}</Link></li>
         ))}

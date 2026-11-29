@@ -2,7 +2,7 @@ import { Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useCollection, useSession } from '../../data/context';
-import type { Item, Quiz } from '../../data/types';
+import type { Item } from '../../data/types';
 import { collectFiles, fileTypes } from '../../lib/files';
 import { normalize } from '../../lib/search';
 import { Empty, PageHead, Status } from '../../ui/kit';
@@ -11,16 +11,17 @@ import { terms, years } from '../subjects/terms';
 import { useTasks } from '../tasks/useTasks';
 import { useSubjects } from '../useSubjects';
 import FileRow, { fileTypeKeys } from './FileRow';
+import { useQuizzes } from '../quizzes/useQuizzes';
 
 const PAGE = 40;
 
 /** مكتبة الملفات: تجمع ملفات المواد والمحاضرات والاختبارات والمهام في مكان واحد. */
 export default function FilesPage() {
-  const { isAdmin } = useSession();
+  const { can } = useSession();
   const { t } = usePrefs();
   const subjects = useSubjects();
   const items = useCollection<Item>('items');
-  const quizzes = useCollection<Quiz>('quizzes', isAdmin ? {} : { where: ['published', '==', true] });
+  const quizzes = useQuizzes();
   const tasks = useTasks();
   const [params, setParams] = useSearchParams();
   const [query, setQuery] = useState('');
@@ -77,7 +78,7 @@ export default function FilesPage() {
       <Status loading={loading} error={error} />
       {!loading && !error && <>
         <p className="muted" role="status">{t('fileCount')}: <bdi>{shown.length}</bdi></p>
-        {!shown.length && <Empty title={t(all.length ? 'noMatches' : 'noFiles')}>{!all.length && <span>{t(isAdmin ? 'noFilesAdmin' : 'noFilesStudent')}</span>}</Empty>}
+        {!shown.length && <Empty title={t(all.length ? 'noMatches' : 'noFiles')}>{!all.length && <span>{t(can('content') ? 'noFilesAdmin' : 'noFilesStudent')}</span>}</Empty>}
         {shown.length > 0 && <ul className="card file-list">{shown.slice(0, count).map((f) => <FileRow key={f.id} file={f} subject={subjects.nameOf(f.subjectId)} tone={subjects.tone(f.subjectId)} />)}</ul>}
         {shown.length > count && <button type="button" className="btn block" onClick={() => setCount(count + PAGE)}>{t('showMore')}</button>}
       </>}

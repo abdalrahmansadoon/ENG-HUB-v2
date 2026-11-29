@@ -2,7 +2,7 @@ import { BookOpen, CalendarDays, ClipboardList, ListChecks, ListPlus, Megaphone,
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCollection, useSession } from '../../data/context';
-import type { Item, Progress, Quiz } from '../../data/types';
+import type { Item, Progress } from '../../data/types';
 import { dailyValues } from '../../lib/analytics';
 import { formatDay, formatShort, relativeDay, today } from '../../lib/dates';
 import { normalizeLayout, sideSections, taskStats, weekActivity, type HomeLayout, type HomeSection } from '../../lib/home';
@@ -27,6 +27,7 @@ import { useSubjects } from '../useSubjects';
 import ActivityChart from './ActivityChart';
 import Customize, { sectionTitles } from './Customize';
 import Gauge from './Gauge';
+import { useQuizzes } from '../quizzes/useQuizzes';
 
 const TaskForm = lazy(() => import('../tasks/TaskForm'));
 
@@ -36,12 +37,12 @@ function loadLayout(uid: string) {
 }
 
 export default function HomePage() {
-  const { user, name, photoURL, isAdmin, rules2, rules3 } = useSession();
+  const { user, name, photoURL, can, rules2, rules3 } = useSession();
   const { t, lang } = usePrefs();
   const { tasks, ready, waiting, mine, rows, byTask } = useTaskList();
   const subjects = useSubjects();
   const items = useCollection<Item>('items');
-  const quizzes = useCollection<Quiz>('quizzes', isAdmin ? {} : { where: ['published', '==', true] });
+  const quizzes = useQuizzes();
   const progress = useCollection<Progress>(`users/${user.uid}/progress`);
   const sessions = useSessions();
   const announcements = useAnnouncements();
@@ -92,7 +93,7 @@ export default function HomePage() {
       <>
         {head('today', '/tasks')}
         <Status loading={waiting} error={tasks.error} />
-        {!waiting && !tasks.error && !todayList.length && <Empty title={t('noTodayTasks')}>{!tasks.data.length && <span>{t(isAdmin ? 'noTasksAdmin' : 'noTasksStudent')}</span>}</Empty>}
+        {!waiting && !tasks.error && !todayList.length && <Empty title={t('noTodayTasks')}>{!tasks.data.length && <span>{t(can('tasks') ? 'noTasksAdmin' : 'noTasksStudent')}</span>}</Empty>}
         {todayList.length > 0 && rows(todayList, (x) => (x.dueDate < now ? { date: true, dayTag: t('late') } : {}))}
       </>
     ),

@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useCollection, useSession, useStore } from '../../data/context';
+import { useLog } from '../../data/log';
 import { NOW, type Data } from '../../data/store';
 import type { AnswerKey, Item, Question, QuestionType, Quiz, QuizMode, QuizPaper, Reveal } from '../../data/types';
 import { clockKey, toKey } from '../../lib/dates';
@@ -69,7 +70,8 @@ interface Props { subjectId: string; quiz?: Quiz; answerKey?: AnswerKey; paper?:
 
 export default function QuizForm({ subjectId: initial, quiz: existing, answerKey, paper, onClose }: Props) {
   const store = useStore();
-  const { rules5, rules5Old } = useSession();
+  const { isAdmin, staff, can, rules5, rules5Old } = useSession();
+  const log = useLog();
   const { t } = usePrefs();
   const { run, toast } = useFeedback();
   const subjects = useSubjects();
@@ -96,7 +98,11 @@ export default function QuizForm({ subjectId: initial, quiz: existing, answerKey
   const fields = useRef(new Map<number, HTMLTextAreaElement>());
   const types = (Object.keys(typeKeys) as QuestionType[]).filter((type) => rules5 || !isManual(type));
 
+  const scope = !isAdmin && staff?.subjects.length ? staff.subjects : null;
+  const subjectChoices = scope ? subjects.data.filter((s) => scope.includes(s.id)) : subjects.data;
+
   const save = async () => {
+    if (!can('quizzes', subjectId)) { toast('pickScope', true); return; }
     const mcq = kind === 'mcq';
     const wrong = mcq ? questions.findIndex(invalid) : -1;
     setBad(wrong < 0 ? 0 : questions[wrong].key);
@@ -138,7 +144,7 @@ export default function QuizForm({ subjectId: initial, quiz: existing, answerKey
       await store.setMany(entries, { merge: Boolean(existing) });
       if (!guarded && existing?.guarded) await store.remove(`quizzes/${id}/private/paper`);
     }, existing ? 'saved' : 'savedDraft');
-    if (ok) onClose();
+    if (ok) { log('quiz.save', title.trim()); onClose(); }
   };
 
   return (
@@ -146,7 +152,7 @@ export default function QuizForm({ subjectId: initial, quiz: existing, answerKey
       <Form onSubmit={save} submitLabel={t('save')} disabled={uploads > 0}>
         <Field label={t('title')}><input required maxLength={140} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
         <div className="two">
-          <Field label={t('subject')}><select value={subjectId} onChange={(e) => setSubject(e.target.value)}><option value="">{t('general')}</option>{subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}</select></Field>
+          <Field label={t('subject')}><select value={subjectId} onChange={(e) => setSubject(e.target.value)}><option value="">{scope ? t('chooseSubject') : t('general')}</option>{subjectChoices.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}</select></Field>
           <Field label={t('quizType')}><select value={kind} onChange={(e) => setKind(e.target.value as 'mcq' | 'pdf')}><option value="mcq">{t('questionsKind')}</option><option value="pdf">{t('pdf')}</option></select></Field>
         </div>
         <Field label={t('description')} hint={t('optional')}><textarea rows={2} maxLength={2000} dir="auto" value={description} onChange={(e) => setDescription(e.target.value)} /></Field>

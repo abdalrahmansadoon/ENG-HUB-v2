@@ -1,6 +1,7 @@
 import { Download, Printer } from 'lucide-react';
 import { useState } from 'react';
 import { useCollection, useSession } from '../../data/context';
+import { useLog } from '../../data/log';
 import type { Profile, Submission, Task, TaskResponse } from '../../data/types';
 import { today } from '../../lib/dates';
 import { downloadCsv } from '../../lib/download';
@@ -18,7 +19,7 @@ const order: ViewStatus[] = ['submitted', 'review', 'rejected', 'late', 'new', '
 
 /** متابعة المشرف لكل عضو مكلف بالمهمة. */
 export default function Tracking({ task, members, responses }: { task: Task; members: Member[]; responses: TaskResponse[] }) {
-  const { rules2 } = useSession();
+  const { user, isAdmin, rules2 } = useSession();
   const { t } = usePrefs();
   const stamp = useStamp();
   const [reviewing, setReviewing] = useState<Member | null>(null);
@@ -66,7 +67,8 @@ export default function Tracking({ task, members, responses }: { task: Task; mem
                   <td role="cell" data-label={t('delay')} className={late ? 'bad' : undefined}><bdi>{late}</bdi></td>
                   <td role="cell" data-label={t('attempts')}><bdi>{r?.version ?? 0}</bdi></td>
                   {showReview && <td role="cell" className="no-print">
-                    <button className={view === 'submitted' ? 'btn small primary' : 'btn small'} aria-label={`${t('reviewAction')}: ${member.name}`} onClick={() => setReviewing(member)}>{t('reviewAction')}</button>
+                    {/* لا يراجع المشرف المساعد حله بنفسه. */}
+                    {(isAdmin || member.id !== user.uid) && <button className={view === 'submitted' ? 'btn small primary' : 'btn small'} aria-label={`${t('reviewAction')}: ${member.name}`} onClick={() => setReviewing(member)}>{t('reviewAction')}</button>}
                   </td>}
                 </tr>
               ))}
@@ -83,6 +85,7 @@ function ReviewDialog({ task, member, response, onClose }: { task: Task; member:
   const { t } = usePrefs();
   const { run, toast } = useFeedback();
   const { review } = useTaskActions();
+  const log = useLog();
   const all = useCollection<Submission>(`tasks/${task.id}/responses/${member.id}/submissions`);
   const list = [...all.data].sort((a, b) => b.version - a.version);
   const [note, setNote] = useState('');
@@ -93,7 +96,7 @@ function ReviewDialog({ task, member, response, onClose }: { task: Task; member:
     setBusy(true);
     const ok = await run(() => review(task, member, response, verdict, note.trim()), 'reviewSaved');
     setBusy(false);
-    if (ok) onClose();
+    if (ok) { log('task.review', `${task.title}: ${member.name}`); onClose(); }
   };
 
   return (

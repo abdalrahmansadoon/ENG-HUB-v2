@@ -10,7 +10,7 @@ import { install, isIos, isStandalone, useCanInstall } from '../lib/pwa';
 
 export default function ProfilePage() {
   const { auth, store, demo } = useBackend();
-  const { user, name, photoURL, isAdmin } = useSession();
+  const { user, name, photoURL, isAdmin, staff } = useSession();
   const { t, lang, setLang, theme, setTheme } = usePrefs();
   const { run } = useFeedback();
   const [value, setValue] = useState(name);
@@ -23,7 +23,7 @@ export default function ProfilePage() {
         <Avatar name={name} url={photoURL} size="large" />
         <h1><bdi>{name}</bdi></h1>
         <p className="muted" dir="ltr">{user.email}</p>
-        {isAdmin && <span className="tag accepted">{t('admin')}</span>}
+        {(isAdmin || staff) && <span className="tag accepted">{t(isAdmin ? 'admin' : 'helper')}</span>}
       </header>
       {!user.emailVerified && <div className="notice"><p>{t('verifyNote')}</p><button className="btn small" onClick={() => run(() => auth.verifyEmail(), 'sent')}>{t('sendVerify')}</button></div>}
       <div className="profile-grid">

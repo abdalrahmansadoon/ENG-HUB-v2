@@ -2,6 +2,7 @@ import { CalendarPlus, ChevronDown, ClipboardList, Copy, ExternalLink, Pencil, S
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
+import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
 import type { Comment, Item, Profile, Quiz, ResponseStatus, Task, TaskResponse } from '../../data/types';
 import { formatDay, formatShort, today } from '../../lib/dates';
@@ -41,11 +42,12 @@ export default function TaskPage({ personal = false }: { personal?: boolean }) {
 
 function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
   const navigate = useNavigate();
-  const { user, isAdmin, rules3 } = useSession();
+  const { user, can, rules3 } = useSession();
   const { t, lang } = usePrefs();
   const { run, confirm } = useFeedback();
   const subjects = useSubjects();
   const { setStatus, remove } = useTaskActions();
+  const log = useLog();
   const [planning, setPlanning] = useState(false);
   const shared = useCollection<TaskResponse>(own ? null : `tasks/${task.id}/responses`);
   const responses = own ? { data: own, loading: false, error: null } : shared;
@@ -58,9 +60,10 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
 
   const mine = responses.data.find((r) => r.id === user.uid);
   const assigned = task.audience.includes('all') || task.audience.includes(user.uid);
-  const can = memberOptions(task, mine);
-  // صاحب المهمة الخاصة يديرها، ومهام الدفعة يديرها المشرف.
-  const manage = task.personal || isAdmin;
+  // صاحب المهمة الخاصة يديرها، ومهام الدفعة يديرها المشرف أو مشرف مادتها.
+  const lead = !task.personal && can('tasks', task.subjectId);
+  const manage = task.personal || lead;
+  const options = memberOptions(task, mine);
   const members = profiles.data.filter((p) => task.audience.includes('all') || task.audience.includes(p.id));
   const nameOf = (uid: string) => profiles.data.find((p) => p.id === uid)?.name;
   const view = viewStatus(task, mine?.status, today());
@@ -68,7 +71,9 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
 
   const destroy = async (following: Task[]) => {
     setDialog(null);
-    if (await run(() => remove(task, following), 'deleted')) navigate('/tasks');
+    if (!(await run(() => remove(task, following), 'deleted'))) return;
+    if (!task.personal) log('task.delete', task.title);
+    navigate('/tasks');
   };
   const askDelete = async () => {
     if (later.length) setDialog('delete');
@@ -137,9 +142,9 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
               <div className="group-head"><h2>{t('myStatus')}</h2>{!responses.loading && <StatusTag status={view} />}</div>
               {task.personal ? (
                 <button className={mine ? 'btn tonal' : 'btn primary'} aria-pressed={Boolean(mine)} onClick={() => respond('done')}>{t(mine ? 'undo' : 'markDone')}</button>
-              ) : can.reply && (
+              ) : options.reply && (
                 <div className="segmented respond" role="group" aria-label={t('myReply')}>
-                  {([['accepted', 'accept'], ['done', 'markDone'], ['declined', 'decline']] as const).filter(([status]) => status !== 'done' || can.done).map(([status, label]) => (
+                  {([['accepted', 'accept'], ['done', 'markDone'], ['declined', 'decline']] as const).filter(([status]) => status !== 'done' || options.done).map(([status, label]) => (
                     <button key={status} className={status} aria-pressed={mine?.status === status} disabled={responses.loading}
                       onClick={() => respond(status)}>{t(mine?.status === status ? status : label)}</button>
                   ))}
@@ -152,7 +157,7 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
             <h2>{t('taskInfo')}</h2>
             <dl className="card info">{info.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><bdi>{v}</bdi></dd></div>)}</dl>
           </section>
-          {!task.personal && !isAdmin && <section className="group">
+          {!task.personal && !lead && <section className="group">
             <h2>{t('replies')}</h2>
             <Status loading={responses.loading || profiles.loading} error={responses.error ?? profiles.error} />
             {!responses.loading && members.length > 0 && <ul className="card">
@@ -168,7 +173,7 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
         </div>
 
         {!task.personal && <div className="task-talk">
-          {isAdmin && <>
+          {lead && <>
             <Status loading={responses.loading || profiles.loading} error={responses.error ?? profiles.error} />
             {!responses.loading && !profiles.loading && !responses.error && <Tracking task={task} members={members} responses={responses.data} />}
           </>}
@@ -192,14 +197,15 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
 
 function Comments({ task, profiles }: { task: Task; profiles: (Profile & { id: string })[] }) {
   const store = useStore();
-  const { user, name, isAdmin } = useSession();
+  const { user, name, can } = useSession();
   const { t, lang } = usePrefs();
   const { run, confirm } = useFeedback();
+  const lead = can('tasks', task.subjectId);
   const base = `tasks/${task.id}/comments`;
   const comments = useCollection<Comment>(base, { orderBy: ['createdAt', 'asc'] });
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
-  const open = isAdmin || !task.noComments;
+  const open = lead || !task.noComments;
   const send = async (e: FormEvent) => {
     e.preventDefault();
     const value = text.trim();
@@ -218,7 +224,7 @@ function Comments({ task, profiles }: { task: Task; profiles: (Profile & { id: s
           <li key={c.id} className="comment">
             <Avatar name={c.name} url={profiles.find((p) => p.id === c.uid)?.photoURL} size="small" tone={memberTone(c.uid)} />
             <div className="comment-body"><span className="meta"><strong>{c.name}</strong><span>{formatShort(c.createdAt, lang)}</span></span><p className="pre" dir="auto">{c.text}</p></div>
-            {(isAdmin || c.uid === user.uid) && <button className="icon-btn plain no-print" aria-label={t('delete')}
+            {(lead || can('chat') || c.uid === user.uid) && <button className="icon-btn plain no-print" aria-label={t('delete')}
               onClick={async () => { if (await confirm('confirmComment')) await run(() => store.remove(`${base}/${c.id}`)); }}><Trash2 size={16} aria-hidden /></button>}
           </li>
         ))}

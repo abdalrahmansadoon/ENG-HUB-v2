@@ -2,6 +2,7 @@ import { ImagePlus, Lock, LockOpen, Reply, SendHorizontal, Trash2, UserX, Volume
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Navigate, NavLink, useParams } from 'react-router-dom';
 import { useBackend, useCollection, useDoc, useSession, useStore } from '../../data/context';
+import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
 import type { Message, Mute, Room } from '../../data/types';
 import { upload, uploadsReady } from '../../lib/cloudinary';
@@ -37,9 +38,11 @@ export default function ChatPage() {
 function RoomView({ roomId }: { roomId: string }) {
   const store = useStore();
   const { demo } = useBackend();
-  const { user, name, isAdmin } = useSession();
+  const { user, name, can } = useSession();
+  const moderator = can('chat');
   const { t, lang } = usePrefs();
   const { run, confirm } = useFeedback();
+  const log = useLog();
   const [count, setCount] = useState(50);
   const path = `rooms/${roomId}/messages`;
   const messages = useCollection<Message>(path, { orderBy: ['createdAt', 'desc'], limit: count });
@@ -60,7 +63,7 @@ function RoomView({ roomId }: { roomId: string }) {
   useLayoutEffect(() => { if (stick.current && box.current) box.current.scrollTop = box.current.scrollHeight; }, [newest]);
 
   const locked = room.data?.locked === true;
-  const blocked = !isAdmin && (locked || !!mine.data);
+  const blocked = !moderator && (locked || !!mine.data);
 
   const send = async (e?: FormEvent) => {
     e?.preventDefault();
@@ -78,8 +81,8 @@ function RoomView({ roomId }: { roomId: string }) {
   let day = '';
   return (
     <>
-      {isAdmin && <div className="tools chat-tools">
-        <button className="btn small" onClick={() => run(() => store.set(`rooms/${roomId}`, { locked: !locked }))}>
+      {moderator && <div className="tools chat-tools">
+        <button className="btn small" onClick={async () => { if (await run(() => store.set(`rooms/${roomId}`, { locked: !locked }))) log(locked ? 'chat.unlock' : 'chat.lock', roomId); }}>
           {locked ? <LockOpen size={16} aria-hidden /> : <Lock size={16} aria-hidden />}{t(locked ? 'unlock' : 'lock')}</button>
         <button className="btn small" onClick={() => setShowMuted(true)}><VolumeX size={16} aria-hidden />{t('mutedList')}</button>
       </div>}
@@ -106,8 +109,10 @@ function RoomView({ roomId }: { roomId: string }) {
                   <footer>
                     <time>{formatTime(m.createdAt, lang)}</time>
                     {!blocked && <button aria-label={t('reply')} onClick={() => setReply(`${m.name}: ${m.text || t('image')}`.slice(0, 200))}><Reply size={15} /></button>}
-                    {(own || isAdmin) && <button aria-label={t('delete')} onClick={async () => { if (await confirm('confirmMessage')) await run(() => store.remove(`${path}/${m.id}`)); }}><Trash2 size={15} /></button>}
-                    {isAdmin && !own && <button aria-label={`${t('mute')}: ${m.name}`} onClick={async () => { if (await confirm('confirmMute')) await run(() => store.set(`mutes/${m.uid}`, { name: m.name }), 'saved'); }}><UserX size={15} /></button>}
+                    {(own || moderator) && <button aria-label={t('delete')} onClick={async () => {
+                      if (await confirm('confirmMessage') && await run(() => store.remove(`${path}/${m.id}`)) && !own) log('chat.delete', `${m.name}: ${m.text}`);
+                    }}><Trash2 size={15} /></button>}
+                    {moderator && !own && <button aria-label={`${t('mute')}: ${m.name}`} onClick={async () => { if (await confirm('confirmMute') && await run(() => store.set(`mutes/${m.uid}`, { name: m.name }), 'saved')) log('chat.mute', m.name); }}><UserX size={15} /></button>}
                   </footer>
                 </article>
               </div>
@@ -142,6 +147,7 @@ function MutedDialog({ onClose }: { onClose(): void }) {
   const store = useStore();
   const { t } = usePrefs();
   const { run } = useFeedback();
+  const log = useLog();
   const muted = useCollection<Mute>('mutes');
   return (
     <Dialog title={t('mutedList')} onClose={onClose}>
@@ -149,7 +155,7 @@ function MutedDialog({ onClose }: { onClose(): void }) {
       {!muted.loading && !muted.data.length && <p className="muted">{t('noMuted')}</p>}
       {muted.data.length > 0 && <ul className="card">{muted.data.map((m) => (
         <li key={m.id} className="row"><Avatar name={m.name} size="small" tone={memberTone(m.id)} /><span className="row-main"><bdi>{m.name}</bdi></span>
-          <button className="btn small" onClick={() => run(() => store.remove(`mutes/${m.id}`), 'saved')}>{t('unmute')}</button></li>
+          <button className="btn small" onClick={async () => { if (await run(() => store.remove(`mutes/${m.id}`), 'saved')) log('chat.unmute', m.name); }}>{t('unmute')}</button></li>
       ))}</ul>}
     </Dialog>
   );

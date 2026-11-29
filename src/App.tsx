@@ -1,20 +1,24 @@
-import { lazy, useEffect, useRef, useState } from 'react';
+import { lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { useAccess } from './data/access';
 import { SessionContext, useBackend, useDoc } from './data/context';
 import type { AuthUser } from './data/store';
 import { useRules } from './data/rules';
-import type { Profile } from './data/types';
+import type { Perm, Profile } from './data/types';
 import AuthPage from './features/AuthPage';
 import HomePage from './features/home/HomePage';
 import { InboxProvider } from './features/inbox/inbox';
+import JoinPage from './features/JoinPage';
 import { PomodoroProvider } from './features/study/pomodoro';
 import { ResponsesProvider } from './features/tasks/responses';
 import Layout from './Layout';
+import { allows, gateOf } from './lib/perms';
 import { useFeedback } from './ui/feedback';
 import { Splash, Status } from './ui/kit';
 import { usePrefs } from './ui/prefs';
 
 // الرئيسية تُحمّل مع التطبيق، وبقية الصفحات عند فتحها.
+const AdminPage = lazy(() => import('./features/admin/AdminPage'));
 const AnnouncementsPage = lazy(() => import('./features/announcements/AnnouncementsPage'));
 const CalendarPage = lazy(() => import('./features/calendar/CalendarPage'));
 const DeckPage = lazy(() => import('./features/cards/DeckPage'));
@@ -57,6 +61,10 @@ function SignedIn({ user }: { user: AuthUser }) {
   const admin = useDoc<{ id: string; active: boolean }>(user.email ? `admins/${user.email}` : null);
   const creating = useRef(false);
   const rules = useRules();
+  const access = useAccess(user.uid, rules.rules6, rules.rules6Old);
+  const isAdmin = user.emailVerified && admin.data?.active === true;
+  const staff = access.staff;
+  const can = useCallback((perm: Perm, subjectId?: string) => allows(isAdmin, staff, perm, subjectId), [isAdmin, staff]);
   useEffect(() => {
     if (profile.loading || profile.error || profile.data || creating.current) return;
     creating.current = true;
@@ -76,14 +84,17 @@ function SignedIn({ user }: { user: AuthUser }) {
     );
   }
   // دون اتصال لا يمكن تأكيد صلاحية المشرف: ندخل كعضو عادي حتى يعود الاتصال.
-  if (!profile.data || (admin.loading && navigator.onLine)) return <Splash />;
-  const session = { user, name: profile.data.name, photoURL: profile.data.photoURL, isAdmin: user.emailVerified && admin.data?.active === true, ...rules };
+  if (!profile.data || (admin.loading && navigator.onLine) || !access.ready) return <Splash />;
+  const gate = gateOf({ status: access.member?.status, approval: access.approval, isAdmin, isStaff: Boolean(staff) });
+  if (gate !== 'ok') return <JoinPage state={gate} user={user} name={profile.data.name} />;
+  const session = { user, name: profile.data.name, photoURL: profile.data.photoURL, isAdmin, staff, can, ...rules };
   return (
     <SessionContext.Provider value={session}>
       <HashRouter>
         <Routes>
           <Route element={<ResponsesProvider><PomodoroProvider><InboxProvider><Layout /></InboxProvider></PomodoroProvider></ResponsesProvider>}>
             <Route index element={<HomePage />} />
+            <Route path="admin" element={<AdminPage />} />
             <Route path="tasks" element={<TasksPage />} />
             <Route path="tasks/:taskId" element={<TaskPage />} />
             <Route path="tasks/p/:taskId" element={<TaskPage personal />} />

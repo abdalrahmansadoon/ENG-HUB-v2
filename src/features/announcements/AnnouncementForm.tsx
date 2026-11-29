@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useSession, useStore } from '../../data/context';
+import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
 import type { Announcement, AnnouncementKind } from '../../data/types';
 import { useFeedback } from '../../ui/feedback';
@@ -11,6 +12,7 @@ import { kindKeys } from './useAnnouncements';
 export default function AnnouncementForm({ item, onClose }: { item?: Announcement; onClose(): void }) {
   const store = useStore();
   const { user } = useSession();
+  const log = useLog();
   const { t } = usePrefs();
   const { run } = useFeedback();
   const subjects = useSubjects();
@@ -27,7 +29,7 @@ export default function AnnouncementForm({ item, onClose }: { item?: Announcemen
         const ok = await run(() => (item
           ? store.update(`announcements/${item.id}`, data)
           : store.set(`announcements/${store.newId()}`, { ...data, createdBy: user.uid, createdAt: NOW })), 'saved');
-        if (ok) onClose();
+        if (ok) { log('announce.save', data.title); onClose(); }
       }}>
         <Field label={t('title')}><input required maxLength={140} pattern=".*\S.*" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
         <Field label={t('details')} hint={t('optional')}><textarea rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} /></Field>

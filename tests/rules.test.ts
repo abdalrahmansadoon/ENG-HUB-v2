@@ -465,6 +465,165 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertFails(updateDoc(at(sara(), path), { 'grade.earned': 10 }));
   });
 
+  /* ───── الأعضاء والصلاحيات ───── */
+  const raw = (entries: [string, Record<string, unknown>][]) => env.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore() as unknown as Firestore;
+    for (const [path, data] of entries) await setDoc(at(db, path), data);
+  });
+  const member = (status: string, by: string, name: string, extra = {}) => ({ status, name, email: `${name.toLowerCase()}@x.test`, by, at: serverTimestamp(), ...extra });
+  const staffOf = (perms: string[], subjects: string[] = []) => ({ name: 'Omar', perms, subjects, by: 'boss', at: serverTimestamp() });
+  const makeStaff = (perms: string[], subjects: string[] = []) => assertSucceeds(setDoc(at(admin(), 'staff/omar'), staffOf(perms, subjects)));
+  const approval = (db: Firestore, on: boolean, by: string) => setDoc(at(db, 'settings/access'), { approval: on, by, at: serverTimestamp() });
+
+  it('طلب الانضمام: لا قراءة قبل القبول عند تفعيل الموافقة', async () => {
+    await assertSucceeds(getDoc(at(sara(), 'probe6/r6')));
+    await assertSucceeds(getDoc(at(sara(), 'subjects/calc')));
+    await assertFails(approval(sara(), true, 'sara'));
+    await assertSucceeds(approval(admin(), true, 'boss'));
+    await assertFails(getDoc(at(sara(), 'subjects/calc')));
+    await assertFails(getDocs(many(sara(), 'profiles')));
+    await assertFails(getDocs(query(many(sara(), 'tasks'), where('audience', 'array-contains-any', ['all', 'sara']))));
+    await assertFails(setDoc(at(sara(), 'rooms/general/messages/m1'), message('sara', 'Sara')));
+    await assertFails(setDoc(at(sara(), 'tasks/all/responses/sara'), response('Sara')));
+    await assertSucceeds(getDoc(at(sara(), 'profiles/sara')));
+    await assertSucceeds(getDoc(at(sara(), 'settings/access')));
+    await assertSucceeds(getDoc(at(sara(), 'members/sara')));
+    await assertSucceeds(getDoc(at(sara(), 'staff/sara')));
+    await assertSucceeds(getDoc(at(admin(), 'subjects/calc')));
+
+    await assertFails(setDoc(at(sara(), 'members/sara'), member('active', 'sara', 'Sara')));
+    await assertFails(setDoc(at(sara(), 'members/sara'), member('pending', 'sara', 'Omar')));
+    await assertFails(setDoc(at(sara(), 'members/sara'), member('pending', 'sara', 'Sara', { email: 'else@x.test' })));
+    await assertFails(setDoc(at(sara(), 'members/omar'), member('pending', 'sara', 'Sara')));
+    await assertSucceeds(setDoc(at(sara(), 'members/sara'), member('pending', 'sara', 'Sara')));
+    await assertFails(setDoc(at(sara(), 'members/sara'), member('active', 'sara', 'Sara')));
+    await assertFails(deleteDoc(at(sara(), 'members/sara')));
+    await assertFails(getDoc(at(sara(), 'subjects/calc')));
+    await assertFails(getDocs(many(omar(), 'members')));
+
+    await assertSucceeds(getDocs(many(admin(), 'members')));
+    await assertSucceeds(setDoc(at(admin(), 'members/sara'), member('active', 'boss', 'Sara')));
+    await assertSucceeds(getDoc(at(sara(), 'subjects/calc')));
+    await assertSucceeds(getDocs(query(many(sara(), 'tasks'), where('audience', 'array-contains-any', ['all', 'sara']))));
+    await assertSucceeds(setDoc(at(sara(), 'tasks/all/responses/sara'), response('Sara')));
+  });
+
+  it('الحساب الموقوف لا يقرأ حتى دون تفعيل الموافقة، والمشرف لا يُمنع', async () => {
+    await assertSucceeds(setDoc(at(admin(), 'members/sara'), member('suspended', 'boss', 'Sara')));
+    await assertSucceeds(setDoc(at(admin(), 'members/boss'), member('suspended', 'boss', 'Boss')));
+    await assertFails(getDoc(at(sara(), 'subjects/calc')));
+    await assertFails(setDoc(at(sara(), 'rooms/general/messages/m1'), message('sara', 'Sara')));
+    await assertFails(setDoc(at(sara(), 'members/sara'), member('pending', 'sara', 'Sara')));
+    await assertSucceeds(getDoc(at(omar(), 'subjects/calc')));
+    await assertSucceeds(getDoc(at(admin(), 'subjects/calc')));
+    await assertSucceeds(deleteDoc(at(admin(), 'members/sara')));
+    await assertSucceeds(getDoc(at(sara(), 'subjects/calc')));
+  });
+
+  it('مشرف المحتوى: في مواده فقط', async () => {
+    await assertFails(setDoc(at(omar(), 'staff/omar'), { ...staffOf(['content']), by: 'omar' }));
+    await assertFails(setDoc(at(admin(), 'staff/omar'), staffOf(['everything'])));
+    await makeStaff(['content'], ['calc']);
+    const item = (subjectId: string) => ({ subjectId, title: 'x' });
+    await assertSucceeds(setDoc(at(omar(), 'items/i1'), item('calc')));
+    await assertFails(setDoc(at(omar(), 'items/i2'), item('phys')));
+    await assertFails(updateDoc(at(omar(), 'items/i1'), { subjectId: 'phys' }));
+    await assertSucceeds(updateDoc(at(omar(), 'subjects/calc'), { description: 'd' }));
+    await assertFails(setDoc(at(omar(), 'subjects/phys'), { name: 'x' }));
+    await assertFails(deleteDoc(at(omar(), 'subjects/calc')));
+    await assertFails(setDoc(at(omar(), 'tasks/new'), { audience: ['all'], subjectId: 'calc' }));
+    await assertFails(getDocs(many(omar(), 'members')));
+    await assertSucceeds(deleteDoc(at(omar(), 'items/i1')));
+    await assertSucceeds(getDoc(at(omar(), 'staff/omar')));
+    await assertFails(getDoc(at(sara(), 'staff/omar')));
+    await assertSucceeds(deleteDoc(at(admin(), 'staff/omar')));
+    await assertFails(setDoc(at(omar(), 'items/i3'), item('calc')));
+  });
+
+  it('مشرف المهام: ينشئ ويراجع في مواده، ولا يراجع حله', async () => {
+    await makeStaff(['tasks'], ['calc']);
+    await raw([['tasks/hand', { audience: ['all'], review: true, subjectId: 'calc' }], ['tasks/other', { audience: ['sara'], subjectId: 'phys' }]]);
+    await assertSucceeds(getDocs(many(omar(), 'tasks')));
+    await assertSucceeds(setDoc(at(omar(), 'tasks/new'), { audience: ['sara'], subjectId: 'calc' }));
+    await assertFails(setDoc(at(omar(), 'tasks/new2'), { audience: ['all'], subjectId: 'phys' }));
+    await assertFails(setDoc(at(omar(), 'tasks/new3'), { audience: ['all'], subjectId: '' }));
+    await assertFails(deleteDoc(at(omar(), 'tasks/other')));
+    await assertSucceeds(submit(sara(), 'hand', 'sara', 'Sara', 1));
+    await assertSucceeds(getDocs(many(omar(), 'tasks/hand/responses/sara/submissions')));
+    const decide = (uid: string, name: string) => {
+      const db = omar();
+      const by = { reviewedBy: 'omar', reviewedAt: stamp() };
+      const batch = writeBatch(db);
+      batch.set(at(db, `tasks/hand/responses/${uid}`), { status: 'done', name, updatedAt: stamp(), ...by }, { merge: true });
+      batch.set(at(db, `tasks/hand/responses/${uid}/submissions/1`), { verdict: 'done', reviewNote: '', ...by }, { merge: true });
+      return batch.commit();
+    };
+    await assertSucceeds(decide('sara', 'Sara'));
+    await assertSucceeds(submit(omar(), 'hand', 'omar', 'Omar', 1));
+    await assertFails(decide('omar', 'Omar'));
+    await assertSucceeds(deleteDoc(at(omar(), 'tasks/new')));
+  });
+
+  it('مشرف الاختبارات: يحفظ ويصحح في مواده فقط', async () => {
+    await makeStaff(['quizzes'], ['calc']);
+    await quizSeed('mine', { count: 1, subjectId: 'calc', published: false });
+    await quizSeed('theirs', { count: 1, subjectId: 'phys' });
+    const save = (id: string, subjectId: string) => {
+      const db = omar();
+      const batch = writeBatch(db);
+      batch.set(at(db, `quizzes/${id}`), { published: false, subjectId, questions: [], createdAt: serverTimestamp() });
+      batch.set(at(db, `quizzes/${id}/private/key`), { answers: [] });
+      return batch.commit();
+    };
+    await assertSucceeds(save('q1', 'calc'));
+    await assertFails(save('q2', 'phys'));
+    await assertSucceeds(getDocs(many(omar(), 'quizzes')));
+    await assertSucceeds(getDoc(at(omar(), 'quizzes/mine/private/key')));
+    await assertFails(getDoc(at(omar(), 'quizzes/theirs/private/key')));
+    await assertFails(getDocs(many(omar(), 'quizzes/theirs/attempts')));
+    await assertSucceeds(setDoc(at(sara(), 'quizzes/theirs/attempts/sara'), sent({ answers: [0] })));
+    await raw([['quizzes/mine/attempts/sara', { answers: ['x'], name: 'Sara', submittedAt: Timestamp.now() }],
+      ['quizzes/mine/attempts/omar', { answers: ['x'], name: 'Omar', submittedAt: Timestamp.now() }]]);
+    const grade = { grade: { marks: [1], earned: 1, note: '', by: 'omar' }, gradedAt: serverTimestamp() };
+    await assertSucceeds(updateDoc(at(omar(), 'quizzes/mine/attempts/sara'), grade));
+    await assertFails(updateDoc(at(omar(), 'quizzes/mine/attempts/omar'), grade));
+    await assertFails(updateDoc(at(omar(), 'quizzes/theirs/attempts/sara'), grade));
+  });
+
+  it('مشرف الشات والإعلانات والأعضاء', async () => {
+    await makeStaff(['chat', 'announce']);
+    await assertSucceeds(setDoc(at(sara(), 'rooms/general/messages/m1'), message('sara', 'Sara')));
+    await assertSucceeds(setDoc(at(omar(), 'rooms/general'), { locked: true }));
+    await assertSucceeds(setDoc(at(omar(), 'rooms/general/messages/m2'), message('omar', 'Omar')));
+    await assertSucceeds(deleteDoc(at(omar(), 'rooms/general/messages/m1')));
+    await assertSucceeds(setDoc(at(omar(), 'mutes/sara'), { name: 'Sara' }));
+    const news = { title: 't', body: '', kind: 'news', date: '', subjectId: '', pinned: false, createdBy: 'omar', createdAt: serverTimestamp() };
+    await assertSucceeds(setDoc(at(omar(), 'announcements/a1'), news));
+    await assertFails(setDoc(at(omar(), 'members/sara'), member('suspended', 'omar', 'Sara')));
+
+    await makeStaff(['members']);
+    await assertFails(setDoc(at(omar(), 'announcements/a2'), news));
+    await assertSucceeds(getDocs(many(omar(), 'members')));
+    await assertSucceeds(setDoc(at(omar(), 'members/sara'), member('suspended', 'omar', 'Sara')));
+    await assertFails(setDoc(at(omar(), 'members/omar'), member('active', 'omar', 'Omar')));
+    await raw([['staff/sara', { name: 'Sara', perms: ['chat'], subjects: [] }]]);
+    await assertFails(setDoc(at(omar(), 'members/sara'), member('active', 'omar', 'Sara')));
+    await assertFails(approval(omar(), true, 'omar'));
+    await assertFails(setDoc(at(omar(), 'staff/mona'), { ...staffOf(['chat']), by: 'omar' }));
+  });
+
+  it('سجل النشاط: يكتبه المشرفون ولا يُعدَّل', async () => {
+    const entry = (by: string, name: string) => ({ by, name, action: 'delete', label: 'x', at: serverTimestamp() });
+    await assertFails(setDoc(at(sara(), 'log/l1'), entry('sara', 'Sara')));
+    await assertSucceeds(setDoc(at(admin(), 'log/l2'), entry('boss', 'Boss')));
+    await makeStaff(['chat']);
+    await assertSucceeds(setDoc(at(omar(), 'log/l3'), entry('omar', 'Omar')));
+    await assertFails(setDoc(at(omar(), 'log/l4'), entry('boss', 'Boss')));
+    await assertFails(getDocs(many(omar(), 'log')));
+    await assertFails(updateDoc(at(admin(), 'log/l3'), { label: 'y' }));
+    await assertSucceeds(getDocs(query(many(admin(), 'log'), orderBy('at', 'desc'), limit(50))));
+  });
+
   it('أي مسار غير معرّف مرفوض', async () => {
     await assertFails(getDoc(doc(admin(), 'v2/other/subjects/calc')));
     await assertFails(setDoc(doc(admin(), 'whatever/x'), { a: 1 }));

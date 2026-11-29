@@ -19,6 +19,7 @@ import './styles/home.css';
 import './styles/study.css';
 import './styles/lectures.css';
 import './styles/quizzes.css';
+import './styles/admin.css';
 import './styles/motion.css';
 import { FeedbackProvider } from './ui/feedback';
 import { PrefsProvider } from './ui/prefs';

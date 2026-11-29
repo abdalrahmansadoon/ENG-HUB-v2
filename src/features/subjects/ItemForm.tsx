@@ -1,6 +1,7 @@
 import { ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useDoc, useStore } from '../../data/context';
+import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
 import type { Attachment, Item, ItemCategory, Subject, VideoPart } from '../../data/types';
 import { partsOf } from '../../lib/lectures';
@@ -18,6 +19,7 @@ const MAX_FILES = 10;
 
 export default function ItemForm({ item, subjectId, category: initial, onClose }: { item?: Item; subjectId: string; category: ItemCategory; onClose(): void }) {
   const store = useStore();
+  const log = useLog();
   const { t } = usePrefs();
   const { run, toast } = useFeedback();
   const subject = useDoc<Subject>(`subjects/${subjectId}`);
@@ -64,7 +66,9 @@ export default function ItemForm({ item, subjectId, category: initial, onClose }
       lecturerId: lecture ? lecturerId : '', number: lecture && Number(number) > 0 ? Math.round(Number(number)) : null,
       required: Math.min(100, Math.max(10, Math.round(Number(required) || REQUIRED_DEFAULT))),
     };
-    if (await run(() => (item ? store.update(`items/${item.id}`, data) : store.add('items', { ...data, createdAt: NOW })), 'saved')) onClose();
+    if (!(await run(() => (item ? store.update(`items/${item.id}`, data) : store.add('items', { ...data, createdAt: NOW })), 'saved'))) return;
+    log('item.save', title.trim());
+    onClose();
   };
 
   const partFields = (p: VideoPart, i: number) => (

@@ -1,8 +1,7 @@
 import { ClipboardList, FileText, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useCollection, useSession } from '../../data/context';
-import type { Quiz } from '../../data/types';
+import { useSession } from '../../data/context';
 import { windowState } from '../../lib/quiz';
 import { Empty, PageHead, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
@@ -10,19 +9,20 @@ import { useSubjects } from '../useSubjects';
 import QuizForm from './QuizForm';
 import { stamp } from './Review';
 import { quizTypeKey } from './tags';
+import { useQuizzes } from './useQuizzes';
 
 export default function QuizzesPage() {
-  const { isAdmin } = useSession();
+  const { can } = useSession();
   const { t, lang } = usePrefs();
   const subjects = useSubjects();
-  const quizzes = useCollection<Quiz>('quizzes', isAdmin ? {} : { where: ['published', '==', true] });
+  const quizzes = useQuizzes();
   const [params, setParams] = useSearchParams();
   const filter = params.get('subject') ?? '';
   const [adding, setAdding] = useState(false);
   const shown = quizzes.data.filter((q) => !filter || q.subjectId === filter).sort((a, b) => b.createdAt - a.createdAt);
   return (
     <>
-      <PageHead title={t('quizzes')}>{isAdmin && <button className="btn tonal small" onClick={() => setAdding(true)}><Plus size={18} aria-hidden />{t('newQuiz')}</button>}</PageHead>
+      <PageHead title={t('quizzes')}>{can('quizzes') && <button className="btn tonal small" onClick={() => setAdding(true)}><Plus size={18} aria-hidden />{t('newQuiz')}</button>}</PageHead>
       <div className="filters">
         <select aria-label={t('subject')} value={filter} onChange={(e) => setParams(e.target.value ? { subject: e.target.value } : {}, { replace: true })}>
           <option value="">{t('allSubjects')}</option>
@@ -43,7 +43,7 @@ export default function QuizzesPage() {
                   {state === 'open' && Boolean(q.closesAt) && <span>{t('closesOn')} {stamp(q.closesAt!, lang)}</span>}</span>
               </span>
               {state !== 'open' && <span className="tag">{t(state === 'soon' ? 'soonTag' : 'closedTag')}</span>}
-              {isAdmin && <span className={`tag ${q.published ? 'done' : ''}`}>{t(q.published ? 'published' : 'draft')}</span>}
+              {can('quizzes', q.subjectId) && <span className={`tag ${q.published ? 'done' : ''}`}>{t(q.published ? 'published' : 'draft')}</span>}
             </Link>
           </li>
         ); })}

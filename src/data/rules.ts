@@ -26,10 +26,12 @@ export function useRules() {
   const third = useProbe('probe/r3', 'enghub.rules3');
   const fourth = useProbe('probe4/r4', 'enghub.rules4');
   const fifth = useProbe('probe5/r5', 'enghub.rules5');
+  const sixth = useProbe('probe6/r6', 'enghub.rules6');
   return {
-    rules2: second.ok || third.ok || fourth.ok || fifth.ok, rulesOld: second.refused,
-    rules3: third.ok || fourth.ok || fifth.ok, rules3Old: third.refused,
-    rules4: fourth.ok || fifth.ok, rules4Old: fourth.refused,
-    rules5: fifth.ok, rules5Old: fifth.refused,
+    rules2: second.ok || third.ok || fourth.ok || fifth.ok || sixth.ok, rulesOld: second.refused,
+    rules3: third.ok || fourth.ok || fifth.ok || sixth.ok, rules3Old: third.refused,
+    rules4: fourth.ok || fifth.ok || sixth.ok, rules4Old: fourth.refused,
+    rules5: fifth.ok || sixth.ok, rules5Old: fifth.refused,
+    rules6: sixth.ok, rules6Old: sixth.refused,
   };
 }

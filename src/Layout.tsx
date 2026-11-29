@@ -1,7 +1,8 @@
-import { Bell, BookOpen, CalendarDays, ChartColumn, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, MessagesSquare, Moon, NotebookPen, Search, Sun, Timer } from 'lucide-react';
+import { Bell, BookOpen, CalendarDays, ChartColumn, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, MessagesSquare, Moon, NotebookPen, Search, ShieldCheck, Sun, Timer } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useBackend, useSession } from './data/context';
+import { useJoinRequests } from './features/admin/useJoinRequests';
 import { useInbox } from './features/inbox/inbox';
 import QuickAdd from './features/QuickAdd';
 import TimerChip from './features/study/TimerChip';
@@ -14,11 +15,11 @@ import { usePrefs } from './ui/prefs';
 
 const SearchDialog = lazy(() => import('./features/search/SearchDialog'));
 /** أقسام تظهر على الهاتف تحت «المزيد». */
-const underMore = /^\/(more|calendar|study|notes|cards|files|quizzes|stats|announcements|notifications|profile)(\/|$)/;
+const underMore = /^\/(more|admin|calendar|study|notes|cards|files|quizzes|stats|announcements|notifications|profile)(\/|$)/;
 
 export default function Layout() {
   const { demo } = useBackend();
-  const { user, name, photoURL, isAdmin } = useSession();
+  const { user, name, photoURL, isAdmin, staff, can } = useSession();
   const { t, lang, setLang, dark, setTheme } = usePrefs();
   const location = useLocation();
   const tasks = useTasks();
@@ -27,10 +28,12 @@ export default function Layout() {
   const [online, setOnline] = useState(navigator.onLine);
   const updateReady = useUpdateReady();
   const { byTask } = useResponses();
+  const requests = useJoinRequests();
   const main = useRef<HTMLElement>(null);
   // شارة المهام: مهام الدفعة القريبة التي لم يرد عليها العضو.
   const soon = addDays(today(), 7);
   const badge = isAdmin ? 0 : tasks.data.filter((x) => !x.personal && !x.cancelled && x.dueDate >= today() && x.dueDate <= soon
+    && (x.audience.includes('all') || x.audience.includes(user.uid))
     && byTask[x.id] && !byTask[x.id].some((r) => r.id === user.uid)).length;
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -67,7 +70,8 @@ export default function Layout() {
     { to: '/stats', label: t('stats'), Icon: ChartColumn, badge: 0 },
     { to: '/announcements', label: t('announcements'), Icon: Megaphone, badge: 0 },
   ];
-  const more = { to: '/more', label: t('more'), Icon: LayoutGrid, badge: 0 };
+  if (can('members')) tools.push({ to: '/admin', label: t('adminPage'), Icon: ShieldCheck, badge: requests });
+  const more = { to: '/more', label: t('more'), Icon: LayoutGrid, badge: requests };
   const links = (list: (typeof home)[]) => list.map(({ to, label, Icon, badge }) => (
     <NavLink key={to} to={to} end={to === '/'} className={({ isActive }) => (isActive || (to === '/more' && underMore.test(location.pathname)) ? 'active' : '')}>
       <span className="nav-icon"><Icon size={21} aria-hidden /></span><span>{label}</span>
@@ -87,14 +91,14 @@ export default function Layout() {
         </nav>
         <NavLink to="/profile" className="me" aria-label={`${t('profile')}: ${name}`}>
           <Avatar name={name} url={photoURL} />
-          <span><strong><bdi>{name}</bdi></strong><small>{t(isAdmin ? 'admin' : 'member')}</small></span>
+          <span><strong><bdi>{name}</bdi></strong><small>{t(isAdmin ? 'admin' : staff ? 'helper' : 'member')}</small></span>
         </NavLink>
       </aside>
       <div className="frame">
         <header className="appbar">
           <Link to="/" className="brand" dir="ltr"><img src="./icon.svg" alt="" width="32" height="32" />ENG HUB</Link>
           <div className="appbar-actions">
-            {isAdmin && <QuickAdd />}
+            <QuickAdd />
             <button className="icon-btn plain search-btn" aria-label={t('search')} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}>
               <Search size={20} aria-hidden /><span aria-hidden="true">{t('search')}</span><kbd aria-hidden="true" dir="ltr">Ctrl K</kbd>
             </button>

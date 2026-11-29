@@ -14,22 +14,23 @@ type Mode = 'blank' | 'sheet' | 'answers';
 /** ورقة للطباعة أو الحفظ بصيغة PDF من المتصفح: تدعم العربية والمعادلات والصور. */
 export default function PrintPage() {
   const { quizId = '' } = useParams();
-  const { isAdmin } = useSession();
+  const { can } = useSession();
   const { t } = usePrefs();
   const subjects = useSubjects();
   const [params, setParams] = useSearchParams();
   const wanted = params.get('mode');
-  // الورقة مع الإجابات للمشرف وحده.
-  const mode: Mode = wanted === 'sheet' ? 'sheet' : wanted === 'answers' && isAdmin ? 'answers' : 'blank';
   const quiz = useDoc<Quiz>(`quizzes/${quizId}`);
+  const manage = Boolean(quiz.data) && can('quizzes', quiz.data!.subjectId);
+  // الورقة مع الإجابات لمن يدير الاختبار وحده.
+  const mode: Mode = wanted === 'sheet' ? 'sheet' : wanted === 'answers' && manage ? 'answers' : 'blank';
   // أسئلة الاختبار المحمي يطبعها المشرف فقط: الطالب يراها بعد البدء داخل صفحة الحل.
-  const paper = useDoc<QuizPaper>(isAdmin && quiz.data?.guarded ? `quizzes/${quizId}/private/paper` : null);
+  const paper = useDoc<QuizPaper>(manage && quiz.data?.guarded ? `quizzes/${quizId}/private/paper` : null);
   const key = useDoc<AnswerKey>(mode === 'answers' ? `quizzes/${quizId}/private/key` : null);
   const back = <BackLink to={`/quizzes/${quizId}`} />;
   if (quiz.loading || paper.loading || key.loading) return <>{back}<Status loading /></>;
   const questions = quiz.data?.guarded ? paper.data?.questions : quiz.data?.questions;
   if (!quiz.data || !questions?.length || (mode === 'answers' && !key.data)) return <>{back}<Empty page title={t('notFound')} /></>;
-  const modes: [Mode, 'paperBlank' | 'paperSheet' | 'paperAnswers'][] = [['blank', 'paperBlank'], ['sheet', 'paperSheet'], ...(isAdmin ? [['answers', 'paperAnswers'] as [Mode, 'paperAnswers']] : [])];
+  const modes: [Mode, 'paperBlank' | 'paperSheet' | 'paperAnswers'][] = [['blank', 'paperBlank'], ['sheet', 'paperSheet'], ...(manage ? [['answers', 'paperAnswers'] as [Mode, 'paperAnswers']] : [])];
 
   return (
     <>

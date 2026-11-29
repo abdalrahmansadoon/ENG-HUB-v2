@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { AuthUser, Backend, QueryOptions } from './store';
+import type { Perm, Staff } from './types';
 
 export const BackendContext = createContext<Backend | null>(null);
 export const useBackend = () => useContext(BackendContext)!;
@@ -20,6 +21,13 @@ export interface Session {
   /** القواعد تدعم الاختبارات المؤقتة والمحاولات وملفات الحل والتصحيح */
   rules5: boolean;
   rules5Old: boolean;
+  /** القواعد تدعم الأدوار وطلبات الانضمام وسجل النشاط */
+  rules6: boolean;
+  rules6Old: boolean;
+  /** صلاحيات المشرف المساعد، إن وُجدت */
+  staff: Staff | null;
+  /** هل يحق له هذا الإجراء؟ المشرف الكامل يحق له كل شيء. subjectId يحصره في مادة ('' = عام). */
+  can(perm: Perm, subjectId?: string): boolean;
 }
 export const SessionContext = createContext<Session | null>(null);
 export const useSession = () => useContext(SessionContext)!;

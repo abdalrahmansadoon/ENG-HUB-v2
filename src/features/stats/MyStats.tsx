@@ -1,7 +1,7 @@
 import { Download, Printer } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useCollection, useSession } from '../../data/context';
-import type { Item, Progress, Quiz } from '../../data/types';
+import type { Item, Progress } from '../../data/types';
 import { countByDay, completionDay, daysEnding, dailyValues, percent, subjectActivity, taskFigures } from '../../lib/analytics';
 import { formatShort, toKey, today } from '../../lib/dates';
 import { downloadCsv } from '../../lib/download';
@@ -15,9 +15,10 @@ import { useSubjects } from '../useSubjects';
 import BarChart from './BarChart';
 import { Figures, hours } from './parts';
 import { useQuizResults } from './useQuizResults';
+import { useQuizzes } from '../quizzes/useQuizzes';
 
 export default function MyStats({ period }: { period: number }) {
-  const { user, isAdmin, rules3, rules3Old } = useSession();
+  const { user, rules3, rules3Old } = useSession();
   const { t, lang } = usePrefs();
   const subjects = useSubjects();
   const tasks = useTasks();
@@ -25,7 +26,7 @@ export default function MyStats({ period }: { period: number }) {
   const sessions = useSessions();
   const progress = useCollection<Progress>(`users/${user.uid}/progress`);
   const items = useCollection<Item>('items');
-  const quizzes = useCollection<Quiz>('quizzes', isAdmin ? {} : { where: ['published', '==', true] });
+  const quizzes = useQuizzes();
   const quiz = useQuizResults(quizzes.data);
 
   const now = today();

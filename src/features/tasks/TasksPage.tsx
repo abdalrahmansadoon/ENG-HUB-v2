@@ -16,14 +16,14 @@ import { useTaskList } from './useTaskList';
 const filterKeys = Object.keys(noFilters) as (keyof Filters)[];
 
 export default function TasksPage() {
-  const { isAdmin, rules2, rulesOld } = useSession();
+  const { isAdmin, can, rules2, rulesOld } = useSession();
   const { t, lang } = usePrefs();
   const list = useTaskList();
   const { tasks } = list;
   const [adding, setAdding] = useState(false);
   const [params, setParams] = useSearchParams();
   const all = params.get('view') === 'all';
-  const canAdd = isAdmin || rules2;
+  const canAdd = can('tasks') || rules2;
 
   return (
     <>
@@ -35,7 +35,7 @@ export default function TasksPage() {
       </div>
       <Status loading={list.waiting} error={tasks.error} />
       {!tasks.loading && !tasks.error && !tasks.data.length ? (
-        <Empty title={t('noTasks')}><span>{t(isAdmin ? 'noTasksAdmin' : 'noTasksStudent')}</span></Empty>
+        <Empty title={t('noTasks')}><span>{t(can('tasks') ? 'noTasksAdmin' : 'noTasksStudent')}</span></Empty>
       ) : !tasks.error && (all ? <AllTasks list={list} /> : <DayView list={list} />)}
       {canAdd && <button className="btn primary fab" onClick={() => setAdding(true)}><Plus size={20} aria-hidden />{t('newTask')}</button>}
       {adding && <TaskForm onClose={() => setAdding(false)} />}
@@ -95,7 +95,7 @@ function AllTasks({ list }: { list: List }) {
 }
 
 function DayView({ list }: { list: List }) {
-  const { user, isAdmin } = useSession();
+  const { user, isAdmin, can } = useSession();
   const { t, lang } = usePrefs();
   const { ready, waiting, mine, rows, byTask } = list;
   const [picked, setPicked] = useState<string | null>(null);
@@ -106,7 +106,8 @@ function DayView({ list }: { list: List }) {
   const unfinished = (day: string) => ready.some((x) => x.dueDate === day && bucket(x) !== 'closed');
 
   const isToday = selected === now;
-  const late = ready.filter((x) => bucket(x) === 'late');
+  // المشرف المساعد لا تُحسب عليه متأخرات مهام لا تخصه.
+  const late = ready.filter((x) => bucket(x) === 'late' && (isAdmin || x.audience.includes('all') || x.audience.includes(user.uid)));
   const gone = (x: Task) => x.cancelled || mine(x.id) === 'declined';
   const dayList = ready.filter((x) => x.dueDate === selected && !(isToday && gone(x)));
   const counted = dayList.filter((x) => (x.audience.includes('all') || x.audience.includes(user.uid)) && !gone(x));
@@ -115,8 +116,8 @@ function DayView({ list }: { list: List }) {
   // مهام اليوم المنجزة تبقى في قائمة اليوم، فلا تتكرر هنا.
   const closed = ready.filter((x) => bucket(x) === 'closed' && !(x.dueDate === now && mine(x.id) === 'done'));
   // ما ينتظر قرار المشرف من تسليمات الأعضاء.
-  const toReview = isAdmin ? ready.filter((x) => x.review && !x.personal)
-    .map((task) => ({ task, count: (byTask[task.id] ?? []).filter((r) => r.status === 'submitted').length })).filter((x) => x.count > 0) : [];
+  const toReview = ready.filter((x) => x.review && !x.personal && can('tasks', x.subjectId))
+    .map((task) => ({ task, count: (byTask[task.id] ?? []).filter((r) => r.status === 'submitted' && (isAdmin || r.id !== user.uid)).length })).filter((x) => x.count > 0);
   const side = isToday && (upcoming.length > 0 || closed.length > 0 || waitingList.length > 0);
   const Chevron = lang === 'ar' ? ChevronLeft : ChevronRight;
 

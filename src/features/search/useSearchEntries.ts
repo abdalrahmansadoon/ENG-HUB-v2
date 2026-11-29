@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { useCollection, useSession } from '../../data/context';
-import type { Item, Quiz } from '../../data/types';
+import { useCollection } from '../../data/context';
+import type { Item } from '../../data/types';
 import type { Entry } from '../../lib/search';
 import { usePrefs } from '../../ui/prefs';
 import { useAnnouncements } from '../announcements/useAnnouncements';
@@ -9,15 +9,15 @@ import { useNotes } from '../notes/useNotes';
 import { taskPath } from '../tasks/actions';
 import { useTasks } from '../tasks/useTasks';
 import { useSubjects } from '../useSubjects';
+import { useQuizzes } from '../quizzes/useQuizzes';
 
 /** كل ما يمكن البحث فيه، من بيانات يملك العضو قراءتها. */
 export function useSearchEntries() {
-  const { isAdmin } = useSession();
   const { t } = usePrefs();
   const subjects = useSubjects();
   const tasks = useTasks();
   const items = useCollection<Item>('items');
-  const quizzes = useCollection<Quiz>('quizzes', isAdmin ? {} : { where: ['published', '==', true] });
+  const quizzes = useQuizzes();
   const announcements = useAnnouncements();
   const notes = useNotes();
   const decks = useDecks();

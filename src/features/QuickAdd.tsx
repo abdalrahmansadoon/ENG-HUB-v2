@@ -22,12 +22,19 @@ function NewSubject({ onClose }: { onClose(): void }) {
   return <SubjectForm year={year} term={term} order={Math.max(0, ...subjects.data.map((s) => s.order)) + 1} onClose={onClose} />;
 }
 
-/** زر الإضافة السريعة للمشرف، من أي صفحة. */
+/** زر الإضافة السريعة لمن يملك صلاحية إضافة، من أي صفحة. */
 export default function QuickAdd() {
   const { t } = usePrefs();
-  const { rules3 } = useSession();
+  const { isAdmin, can, rules3 } = useSession();
   const [open, setOpen] = useState<Choice | null>(null);
   const close = () => setOpen(null);
+  const choices = [
+    can('tasks') && (['task', 'newTask', ListPlus] as const),
+    can('quizzes') && (['quiz', 'newQuiz', ClipboardPlus] as const),
+    isAdmin && (['subject', 'addSubject', BookPlus] as const),
+    rules3 && can('announce') && (['announcement', 'newAnnouncement', Megaphone] as const),
+  ].filter((x) => x !== false);
+  if (!choices.length) return null;
   return (
     <>
       <button className="btn primary small" aria-label={t('quickAdd')} onClick={() => setOpen('menu')}><Plus size={20} aria-hidden /><span aria-hidden="true">{t('add')}</span></button>
@@ -36,10 +43,7 @@ export default function QuickAdd() {
         {open === 'menu' && (
           <Dialog title={t('quickAdd')} onClose={close}>
             <div className="menu">
-              <button className="btn" onClick={() => setOpen('task')}><ListPlus size={20} aria-hidden />{t('newTask')}</button>
-              <button className="btn" onClick={() => setOpen('quiz')}><ClipboardPlus size={20} aria-hidden />{t('newQuiz')}</button>
-              <button className="btn" onClick={() => setOpen('subject')}><BookPlus size={20} aria-hidden />{t('addSubject')}</button>
-              {rules3 && <button className="btn" onClick={() => setOpen('announcement')}><Megaphone size={20} aria-hidden />{t('newAnnouncement')}</button>}
+              {choices.map(([choice, label, Icon]) => <button key={choice} className="btn" onClick={() => setOpen(choice)}><Icon size={20} aria-hidden />{t(label)}</button>)}
             </div>
           </Dialog>
         )}

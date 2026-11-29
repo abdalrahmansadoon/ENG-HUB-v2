@@ -2,6 +2,7 @@ import { Pencil, Printer, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
+import { useLog } from '../../data/log';
 import type { AnswerKey, Attempt, Item, Quiz, QuizPaper } from '../../data/types';
 import { allowed, totalOf } from '../../lib/quiz';
 import { useFeedback } from '../../ui/feedback';
@@ -27,16 +28,19 @@ export default function QuizPage() {
 function QuizView({ quiz }: { quiz: Quiz }) {
   const store = useStore();
   const navigate = useNavigate();
-  const { isAdmin, rules5Old } = useSession();
+  const { can, rules5Old } = useSession();
+  // من يدير هذا الاختبار يرى النتائج ولا يؤديه.
+  const manage = can('quizzes', quiz.subjectId);
   const { t, lang } = usePrefs();
   const { run, confirm, toast } = useFeedback();
   const subjects = useSubjects();
+  const log = useLog();
   const base = `quizzes/${quiz.id}`;
   const [editing, setEditing] = useState(false);
   // المشرف يقرأ المفتاح وورقة الأسئلة المحمية.
-  const key = useDoc<AnswerKey>(isAdmin ? `${base}/private/key` : null);
-  const paper = useDoc<QuizPaper>(isAdmin && quiz.guarded ? `${base}/private/paper` : null);
-  const attempts = useCollection<Attempt>(isAdmin ? `${base}/attempts` : null);
+  const key = useDoc<AnswerKey>(manage ? `${base}/private/key` : null);
+  const paper = useDoc<QuizPaper>(manage && quiz.guarded ? `${base}/private/paper` : null);
+  const attempts = useCollection<Attempt>(manage ? `${base}/attempts` : null);
   const questions = quiz.guarded ? paper.data?.questions : quiz.questions;
   const pdfUrl = quiz.guarded ? paper.data?.pdfUrl ?? '' : quiz.pdfUrl;
   const pdf = quiz.kind === 'pdf';
@@ -50,7 +54,7 @@ function QuizView({ quiz }: { quiz: Quiz }) {
       await store.remove(`${base}/private/paper`);
       await store.remove(base);
     }, 'deleted');
-    if (ok) navigate('/quizzes');
+    if (ok) { log('quiz.delete', quiz.title); navigate('/quizzes'); }
   };
   const count = quiz.count ?? quiz.questions.length;
   const total = totalOf(quiz);
@@ -59,8 +63,8 @@ function QuizView({ quiz }: { quiz: Quiz }) {
     <>
       <div className="topbar">
         <BackLink to="/quizzes" />
-        {isAdmin && <div className="tools">
-          <button className={`btn small ${quiz.published ? '' : 'primary'}`} onClick={() => run(() => store.update(base, { published: !quiz.published }), 'saved')}>{t(quiz.published ? 'unpublish' : 'publish')}</button>
+        {manage && <div className="tools">
+          <button className={`btn small ${quiz.published ? '' : 'primary'}`} onClick={async () => { if (await run(() => store.update(base, { published: !quiz.published }), 'saved')) log(quiz.published ? 'quiz.unpublish' : 'quiz.publish', quiz.title); }}>{t(quiz.published ? 'unpublish' : 'publish')}</button>
           <button className="icon-btn" aria-label={t('editQuiz')} onClick={edit} disabled={!ready}><Pencil size={18} aria-hidden /></button>
           <button className="icon-btn danger" aria-label={t('delete')} onClick={remove}><Trash2 size={18} aria-hidden /></button>
         </div>}
@@ -77,15 +81,15 @@ function QuizView({ quiz }: { quiz: Quiz }) {
           {Boolean(quiz.pass) && <span>{t('passAt')} <bdi>{quiz.pass}%</bdi></span>}
           {Boolean(quiz.opensAt) && <span>{t('opensOn')} {stamp(quiz.opensAt!, lang)}</span>}
           {Boolean(quiz.closesAt) && <span>{t('closesOn')} {stamp(quiz.closesAt!, lang)}</span>}
-          {isAdmin && <span className={`tag ${quiz.published ? 'done' : ''}`}>{t(quiz.published ? 'published' : 'draft')}</span>}
+          {manage && <span className={`tag ${quiz.published ? 'done' : ''}`}>{t(quiz.published ? 'published' : 'draft')}</span>}
         </p>
         {quiz.description && <RichText text={quiz.description} />}
         <Related quiz={quiz} />
       </header>
-      {(isAdmin || !quiz.guarded) && !pdf && Boolean(questions?.length) && <p className="no-print">
+      {(manage || !quiz.guarded) && !pdf && Boolean(questions?.length) && <p className="no-print">
         <Link className="text-btn" to={`/quizzes/${quiz.id}/print`}><Printer size={16} aria-hidden />{t('printQuiz')}</Link>
       </p>}
-      {isAdmin ? (
+      {manage ? (
         <>
           {rules5Old && <p className="notice">{t('rules5Admin')}</p>}
           {pdf && <PdfPanel url={pdfUrl} />}

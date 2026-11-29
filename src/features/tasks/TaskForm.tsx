@@ -1,8 +1,9 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useCollection, useSession, useStore } from '../../data/context';
+import { useLog } from '../../data/log';
 import { NOW, type Data } from '../../data/store';
-import type { Attachment, Item, Priority, Profile, Quiz, Task } from '../../data/types';
+import type { Attachment, Item, Priority, Profile, Task } from '../../data/types';
 import { addDays, today, weekday } from '../../lib/dates';
 import { occurrences, priorities, type Repeat } from '../../lib/tasks';
 import { safeUrl } from '../../lib/video';
@@ -12,6 +13,7 @@ import { usePrefs } from '../../ui/prefs';
 import UploadField from '../../ui/UploadField';
 import { useSubjects } from '../useSubjects';
 import { priorityKeys } from './tags';
+import { useQuizzes } from '../quizzes/useQuizzes';
 
 type Who = 'all' | 'some' | 'me';
 /** أسبوع يبدأ بالسبت. */
@@ -24,13 +26,16 @@ interface Props { task?: Task; copy?: Task; later?: Task[]; /** يبدأ مهم�
 /** إضافة مهمة أو تعديلها. `copy` يبدأ مهمة جديدة من أخرى، و`later` النسخ التالية في السلسلة. */
 export default function TaskForm({ task, copy, later = [], own = false, subjectId: initialSubject = '', onClose }: Props) {
   const store = useStore();
-  const { user, isAdmin, rules2 } = useSession();
+  const { user, isAdmin, staff, can, rules2 } = useSession();
+  // من يضيف مهام للدفعة: المشرف، أو مشرف مساعد للمهام (في مواده).
+  const manager = can('tasks');
+  const log = useLog();
   const { t, lang } = usePrefs();
   const { run, toast } = useFeedback();
   const subjects = useSubjects();
   const from = task ?? copy;
-  const [who, setWho] = useState<Who>(!isAdmin || own || from?.personal ? 'me' : !from || from.audience.includes('all') ? 'all' : 'some');
-  const members = useCollection<Profile>(isAdmin ? 'profiles' : null);
+  const [who, setWho] = useState<Who>(!manager || own || from?.personal ? 'me' : !from || from.audience.includes('all') ? 'all' : 'some');
+  const members = useCollection<Profile>(manager ? 'profiles' : null);
   const [picked, setPicked] = useState<string[]>(from && !from.personal ? from.audience.filter((a) => a !== 'all') : []);
   const [title, setTitle] = useState(copy ? `${copy.title} ${t('copySuffix')}`.slice(0, 140) : task?.title ?? '');
   const [details, setDetails] = useState(from?.details ?? '');
@@ -55,10 +60,12 @@ export default function TaskForm({ task, copy, later = [], own = false, subjectI
   const [uploading, setUploading] = useState(false);
 
   const items = useCollection<Item>(subjectId ? 'items' : null, { where: ['subjectId', '==', subjectId] });
-  const quizzes = useCollection<Quiz>('quizzes', isAdmin ? {} : { where: ['published', '==', true] });
+  const quizzes = useQuizzes();
   const subjectQuizzes = quizzes.data.filter((q) => !subjectId || q.subjectId === subjectId);
 
   const personal = who === 'me';
+  const scope = !isAdmin && !personal && staff?.subjects.length ? staff.subjects : null;
+  const subjectChoices = scope ? subjects.data.filter((s) => scope.includes(s.id)) : subjects.data;
   const dates = task ? [dueDate] : occurrences(dueDate, repeat, until, weekdays);
 
   const addLink = (name: string, raw: string) => {
@@ -76,6 +83,7 @@ export default function TaskForm({ task, copy, later = [], own = false, subjectI
       if (!url) { toast('errUrl', true); return; }
       all = [...links, { url, name: (linkName.trim() || new URL(url).hostname).slice(0, 100) }].slice(0, 8);
     }
+    if (!personal && !can('tasks', subjectId)) { toast('pickScope', true); return; }
     if (who === 'some' && !picked.length) { toast('pickOne', true); return; }
     if (startDate && startDate > dueDate) { toast('badStart', true); return; }
     if (repeat === 'days' && !weekdays.length) { toast('pickDay', true); return; }
@@ -105,7 +113,9 @@ export default function TaskForm({ task, copy, later = [], own = false, subjectI
         createdAt: NOW, ...(!personal && { createdBy: user.uid }),
       }]));
     }, 'saved');
-    if (ok) onClose();
+    if (!ok) return;
+    if (!personal) log('task.save', title.trim());
+    onClose();
   };
 
   return (
@@ -116,8 +126,8 @@ export default function TaskForm({ task, copy, later = [], own = false, subjectI
         <div className="two">
           <Field label={t('subject')}>
             <select value={subjectId} onChange={(e) => { setSubject(e.target.value); setItem(''); setQuiz(''); }}>
-              <option value="">{t('general')}</option>
-              {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
+              <option value="">{scope ? t('chooseSubject') : t('general')}</option>
+              {subjectChoices.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
             </select>
           </Field>
           <Field label={t('dueDate')}><input type="date" required value={dueDate} onChange={(e) => setDue(e.target.value)} /></Field>
@@ -141,7 +151,7 @@ export default function TaskForm({ task, copy, later = [], own = false, subjectI
           <p className="muted" role="status">{t('willCreate')}: <bdi>{dates.length}</bdi>. {t('maxCopies')}</p>
         </div>}
 
-        {isAdmin && !task?.personal && <fieldset>
+        {manager && !task?.personal && <fieldset>
           <legend>{t('forWho')}</legend>
           <label className="check"><input type="radio" name="who" checked={who === 'all'} onChange={() => setWho('all')} />{t('everyone')}</label>
           <label className="check"><input type="radio" name="who" checked={who === 'some'} onChange={() => setWho('some')} />{t('specific')}</label>

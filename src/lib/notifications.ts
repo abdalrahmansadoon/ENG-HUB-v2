@@ -18,15 +18,20 @@ export interface Sources {
   uid: string; isAdmin: boolean; today: string; now: number;
   tasks: Task[]; responses: Record<string, TaskResponse[]>;
   items: Item[]; quizzes: Quiz[]; announcements: Announcement[];
-  /** بلاغات مشاكل المحاضرات، تصل للمشرف فقط */
+  /** بلاغات مشاكل المحاضرات، تصل لمن يدير المحتوى */
   reports?: Report[];
+  /** للمشرف المساعد: مواد المهام التي يراجعها، ومواد البلاغات التي تصله. دونهما: المشرف الكامل وحده. */
+  reviews?(subjectId: string): boolean;
+  moderates?(subjectId: string): boolean;
 }
 
 const path = (task: Task) => (task.personal ? `/tasks/p/${task.id}` : `/tasks/${task.id}`);
 const dayOf = (ms: number) => Math.floor(ms / 86_400_000);
 
 /** الإشعارات تُشتق من البيانات نفسها، فلا تحتاج خادماً يرسلها. */
-export function buildNotices({ uid, isAdmin, today, now, tasks, responses, items, quizzes, announcements, reports = [] }: Sources): Notice[] {
+export function buildNotices({ uid, isAdmin, today, now, tasks, responses, items, quizzes, announcements, reports = [], reviews, moderates }: Sources): Notice[] {
+  const reviewer = reviews ?? (() => isAdmin);
+  const moderator = moderates ?? (() => isAdmin);
   const cutoff = now - WINDOW_DAYS * 86_400_000;
   const list: Notice[] = [];
   const add = (notice: Notice) => { if (notice.at >= cutoff) list.push(notice); };
@@ -50,7 +55,7 @@ export function buildNotices({ uid, isAdmin, today, now, tasks, responses, items
       const kind = mine.status === 'done' ? 'accepted' : mine.status === 'rejected' ? 'rejected' : mine.status === 'review' ? 'again' : null;
       if (kind) add({ ...base, id: `review:${task.id}:${mine.reviewedAt}`, kind, category: 'reviews', at: mine.reviewedAt, group: `review:${task.id}` });
     }
-    if (isAdmin) for (const r of responses[task.id] ?? []) {
+    if (reviewer(task.subjectId)) for (const r of responses[task.id] ?? []) {
       if (r.status !== 'submitted' || r.id === uid) continue;
       add({ ...base, id: `sent:${task.id}:${r.id}:${r.version ?? 0}`, kind: 'submitted', category: 'reviews', at: r.submittedAt ?? r.updatedAt, who: r.name, group: `sent:${task.id}` });
     }
@@ -59,8 +64,8 @@ export function buildNotices({ uid, isAdmin, today, now, tasks, responses, items
     for (const i of items) add({ id: `item:${i.id}`, kind: 'newItem', category: 'content', at: i.createdAt, to: `/subjects/${i.subjectId}/items/${i.id}`, title: i.title, subjectId: i.subjectId, group: `item:${i.subjectId}:${dayOf(i.createdAt)}` });
     for (const q of quizzes) if (q.published) add({ id: `quiz:${q.id}`, kind: 'newQuiz', category: 'content', at: q.createdAt, to: `/quizzes/${q.id}`, title: q.title, subjectId: q.subjectId, group: `quiz:${q.id}` });
   }
-  if (isAdmin) for (const r of reports) {
-    if (r.uid === uid) continue;
+  for (const r of reports) {
+    if (r.uid === uid || !moderator(r.subjectId)) continue;
     add({ id: `report:${r.id}`, kind: 'report', category: 'reviews', at: r.createdAt, to: `/subjects/${r.subjectId}/items/${r.itemId}`, title: r.text.slice(0, 80), subjectId: r.subjectId, who: r.name, group: `report:${r.itemId}` });
   }
   for (const a of announcements) {

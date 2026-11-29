@@ -1,6 +1,7 @@
 import { Check, Download } from 'lucide-react';
 import { useState } from 'react';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
+import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
 import type { AnswerKey, Attempt, Profile, Question, Quiz } from '../../data/types';
 import { downloadCsv } from '../../lib/download';
@@ -19,7 +20,9 @@ const ownerOf = (a: Attempt) => (a.n && a.n > 1 ? a.id.slice(0, -`_${a.n}`.lengt
 /** نتائج الأعضاء وتصحيحها. */
 export default function AdminView({ quiz, questions, answerKey }: { quiz: Quiz; questions: Question[]; answerKey: AnswerKey }) {
   const store = useStore();
-  const { user, rules5 } = useSession();
+  const { user, isAdmin, rules5 } = useSession();
+  // لا يصحح المشرف المساعد محاولته بنفسه.
+  const gradable = (a: Attempt) => isAdmin || ownerOf(a) !== user.uid;
   const { t, lang } = usePrefs();
   const { run, confirm } = useFeedback();
   const now = useNow(15_000);
@@ -38,7 +41,7 @@ export default function AdminView({ quiz, questions, answerKey }: { quiz: Quiz; 
   const scored = students.flatMap((s) => (s.best ? [s.best] : []));
   const average = scored.length ? round(scored.reduce((n, r) => n + r.earned, 0) / scored.length) : null;
   // محاولات صحيحة آلياً كلها ولم تُعتمد بعد: يحتاجها الطالب حين لا يقرأ المفتاح.
-  const releasable = rows.filter((r) => r.finished && !r.a.grade && r.result);
+  const releasable = rows.filter((r) => r.finished && !r.a.grade && r.result && gradable(r.a));
   const showRelease = rules5 && (quiz.reveal ?? 'submit') !== 'submit' && releasable.length > 0;
 
   const release = () => run(async () => {
@@ -86,7 +89,7 @@ export default function AdminView({ quiz, questions, answerKey }: { quiz: Quiz; 
                 {Boolean(a.leaves) && <span>{t('leftPage')}: <bdi>{a.leaves}</bdi></span>}
               </span>
               <span className="actions">
-                {finished && rules5 && <button type="button" className={`btn small ${result ? '' : 'primary'}`} aria-label={`${t(a.grade ? 'editGrade' : 'gradeAction')}: ${s.name}`} onClick={() => setGrading(a.id)}>{t(a.grade ? 'editGrade' : 'gradeAction')}</button>}
+                {finished && rules5 && gradable(a) && <button type="button" className={`btn small ${result ? '' : 'primary'}`} aria-label={`${t(a.grade ? 'editGrade' : 'gradeAction')}: ${s.name}`} onClick={() => setGrading(a.id)}>{t(a.grade ? 'editGrade' : 'gradeAction')}</button>}
                 {/* تُحذف الأحدث فقط حتى يبقى ترتيب المحاولات متصلاً. */}
                 {i === s.mine.length - 1 && <button type="button" className="text-btn" onClick={async () => { if (await confirm('confirmRetry')) await run(() => store.remove(`quizzes/${quiz.id}/attempts/${a.id}`), 'saved'); }}>{t('allowRetry')}</button>}
               </span>
@@ -104,6 +107,7 @@ function GradeDialog({ quiz, questions, answerKey, attempt, onClose }: { quiz: Q
   const { user } = useSession();
   const { t, lang } = usePrefs();
   const { run, toast } = useFeedback();
+  const log = useLog();
   const [marks, setMarks] = useState<string[]>(() => gradeAttempt(questions, attempt, answerKey).marks.map((m) => (m === null ? '' : String(m))));
   const [note, setNote] = useState(attempt.grade?.note ?? '');
   const grader = useDoc<Profile>(attempt.grade ? `profiles/${attempt.grade.by}` : null);
@@ -113,7 +117,9 @@ function GradeDialog({ quiz, questions, answerKey, attempt, onClose }: { quiz: Q
   const save = async () => {
     if (values.some((v, i) => !Number.isFinite(v) || v < 0 || v > marksOf(questions[i]))) { toast('errMarks', true); return; }
     const grade = { marks: values, earned: sum, note: note.trim(), by: user.uid };
-    if (await run(() => store.update(`quizzes/${quiz.id}/attempts/${attempt.id}`, { grade, gradedAt: NOW }), 'gradeSaved')) onClose();
+    if (!(await run(() => store.update(`quizzes/${quiz.id}/attempts/${attempt.id}`, { grade, gradedAt: NOW }), 'gradeSaved'))) return;
+    log('quiz.grade', `${quiz.title}: ${attempt.name}`);
+    onClose();
   };
 
   return (

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
-import type { Item, Quiz, Report } from '../../data/types';
+import type { Item, Report } from '../../data/types';
 import { clockKey, today } from '../../lib/dates';
 import type { Key } from '../../lib/i18n';
 import * as lib from '../../lib/notifications';
@@ -11,6 +11,7 @@ import { usePrefs } from '../../ui/prefs';
 import { useAnnouncements } from '../announcements/useAnnouncements';
 import { useResponses } from '../tasks/responses';
 import { useTasks } from '../tasks/useTasks';
+import { useQuizzes } from '../quizzes/useQuizzes';
 
 export const noticeKeys: Record<NoticeKind, Key> = {
   newTask: 'nkNewTask', dueChanged: 'nkDueChanged', dueSoon: 'nkDueSoon', accepted: 'nkAccepted', rejected: 'nkRejected',
@@ -50,20 +51,21 @@ function useInboxState() {
 }
 
 export function InboxProvider({ children }: { children: ReactNode }) {
-  const { user, isAdmin, rules4 } = useSession();
+  const { user, isAdmin, can, rules4 } = useSession();
   const { t } = usePrefs();
   const tasks = useTasks();
   const { byTask } = useResponses();
   const items = useCollection<Item>('items', { orderBy: ['createdAt', 'desc'], limit: 40 });
-  const quizzes = useCollection<Quiz>('quizzes', isAdmin ? {} : { where: ['published', '==', true] });
+  const quizzes = useQuizzes();
   const announcements = useAnnouncements();
-  const reports = useCollection<Report>(isAdmin && rules4 ? 'reports' : null, { orderBy: ['createdAt', 'desc'], limit: 30 });
+  const reports = useCollection<Report>(can('content') && rules4 ? 'reports' : null, { orderBy: ['createdAt', 'desc'], limit: 30 });
   const settings = useInboxState();
   const now = today();
   const all = useMemo(() => lib.buildNotices({
     uid: user.uid, isAdmin, today: now, now: Date.now(), tasks: tasks.data, responses: byTask,
     items: items.data, quizzes: quizzes.data, announcements: announcements.data, reports: reports.data,
-  }), [user.uid, isAdmin, now, tasks.data, byTask, items.data, quizzes.data, announcements.data, reports.data]);
+    reviews: (subject) => can('tasks', subject), moderates: (subject) => can('content', subject),
+  }), [user.uid, isAdmin, can, now, tasks.data, byTask, items.data, quizzes.data, announcements.data, reports.data]);
   const loading = tasks.loading || items.loading || quizzes.loading || announcements.loading || reports.loading || settings.loading
     || tasks.data.some((x) => !byTask[x.id]);
   const notices = settings.loading ? [] : lib.visible(all, settings.state);

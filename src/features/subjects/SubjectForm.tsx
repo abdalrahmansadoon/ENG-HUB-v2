@@ -1,6 +1,7 @@
 import { ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { useStore } from '../../data/context';
+import { useLog } from '../../data/log';
 import type { Lecturer, Subject } from '../../data/types';
 import { safeUrl } from '../../lib/video';
 import { useFeedback } from '../../ui/feedback';
@@ -11,6 +12,7 @@ import UploadField from '../../ui/UploadField';
 
 export default function SubjectForm({ subject, year, term, order, onClose }: { subject?: Subject; year: string; term: string; order: number; onClose(): void }) {
   const store = useStore();
+  const log = useLog();
   const { t } = usePrefs();
   const { run, toast } = useFeedback();
   const [name, setName] = useState(subject?.name ?? '');
@@ -24,7 +26,9 @@ export default function SubjectForm({ subject, year, term, order, onClose }: { s
     const clean = lecturers.map((l) => ({ id: l.id, name: l.name.trim(), bio: l.bio.trim(), photo: l.photo ? safeUrl(l.photo) : '' }));
     if (clean.some((l, i) => !l.name || (lecturers[i].photo && !l.photo))) { toast('lecturerInvalid', true); return; }
     const data = { name: name.trim(), nameEn: nameEn.trim(), icon, order, year, term, description: description.trim(), lecturers: clean };
-    if (await run(() => (subject ? store.update(`subjects/${subject.id}`, data) : store.add('subjects', data)), 'saved')) onClose();
+    if (!(await run(() => (subject ? store.update(`subjects/${subject.id}`, data) : store.add('subjects', data)), 'saved'))) return;
+    log('subject.save', String(data.name));
+    onClose();
   };
   return (
     <Dialog title={t(subject ? 'editSubject' : 'addSubject')} onClose={onClose}>

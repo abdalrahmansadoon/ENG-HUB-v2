@@ -160,3 +160,20 @@ export interface Announcement {
   date: string;
   subjectId: string; pinned: boolean; createdBy: string; createdAt: number;
 }
+
+/* الأعضاء والصلاحيات */
+export type Perm = 'content' | 'tasks' | 'quizzes' | 'announce' | 'chat' | 'members';
+export type MemberStatus = 'pending' | 'active' | 'suspended';
+/** حالة عضو، معرفها معرفه. غيابها يعني عضواً عادياً حين لا تُشترط الموافقة. */
+export interface Member { id: string; status: MemberStatus; name: string; email: string; at: number; by: string }
+/** صلاحيات المشرف المساعد. subjects الفارغة تعني كل المواد. */
+export interface Staff { id: string; name: string; perms: Perm[]; subjects: string[]; at: number; by: string }
+export interface AccessSettings { id: string; approval: boolean; at: number; by: string }
+export const logActions = [
+  'member.activate', 'member.suspend', 'member.remove', 'staff.save', 'staff.remove', 'access.on', 'access.off',
+  'subject.save', 'subject.delete', 'item.save', 'item.delete', 'task.save', 'task.delete', 'task.review',
+  'quiz.save', 'quiz.publish', 'quiz.unpublish', 'quiz.delete', 'quiz.grade', 'announce.save', 'announce.delete',
+  'chat.lock', 'chat.unlock', 'chat.mute', 'chat.unmute', 'chat.delete', 'report.resolve',
+] as const;
+export type LogAction = (typeof logActions)[number];
+export interface LogEntry { id: string; by: string; name: string; action: LogAction; label: string; at: number }

@@ -1,9 +1,10 @@
 import { Check, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, NotebookPen, Pencil, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useCollection, useDoc, useSession, useStore } from '../../data/context';
+import { useDoc, useSession, useStore } from '../../data/context';
+import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
-import type { Item, Progress, Quiz, Subject } from '../../data/types';
+import type { Item, Progress, Subject } from '../../data/types';
 import { collectFiles } from '../../lib/files';
 import { partsOf } from '../../lib/lectures';
 import { loadPlayer, savePlayer } from '../../lib/playerPrefs';
@@ -22,6 +23,7 @@ import ItemForm from './ItemForm';
 import ReportBox from './ReportBox';
 import { useWatch } from './useWatch';
 import VideoPlayer from './VideoPlayer';
+import { useQuizzes } from '../quizzes/useQuizzes';
 
 export default function ItemPage() {
   const { subjectId = '', itemId = '' } = useParams();
@@ -34,14 +36,16 @@ export default function ItemPage() {
 function ItemView({ item }: { item: Item }) {
   const store = useStore();
   const navigate = useNavigate();
-  const { user, isAdmin, rules3, rules4, rules4Old } = useSession();
+  const { user, can, rules3, rules4, rules4Old } = useSession();
+  const editor = can('content', item.subjectId);
   const notes = useNotes();
+  const log = useLog();
   const { t } = usePrefs();
   const { run, confirm } = useFeedback();
   const subjects = useSubjects();
   const subject = useDoc<Subject>(`subjects/${item.subjectId}`);
   const { tasks, rows, ready } = useTaskList();
-  const quizzes = useCollection<Quiz>('quizzes', isAdmin ? {} : { where: ['published', '==', true] });
+  const quizzes = useQuizzes();
   const path = `users/${user.uid}/progress/${item.id}`;
   const progress = useDoc<Progress>(path);
   const { watch, known, events } = useWatch(item.id, item.subjectId);
@@ -90,10 +94,10 @@ function ItemView({ item }: { item: Item }) {
     <>
       <div className="topbar">
         <BackLink to={back} />
-        {isAdmin && <div className="tools">
+        {editor && <div className="tools">
           <button className="icon-btn" aria-label={t('edit')} onClick={() => setEditing(true)}><Pencil size={18} aria-hidden /></button>
           <button className="icon-btn danger" aria-label={t('delete')} onClick={async () => {
-            if (await confirm('confirmItem') && await run(() => store.remove(`items/${item.id}`), 'deleted')) navigate(back);
+            if (await confirm('confirmItem') && await run(() => store.remove(`items/${item.id}`), 'deleted')) { log('item.delete', item.title); navigate(back); }
           }}><Trash2 size={18} aria-hidden /></button>
         </div>}
       </div>
@@ -157,7 +161,7 @@ function ItemView({ item }: { item: Item }) {
           </div>
           <p className="muted">{t('watchHint')} <bdi>{required}%</bdi>{watch.views > 0 && <> · {t('views')}: <bdi>{watch.views}</bdi></>}</p>
           {tracked.length < parts.length && <p className="muted">{t('someUntracked')}</p>}
-          {isAdmin && rules4Old && <p className="notice">{t('rules4Admin')}</p>}
+          {editor && rules4Old && <p className="notice">{t('rules4Admin')}</p>}
         </section>
       )}
       {playable && !tracked.length && <p className="muted">{t('untracked')}</p>}

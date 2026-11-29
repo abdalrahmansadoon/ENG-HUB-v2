@@ -15,7 +15,7 @@ interface Props { task: Task; mine?: TaskResponse; doneBy: number; subject: stri
 let stamped = { id: '', at: 0 };
 
 export default function TaskRow({ task, mine, doneBy, subject, tone, date, dayTag }: Props) {
-  const { user, isAdmin } = useSession();
+  const { user, can } = useSession();
   const { t, lang } = usePrefs();
   const { run } = useFeedback();
   const { setStatus } = useTaskActions();
@@ -44,7 +44,7 @@ export default function TaskRow({ task, mine, doneBy, subject, tone, date, dayTa
           {show && <StatusTag status={view} />}
           {task.personal && <span className="tag">{t('personal')}</span>}
           {task.seriesId && <Repeat size={14} role="img" aria-label={t('recurring')} />}
-          {isAdmin && !task.personal && <span>{t('done')}: <bdi>{doneBy}</bdi></span>}
+          {!task.personal && can('tasks', task.subjectId) && <span>{t('done')}: <bdi>{doneBy}</bdi></span>}
         </span>
       </Link>
       {dayTag && <span className="tag day-tag">{dayTag}</span>}

@@ -2,6 +2,7 @@ import { Check, ClipboardList, FileText, NotebookPen, Pencil, Plus, Search, Tras
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
+import { useLog } from '../../data/log';
 import type { Item, Progress, Quiz, Subject } from '../../data/types';
 import { formatShort } from '../../lib/dates';
 import { collectFiles } from '../../lib/files';
@@ -26,6 +27,7 @@ import { KindIcon } from './KindIcon';
 import SubjectForm from './SubjectForm';
 import SubjectOverview from './SubjectOverview';
 import { useWatchList } from './useWatchList';
+import { useQuizzes } from '../quizzes/useQuizzes';
 
 const tabs = ['overview', 'lectures', 'files', 'quizzes', 'tasks', 'notes'] as const;
 type Tab = (typeof tabs)[number];
@@ -45,13 +47,15 @@ export default function SubjectPage() {
 function SubjectView({ subject }: { subject: Subject }) {
   const store = useStore();
   const navigate = useNavigate();
-  const { user, isAdmin } = useSession();
+  const { user, isAdmin, can } = useSession();
   const { t } = usePrefs();
   const { run, confirm } = useFeedback();
+  const editor = can('content', subject.id);
+  const log = useLog();
   const { label } = useSubjects();
   const items = useCollection<Item>('items', { where: ['subjectId', '==', subject.id] });
   const progress = useCollection<Progress>(`users/${user.uid}/progress`);
-  const quizzes = useCollection<Quiz>('quizzes', isAdmin ? {} : { where: ['published', '==', true] });
+  const quizzes = useQuizzes();
   const [params, setParams] = useSearchParams();
   const asked = params.get('tab');
   // روابط الأقسام القديمة (شيتات، امتحانات، مراجع) تفتح تبويب الملفات مصفى.
@@ -84,7 +88,7 @@ function SubjectView({ subject }: { subject: Subject }) {
       for (const i of items.data) await store.remove(`items/${i.id}`);
       await store.remove(`subjects/${subject.id}`);
     }, 'deleted');
-    if (ok) navigate(back);
+    if (ok) { log('subject.delete', label(subject)); navigate(back); }
   };
 
   const row = (i: Item, withCategory = false) => {
@@ -109,7 +113,7 @@ function SubjectView({ subject }: { subject: Subject }) {
       </li>
     );
   };
-  const addItem = isAdmin && <button className="btn dashed block" onClick={() => setForm('item')}><Plus size={18} aria-hidden />{t('addItem')}</button>;
+  const addItem = editor && <button className="btn dashed block" onClick={() => setForm('item')}><Plus size={18} aria-hidden />{t('addItem')}</button>;
 
   return (
     <>
@@ -117,10 +121,8 @@ function SubjectView({ subject }: { subject: Subject }) {
         <BackLink to={back} />
         <div className="tools">
           <button className="icon-btn" aria-label={t('searchSubject')} aria-pressed={search !== null} onClick={() => setSearch(search === null ? '' : null)}><Search size={18} aria-hidden /></button>
-          {isAdmin && <>
-            <button className="icon-btn" aria-label={t('editSubject')} onClick={() => setForm('subject')}><Pencil size={18} aria-hidden /></button>
-            <button className="icon-btn danger" aria-label={t('delete')} onClick={remove} disabled={items.loading}><Trash2 size={18} aria-hidden /></button>
-          </>}
+          {editor && <button className="icon-btn" aria-label={t('editSubject')} onClick={() => setForm('subject')}><Pencil size={18} aria-hidden /></button>}
+          {isAdmin && <button className="icon-btn danger" aria-label={t('delete')} onClick={remove} disabled={items.loading}><Trash2 size={18} aria-hidden /></button>}
         </div>
       </div>
       <header className={`subject-head sheet tone-${toneOf(subject.order)}`}>
@@ -173,7 +175,7 @@ function SubjectView({ subject }: { subject: Subject }) {
           <Link className="btn block" to={`/files?subject=${subject.id}`}><FileText size={18} aria-hidden />{t('openLibrary')}</Link>
         </>}
 
-        {tab === 'quizzes' && <QuizList quizzes={subjectQuizzes} loading={quizzes.loading} onAdd={isAdmin ? () => setForm('quiz') : undefined} />}
+        {tab === 'quizzes' && <QuizList quizzes={subjectQuizzes} loading={quizzes.loading} onAdd={can('quizzes', subject.id) ? () => setForm('quiz') : undefined} />}
         {tab === 'tasks' && <TaskTab subjectId={subject.id} onAdd={() => setForm('task')} />}
         {tab === 'notes' && <NeedsRules><NoteTab subjectId={subject.id} /></NeedsRules>}
       </>}
@@ -202,7 +204,7 @@ function QuizList({ quizzes, loading, onAdd }: { quizzes: Quiz[]; loading: boole
 }
 
 function TaskTab({ subjectId, onAdd }: { subjectId: string; onAdd(): void }) {
-  const { isAdmin, rules2 } = useSession();
+  const { can, rules2 } = useSession();
   const { t } = usePrefs();
   const { ready, waiting, rows, mine } = useTaskList();
   if (waiting) return <Status loading />;
@@ -214,7 +216,7 @@ function TaskTab({ subjectId, onAdd }: { subjectId: string; onAdd(): void }) {
       {!list.length && <Empty title={t('noSubjectTasks')} />}
       {open.length > 0 && rows(open, () => ({ date: true }))}
       {closed.length > 0 && <section className="group"><h2>{t('finished')}</h2>{rows(closed, () => ({ date: true }))}</section>}
-      {(isAdmin || rules2) && <button className="btn dashed block" onClick={onAdd}><Plus size={18} aria-hidden />{t(isAdmin ? 'newTask' : 'personalTask')}</button>}
+      {(can('tasks', subjectId) || rules2) && <button className="btn dashed block" onClick={onAdd}><Plus size={18} aria-hidden />{t(can('tasks', subjectId) ? 'newTask' : 'personalTask')}</button>}
       <p className="muted">{t('olderTasksHidden')}</p>
     </>
   );

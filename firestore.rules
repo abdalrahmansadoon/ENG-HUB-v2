@@ -434,6 +434,27 @@ service cloud.firestore {
       function ownName(name) { return name == get(/databases/$(database)/documents/v2/main/profiles/$(request.auth.uid)).data.name; }
       function cloudinaryOrEmpty(url) { return url == '' || (url is string && url.matches('https://res[.]cloudinary[.]com/.*')); }
 
+      // ───── الأعضاء والصلاحيات ─────
+      // حالة العضو في members، وصلاحيات المشرف المساعد في staff. المشرف الكامل لا يُمنع أبداً.
+      function memberDoc() { return /databases/$(database)/documents/v2/main/members/$(request.auth.uid); }
+      function staffDoc() { return /databases/$(database)/documents/v2/main/staff/$(request.auth.uid); }
+      function memberStatus() { return exists(memberDoc()) ? get(memberDoc()).data.status : ''; }
+      function approvalOn() {
+        return exists(/databases/$(database)/documents/v2/main/settings/access)
+          && get(/databases/$(database)/documents/v2/main/settings/access).data.approval == true;
+      }
+      // من يحق له قراءة محتوى الدفعة: غير الموقوف، وعند تفعيل الموافقة: المقبول أو المشرف المساعد.
+      function member() {
+        return signedIn()
+          && ((memberStatus() != 'suspended' && (memberStatus() == 'active' || !approvalOn() || exists(staffDoc()))) || v2Admin());
+      }
+      function can(perm) { return v2Admin() || (member() && exists(staffDoc()) && get(staffDoc()).data.perms.hasAny([perm])); }
+      // مع نطاق المواد: القائمة الفارغة تعني كل المواد.
+      function canFor(perm, subjectId) {
+        return v2Admin()
+          || (can(perm) && (get(staffDoc()).data.subjects.size() == 0 || subjectId in get(staffDoc()).data.subjects));
+      }
+
       // مستند غير موجود؛ نجاح قراءته يخبر الموقع أن هذه القواعد هي المنشورة.
       match /meta/{docId} {
         allow read: if signedIn();
@@ -447,6 +468,77 @@ service cloud.firestore {
       // مستند غير موجود؛ نجاح قراءته يعني أن قواعد المشاهدة والبلاغات منشورة.
       match /probe4/{docId} {
         allow read: if signedIn();
+      }
+
+      // مستند غير موجود؛ نجاح قراءته يعني أن قواعد الأدوار وطلبات الانضمام منشورة.
+      match /probe6/{docId} {
+        allow read: if signedIn();
+      }
+
+      match /settings/access {
+        allow read: if signedIn();
+        allow write: if v2Admin()
+          && request.resource.data.keys().hasOnly(['approval', 'at', 'by'])
+          && request.resource.data.approval is bool
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.at == request.time;
+      }
+
+      // طلب الانضمام يرسله صاحبه مرة واحدة، والقرار للمشرف أو من له صلاحية الأعضاء.
+      match /members/{uid} {
+        function validMember() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['status', 'name', 'email', 'at', 'by'])
+            && d.status in ['pending', 'active', 'suspended']
+            && text(d.name, 1, 60)
+            && text(d.email, 0, 200)
+            && d.by == request.auth.uid
+            && d.at == request.time;
+        }
+        function joinRequest() {
+          return isSelf(uid) && validMember()
+            && request.resource.data.status == 'pending'
+            && request.resource.data.email == request.auth.token.email
+            && ownName(request.resource.data.name);
+        }
+        // المشرف المساعد لا يغير حاله ولا حال مشرف مساعد آخر.
+        function mayDecide() {
+          return v2Admin()
+            || (can('members') && uid != request.auth.uid && !exists(/databases/$(database)/documents/v2/main/staff/$(uid)));
+        }
+        allow get: if isSelf(uid) || can('members');
+        allow list: if can('members');
+        allow create: if joinRequest() || (mayDecide() && validMember());
+        allow update: if mayDecide() && validMember();
+        allow delete: if mayDecide();
+      }
+
+      match /staff/{uid} {
+        allow get: if isSelf(uid) || can('members');
+        allow list: if can('members');
+        allow create, update: if v2Admin()
+          && request.resource.data.keys().hasOnly(['name', 'perms', 'subjects', 'at', 'by'])
+          && text(request.resource.data.name, 1, 60)
+          && request.resource.data.perms is list && request.resource.data.perms.size() > 0
+          && request.resource.data.perms.hasOnly(['content', 'tasks', 'quizzes', 'announce', 'chat', 'members'])
+          && request.resource.data.subjects is list && request.resource.data.subjects.size() <= 40
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.at == request.time;
+        allow delete: if v2Admin();
+      }
+
+      // سجل النشاط: يضيفه المشرفون من الموقع ولا يُعدَّل، ويقرؤه المشرف الكامل.
+      // هو سجل للمتابعة: الموقع هو من يكتبه، وليس دليلاً أمنياً.
+      match /log/{entryId} {
+        allow create: if signedIn() && (v2Admin() || (member() && exists(staffDoc())))
+          && request.resource.data.keys().hasOnly(['by', 'name', 'action', 'label', 'at'])
+          && request.resource.data.by == request.auth.uid
+          && ownName(request.resource.data.name)
+          && text(request.resource.data.action, 1, 40)
+          && text(request.resource.data.label, 0, 200)
+          && request.resource.data.at == request.time;
+        allow read, delete: if v2Admin();
+        allow update: if false;
       }
 
       function dayKey(v) { return v is string && v.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}'); }
@@ -561,18 +653,18 @@ service cloud.firestore {
             && text(d.subjectId, 0, 100)
             && d.pinned is bool;
         }
-        allow read: if signedIn();
-        allow create: if v2Admin() && validAnnouncement()
+        allow read: if member();
+        allow create: if can('announce') && validAnnouncement()
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time;
-        allow update: if v2Admin() && validAnnouncement()
+        allow update: if can('announce') && validAnnouncement()
           && request.resource.data.createdBy == resource.data.createdBy
           && request.resource.data.createdAt == resource.data.createdAt;
-        allow delete: if v2Admin();
+        allow delete: if can('announce');
       }
 
       match /profiles/{uid} {
-        allow read: if signedIn();
+        allow read: if isSelf(uid) || member();
         allow create, update: if isSelf(uid)
           && request.resource.data.keys().hasOnly(['name', 'photoURL'])
           && text(request.resource.data.name, 1, 60)
@@ -610,8 +702,9 @@ service cloud.firestore {
             && d.uid == request.auth.uid
             && d.createdAt == request.time;
         }
-        allow read, delete: if v2Admin();
-        allow create: if signedIn() && validReport() && ownName(request.resource.data.name);
+        allow read: if can('content');
+        allow delete: if canFor('content', resource.data.subjectId);
+        allow create: if member() && validReport() && ownName(request.resource.data.name);
       }
 
       // المهام الشخصية: لصاحبها وحده، حتى المشرف لا يقرؤها.
@@ -633,23 +726,30 @@ service cloud.firestore {
       }
 
       match /subjects/{id} {
-        allow read: if signedIn();
-        allow write: if v2Admin();
+        allow read: if member();
+        allow create, delete: if v2Admin();
+        allow update: if canFor('content', id);
       }
 
       match /items/{id} {
-        allow read: if signedIn();
-        allow write: if v2Admin();
+        allow read: if member();
+        allow create: if canFor('content', request.resource.data.subjectId);
+        allow update: if canFor('content', resource.data.subjectId) && canFor('content', request.resource.data.subjectId);
+        allow delete: if canFor('content', resource.data.subjectId);
       }
 
       match /tasks/{taskId} {
         function forMe(audience) { return audience.hasAny(['all', request.auth.uid]); }
         function taskForMe() { return forMe(get(/databases/$(database)/documents/v2/main/tasks/$(taskId)).data.audience); }
 
-        allow read: if v2Admin() || (signedIn() && forMe(resource.data.audience));
-        allow write: if v2Admin();
-
         function task() { return get(/databases/$(database)/documents/v2/main/tasks/$(taskId)).data; }
+        // من يدير هذه المهمة: المشرف، أو مشرف مساعد للمهام في مادتها.
+        function manager() { return canFor('tasks', task().get('subjectId', '')); }
+
+        allow read: if can('tasks') || (member() && forMe(resource.data.audience));
+        allow create: if canFor('tasks', request.resource.data.get('subjectId', ''));
+        allow update: if canFor('tasks', resource.data.get('subjectId', '')) && canFor('tasks', request.resource.data.get('subjectId', ''));
+        allow delete: if canFor('tasks', resource.data.get('subjectId', ''));
 
         match /responses/{uid} {
           function changed(before) { return request.resource.data.diff(before).affectedKeys(); }
@@ -680,7 +780,8 @@ service cloud.firestore {
           // قرار المشرف: لا يغير ما سلّمه العضو.
           function reviewWrite(before) {
             let next = request.resource.data;
-            return v2Admin()
+            // المشرف المساعد لا يراجع حله هو.
+            return manager() && (uid != request.auth.uid || v2Admin())
               && changed(before).hasOnly(['status', 'name', 'updatedAt', 'reviewedBy', 'reviewedAt'])
               && next.status in ['review', 'done', 'rejected']
               && text(next.name, 1, 60)
@@ -693,11 +794,11 @@ service cloud.firestore {
             return request.resource.data.keys().hasOnly(['status', 'name', 'updatedAt', 'startedAt', 'version', 'submittedAt', 'reviewedBy', 'reviewedAt']);
           }
 
-          allow read: if v2Admin() || (signedIn() && taskForMe());
-          allow create: if signedIn() && validKeys() && ((isSelf(uid) && taskForMe() && memberWrite({})) || reviewWrite({}));
-          allow update: if signedIn() && validKeys() && ((isSelf(uid) && taskForMe() && memberWrite(resource.data)) || reviewWrite(resource.data));
+          allow read: if (member() && taskForMe()) || can('tasks');
+          allow create: if signedIn() && validKeys() && ((isSelf(uid) && member() && taskForMe() && memberWrite({})) || reviewWrite({}));
+          allow update: if signedIn() && validKeys() && ((isSelf(uid) && member() && taskForMe() && memberWrite(resource.data)) || reviewWrite(resource.data));
           // سجل التسليم والمراجعة لا يحذفه العضو.
-          allow delete: if v2Admin() || (isSelf(uid) && !('version' in resource.data) && !('reviewedAt' in resource.data));
+          allow delete: if (isSelf(uid) && !('version' in resource.data) && !('reviewedAt' in resource.data) && member()) || manager();
 
           // نسخ التسليم: يضيفها صاحبها ولا يعدلها. المشرف يضيف نتيجة المراجعة فقط.
           match /submissions/{n} {
@@ -715,51 +816,51 @@ service cloud.firestore {
                 && d.at == request.time;
             }
 
-            allow read: if isSelf(uid) || v2Admin();
+            allow read: if isSelf(uid) || can('tasks');
             // لا تُقبل نسخة إلا مع تحديث الرد في الدفعة نفسها.
-            allow create: if isSelf(uid) && taskForMe() && validSubmission()
+            allow create: if isSelf(uid) && member() && taskForMe() && validSubmission()
               && getAfter(/databases/$(database)/documents/v2/main/tasks/$(taskId)/responses/$(uid)).data.version == request.resource.data.version
               && getAfter(/databases/$(database)/documents/v2/main/tasks/$(taskId)/responses/$(uid)).data.status == 'submitted'
               && getAfter(/databases/$(database)/documents/v2/main/tasks/$(taskId)/responses/$(uid)).data.submittedAt == request.time;
-            allow update: if v2Admin()
+            allow update: if manager() && (uid != request.auth.uid || v2Admin())
               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['verdict', 'reviewNote', 'reviewedBy', 'reviewedAt'])
               && request.resource.data.verdict in ['review', 'done', 'rejected']
               && text(request.resource.data.reviewNote, 0, 1000)
               && request.resource.data.reviewedBy == request.auth.uid
               && request.resource.data.reviewedAt == request.time;
-            allow delete: if v2Admin();
+            allow delete: if manager();
           }
         }
 
         match /comments/{commentId} {
-          allow read: if v2Admin() || (signedIn() && taskForMe());
-          allow create: if signedIn() && (v2Admin() || (taskForMe() && task().get('noComments', false) != true))
+          allow read: if (member() && taskForMe()) || can('tasks');
+          allow create: if member() && ((taskForMe() && task().get('noComments', false) != true) || manager())
             && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt'])
             && request.resource.data.uid == request.auth.uid
             && ownName(request.resource.data.name)
             && text(request.resource.data.text, 1, 1000)
             && request.resource.data.createdAt == request.time;
-          allow delete: if v2Admin() || (signedIn() && resource.data.uid == request.auth.uid);
+          allow delete: if (resource.data.uid == request.auth.uid && member()) || manager() || can('chat');
         }
       }
 
       match /mutes/{uid} {
-        allow get: if isSelf(uid) || v2Admin();
-        allow list, write: if v2Admin();
+        allow get: if isSelf(uid) || can('chat');
+        allow list, write: if can('chat');
       }
 
       match /rooms/{roomId} {
-        allow read: if signedIn();
-        allow write: if v2Admin();
+        allow read: if member();
+        allow write: if can('chat');
 
         match /messages/{messageId} {
           function roomOpen() {
             return !exists(/databases/$(database)/documents/v2/main/rooms/$(roomId))
               || get(/databases/$(database)/documents/v2/main/rooms/$(roomId)).data.locked != true;
           }
-          allow read: if signedIn();
-          allow create: if signedIn()
-            && (v2Admin() || (roomOpen() && !exists(/databases/$(database)/documents/v2/main/mutes/$(request.auth.uid))))
+          allow read: if member();
+          allow create: if member()
+            && ((roomOpen() && !exists(/databases/$(database)/documents/v2/main/mutes/$(request.auth.uid))) || can('chat'))
             && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'imageUrl', 'replyTo', 'createdAt'])
             && request.resource.data.uid == request.auth.uid
             && ownName(request.resource.data.name)
@@ -768,7 +869,7 @@ service cloud.firestore {
             && (request.resource.data.text.size() > 0 || request.resource.data.imageUrl != '')
             && text(request.resource.data.replyTo, 0, 200)
             && request.resource.data.createdAt == request.time;
-          allow delete: if v2Admin() || (signedIn() && resource.data.uid == request.auth.uid);
+          allow delete: if (resource.data.uid == request.auth.uid && member()) || can('chat');
         }
       }
 
@@ -796,16 +897,22 @@ service cloud.firestore {
             && (reveal == 'submit' || (quiz().get('closesAt', 0) > 0 && request.time.toMillis() > quiz().get('closesAt', 0) + 90000));
         }
 
-        allow read: if v2Admin() || (signedIn() && resource.data.published == true);
-        allow write: if v2Admin();
+        function manager() { return canFor('quizzes', quiz().get('subjectId', '')); }
+
+        allow read: if can('quizzes') || (member() && resource.data.published == true);
+        allow create: if canFor('quizzes', request.resource.data.get('subjectId', ''));
+        allow update: if canFor('quizzes', resource.data.get('subjectId', '')) && canFor('quizzes', request.resource.data.get('subjectId', ''));
+        allow delete: if canFor('quizzes', resource.data.get('subjectId', ''));
 
         // key: الإجابات الصحيحة. paper: أسئلة الاختبار المؤقت أو المجدول، لا تُقرأ قبل فتحه أو بدء المؤقت.
         match /private/{docId} {
-          allow read: if v2Admin()
-            || (signedIn() && docId == 'key' && revealed())
-            || (signedIn() && docId == 'paper' && quiz().published == true && opened()
-                  && (!timed() || exists(attemptAt(request.auth.uid))));
-          allow write: if v2Admin();
+          allow read: if (docId == 'key' && member() && revealed())
+            || (docId == 'paper' && member() && quiz().published == true && opened()
+                  && (!timed() || exists(attemptAt(request.auth.uid))))
+            || manager();
+          // getAfter: الاختبار وملفاه يُحفظان في دفعة واحدة.
+          allow write: if v2Admin()
+            || canFor('quizzes', getAfter(/databases/$(database)/documents/v2/main/quizzes/$(quizId)).data.get('subjectId', ''));
         }
 
         // معرف المحاولة الأولى معرف العضو، وما بعدها uid_2 وuid_3. الدرجة تُحسب من الإجابات أو يضعها المشرف.
@@ -850,7 +957,7 @@ service cloud.firestore {
           // تصحيح المشرف: لا يغير إجابات الطالب.
           function validGrade() {
             let d = request.resource.data;
-            return v2Admin()
+            return manager() && (!mine() || v2Admin())
               && d.diff(resource.data).affectedKeys().hasOnly(['grade', 'gradedAt'])
               && d.grade.keys().hasOnly(['marks', 'earned', 'note', 'by'])
               && d.grade.marks is list && d.grade.earned is number
@@ -859,11 +966,11 @@ service cloud.firestore {
               && d.gradedAt == request.time;
           }
 
-          allow get: if mine() || v2Admin();
-          allow list: if v2Admin();
-          allow create: if mine() && quiz().published == true && opened() && notClosed() && validStart();
-          allow update: if (mine() && validSave()) || validGrade();
-          allow delete: if v2Admin();
+          allow get: if (mine() && member()) || manager();
+          allow list: if manager();
+          allow create: if mine() && member() && quiz().published == true && opened() && notClosed() && validStart();
+          allow update: if (mine() && member() && validSave()) || validGrade();
+          allow delete: if manager();
         }
       }
     }
