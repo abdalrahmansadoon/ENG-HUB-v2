@@ -1,0 +1,135 @@
+# ENG HUB v2
+
+Study space for one Cairo University Engineering prep-year class: tasks, subjects and lectures, quizzes, study tools, chat and class administration. Arabic first (RTL) with English, light and dark, phone first. Hosted on GitHub Pages; Firebase (free Spark plan) and Cloudinary.
+
+## Commands
+
+```bash
+npm run dev                      # Vite dev server
+VITE_DEMO=true npm run dev       # local demo backend (localStorage, no Firebase)
+npm test                         # vitest (rules tests skip without the emulator)
+npm run build                    # tsc --noEmit && vite build
+npm run test:rules               # run inside `firebase emulators:exec --only firestore --project demo-enghub`
+```
+
+CI (Node 24): `deploy.yml` tests, builds and deploys on push to `main`; `rules.yml` runs the rules tests on any branch when rules files change.
+
+## Hard rules
+
+- Never present sample data as real. Demo data lives only in `src/data/demo.ts` and is labelled as an example.
+- No secret keys in the frontend. Cloudinary uses an unsigned upload preset.
+- No decorative controls: every button does something.
+- Security lives in `firestore.rules`, never only in the UI. A permission check in the UI (`can()`) needs a matching rule and a rules test.
+- Free plan only: no Cloud Functions, Firebase Storage or push.
+- Subjects are data, not code. Task state is per student.
+- Keep existing data and older published rules working. Rules are published by hand, so a feature that needs new rules must detect them (`src/data/rules.ts`, `probeN/rN`) and degrade cleanly. Add a new probe only when the previous rules version has been published.
+
+## 1. Design tokens
+
+All tokens are CSS custom properties in `src/styles/tokens.css`. There is no token build step.
+
+| Group | Tokens |
+|---|---|
+| Page | `--bg --surface --surface-2 --ink --soft --line --line-soft --control` |
+| Action | `--primary --primary-strong --on-primary --primary-soft --on-primary-soft` |
+| Identity ("cutting mat") | `--mat --mat-raised --on-mat --on-mat-soft --mat-line --mat-line-strong` |
+| Signal (ruler yellow) | `--signal --on-signal` |
+| Status | `--green --red --amber` and their `-soft` pairs |
+| Charts | `--series-1 --series-2` |
+| Chat | `--c-wall-bg --c-doodle --c-in --c-out --c-read --c-link --c-shadow` |
+| Type | `--font-body` (IBM Plex Sans Arabic), `--font-display` (Reem Kufi) |
+| Shape and motion | `--radius-s/m/l` (8, 12, 18px), `--tabbar-h`, `--appbar-h`, `--ease`, `--shadow` |
+
+- Dark values are declared **twice**: under `prefers-color-scheme: dark` (guarded by `:not([data-theme='light'])`) and under `:root[data-theme='dark']`. Change both. Both are `screen` only, so printing is always light.
+- Subject and member colours: classes `tone-0`…`tone-7` set `--tone` / `--tone-soft`; pick them with `toneOf()` and `memberTone()` in `src/ui/tone.ts`.
+- Reem Kufi is only for `h1`, the brand and large numbers. It is unreadable small.
+- The mat grid (`.mat`, `shell.css`) is the one bold element: sidebar, chat header, heroes. Content surfaces stay quiet.
+- Spacing is written in `rem` directly; there is no spacing scale.
+
+## 2. Components
+
+No component library or Storybook. Shared pieces:
+
+| File | Exports |
+|---|---|
+| `src/ui/kit.tsx` | `Dialog`, `Form`, `Field`, `Meter`, `Avatar`, `Empty`, `Status`, `Splash`, `BackLink`, `PageHead` |
+| `src/ui/feedback.tsx` | `useFeedback()` → `toast`, `confirm`, `run` |
+| `src/ui/prefs.tsx` | `usePrefs()` → `t`, `lang`, `theme`, `dark` |
+| `src/ui/UploadField.tsx` | upload with progress |
+| `src/ui/NeedsRules.tsx` | gate for features that need newer rules |
+| `src/ui/icons.tsx` | subject icon map and `SubjectIcon` |
+
+```tsx
+const { t } = usePrefs();
+const { run } = useFeedback();
+<Dialog title={t('add')} onClose={close}>
+  <Form submitLabel={t('save')} onSubmit={async () => { if (await run(() => store.set(path, data), 'saved')) close(); }}>
+    <Field label={t('title')}><input required value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
+  </Form>
+</Dialog>
+```
+
+Global classes (`base.css`): `.btn` (`primary signal tonal dashed danger small block`), `.icon-btn` (`plain danger`), `.text-btn`, `.card`, `.pad`, `.row` + `.row-main`, `.group` + `.group-head`, `.tag`, `.notice`, `.banner`, `.empty`, `.form`, `.field`, `.two`, `.check`, `.actions`, `.filters`, `.search`. Segmented control: `.segmented` (`pages.css`).
+
+Every container needs loading (`Status`), empty (`Empty`), ready and error states.
+
+## 3. Frameworks
+
+React 19, TypeScript 5.9 (strict), Vite 8, React Router 7 (`HashRouter`, `base: './'`), Firebase 13, lucide-react, KaTeX, Vitest. Plain CSS: no Tailwind, CSS Modules or CSS-in-JS. Exact versions are pinned in `package.json`.
+
+## 4. Assets
+
+- Static files in `public/`: `icon.svg`, PNG icons, `manifest.webmanifest`. Reference them relatively (`./icon.svg`).
+- Fonts are bundled from `@fontsource` (imported in `src/main.tsx`).
+- User uploads go to Cloudinary (`src/lib/cloudinary.ts`, folder `eng-hub`, size limits in `limitsMB`). No image transformations are applied apart from `fl_attachment` for downloads (`src/lib/files.ts`).
+- Images in lists use `loading="lazy"`. Check external URLs with `safeUrl()` (`src/lib/video.ts`).
+- `sw.template.ts` generates `sw.js` at build time. It caches this site's files only, never Firebase or Cloudinary requests.
+
+## 5. Icons
+
+`lucide-react`, imported by name; no SVG sprite or icon folder.
+
+```tsx
+import { Share2 } from 'lucide-react';
+<button type="button" className="icon-btn" aria-label={t('cShare')}><Share2 size={20} aria-hidden /></button>
+```
+
+Decorative icons get `aria-hidden`; icon-only buttons get a translated `aria-label`. Direction-dependent arrows switch on `lang` (see `BackLink`). Subject icons are stored as string keys of `subjectIcons`.
+
+## 6. Styling
+
+- One global stylesheet per area in `src/styles/`, imported in order by `main.tsx`: `tokens, base, shell, pages, home, study, lectures, quizzes, admin, chat, motion`.
+- Class names are global. Prefix area classes (chat uses `c-`) and search before adding a name: `.group`, `.row`, `.tag` are taken. Modifiers use `is-*` where a bare word could collide.
+- Use logical properties (`inline-start`, `margin-inline`, `padding-block`) so RTL and LTR share one rule. Wrap numbers and user text in `<bdi>` where direction can mix.
+- Breakpoints: phone is the base; `900px` switches tab bar to sidebar and enables two panes; others (`600`, `700`, `1100`, `1200px`) are local. Layout must work at 320px with no horizontal scroll.
+- Hover styles that reveal or hide controls go inside `@media (hover: hover)`.
+- Accessibility target WCAG 2.2 AA: 44px targets, visible `:focus-visible`, never colour alone, focus returns after dialogs. `motion.css` disables motion for reduced-motion users.
+- Dialogs are native `<dialog>` with `showModal()`: bottom sheet on phones, centred from 600px.
+
+## 7. Structure
+
+```
+src/
+  App.tsx, Layout.tsx   routes (lazy pages), app shell
+  features/<area>/      pages, components and hooks of one area
+  lib/                  pure logic, unit tested; i18n.ts, perms.ts, config.ts
+  data/                 Store interface, firebase.ts, localStore.ts, demo.ts, context.tsx, types.ts, rules.ts
+  ui/                   shared components
+  styles/               CSS
+tests/                  unit tests per area, rules.test.ts
+firestore.rules         v2 data lives under v2/main/ (admins/ stays at the root)
+```
+
+- UI code reads and writes only through `Store` (`useStore`, `useCollection`, `useDoc`), so demo and Firebase behave alike. New query features need both implementations.
+- Firestore rejects `undefined` and nested arrays. Use `NOW` for server timestamps.
+- Permissions: `useSession().can(perm, subjectId?)` mirrors `can` / `canFor` in the rules; logic in `lib/perms.ts`.
+- All visible text is `t('key')` with `[Arabic, English]` pairs in `src/lib/i18n.ts`.
+- Code style: compact lines, short comments in Arabic that explain why.
+
+## Working from Figma (MCP)
+
+1. Treat generated code as reference only. Rewrite it with the classes and components above; no Tailwind.
+2. Map Figma variables to the tokens in section 1. Add a token only when none fits, with light and both dark values.
+3. Map icons to lucide names.
+4. Mirror the design for RTL and check Arabic and English, light and dark, 320px, 390px and 1280px.
+5. The product spec defines structure and behaviour only; the visual identity is the one in this file.
