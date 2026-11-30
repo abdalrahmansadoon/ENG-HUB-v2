@@ -3,6 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useBackend, useSession } from './data/context';
 import { useJoinRequests } from './features/admin/useJoinRequests';
+import { useChat } from './features/chat/ChatProvider';
 import { useInbox } from './features/inbox/inbox';
 import QuickAdd from './features/QuickAdd';
 import TimerChip from './features/study/TimerChip';
@@ -29,6 +30,7 @@ export default function Layout() {
   const updateReady = useUpdateReady();
   const { byTask } = useResponses();
   const requests = useJoinRequests();
+  const { unreadChats } = useChat();
   const main = useRef<HTMLElement>(null);
   // شارة المهام: مهام الدفعة القريبة التي لم يرد عليها العضو.
   const soon = addDays(today(), 7);
@@ -54,13 +56,15 @@ export default function Layout() {
   }, []);
 
   const chat = location.pathname.startsWith('/chat');
+  // محادثة مفتوحة: تملأ شاشة الهاتف دون الشريطين.
+  const conversation = /^\/chat\/./.test(location.pathname);
   // صفحات القراءة (اختبار أو ملاحظة) أضيق من صفحات التصفح.
   const reading = /^\/(quizzes\/[^/]+|notes\/[^/]+|cards(\/[^/]+)?\/review)/.test(location.pathname);
   const home = { to: '/', label: t('home'), Icon: House, badge: 0 };
   const taskLink = { to: '/tasks', label: t('tasks'), Icon: ListChecks, badge };
   const subjects = { to: '/subjects', label: t('subjects'), Icon: BookOpen, badge: 0 };
   const quizzes = { to: '/quizzes', label: t('quizzes'), Icon: ClipboardList, badge: 0 };
-  const chatLink = { to: '/chat', label: t('chat'), Icon: MessagesSquare, badge: 0 };
+  const chatLink = { to: '/chat', label: t('chat'), Icon: MessagesSquare, badge: unreadChats };
   const calendar = { to: '/calendar', label: t('calendar'), Icon: CalendarDays, badge: 0 };
   const study = { to: '/study', label: t('study'), Icon: Timer, badge: 0 };
   const tools = [
@@ -80,7 +84,7 @@ export default function Layout() {
   ));
 
   return (
-    <div className={chat ? 'shell in-chat' : 'shell'}>
+    <div className={chat ? (conversation ? 'shell in-chat in-conv' : 'shell in-chat') : 'shell'}>
       <button className="btn primary skip" onClick={() => main.current?.focus()}>{t('skip')}</button>
       <aside className="side mat">
         <Link to="/" className="brand" dir="ltr"><img src="./icon.svg" alt="" width="38" height="38" />ENG HUB</Link>

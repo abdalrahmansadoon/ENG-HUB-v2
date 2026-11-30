@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest';
+import type { Message } from '../src/data/types';
+import { canEdit, dmId, isRef, linkParts, onlyEmoji, reactionsOf, readByAll, rowsOf, sortConversations, unreadCount } from '../src/lib/chat';
+import { createLocalStore } from '../src/data/localStore';
+
+const at = (day: number, minute: number) => new Date(2026, 10, day, 10, minute).getTime();
+const m = (id: string, uid: string, createdAt: number): Message => ({ id, uid, name: uid, text: id, imageUrl: '', replyTo: '', createdAt });
+
+describe('chat', () => {
+  it('يبني معرّف المحادثة الخاصة بترتيب ثابت', () => {
+    expect(dmId('b', 'a')).toBe(dmId('a', 'b'));
+    expect(dmId('b', 'a')).toBe('dm_a_b');
+  });
+  it('يضيف فواصل الأيام وغير المقروء ويجمع المتتالية', () => {
+    const list = [m('1', 'x', at(1, 0)), m('2', 'x', at(1, 1)), m('3', 'me', at(1, 2)), m('4', 'x', at(2, 0)), m('5', 'x', at(2, 1)), m('6', 'x', at(2, 30))];
+    const rows = rowsOf(list, 'me', at(2, 0));
+    expect(rows.map((r) => r.type)).toEqual(['day', 'message', 'message', 'message', 'day', 'message', 'unread', 'message', 'message']);
+    const shape = rows.flatMap((r) => (r.type === 'message' ? [`${r.id}:${+r.first}${+r.last}`] : []));
+    // 4 و5 متقاربتان لكن الفاصل بينهما، و6 بعيدة زمنياً.
+    expect(shape).toEqual(['1:10', '2:01', '3:11', '4:11', '5:11', '6:11']);
+    expect(rowsOf(list, 'me', null).some((r) => r.type === 'unread')).toBe(false);
+  });
+  it('يعدّ غير المقروء من غيري فقط', () => {
+    expect(unreadCount([m('1', 'x', 5), m('2', 'me', 6), m('3', 'x', 7)], 'me', 4)).toBe(2);
+    expect(unreadCount([m('1', 'x', 5)], 'me', 5)).toBe(0);
+  });
+  it('علامة القراءة تحتاج كل الطرف الآخر', () => {
+    const chat = { members: ['me', 'a', 'b'], reads: { a: 10 } as Record<string, number> };
+    expect(readByAll(chat, 'me', 10)).toBe(false);
+    expect(readByAll({ ...chat, reads: { a: 10, b: 12 } }, 'me', 10)).toBe(true);
+    expect(readByAll({ members: ['me'], reads: {} }, 'me', 1)).toBe(false);
+  });
+  it('يلخص التفاعلات ويتجاهل المزال وغير المسموح', () => {
+    const r = reactionsOf({ a: '👍', me: '❤️', b: '❤️', c: '', d: 'x' }, 'me');
+    expect(r.map((x) => [x.emoji, x.count, x.mine])).toEqual([['❤️', 2, true], ['👍', 1, false]]);
+  });
+  it('التعديل لصاحب الرسالة خلال يوم', () => {
+    const msg = m('1', 'me', 1000);
+    expect(canEdit(msg, 'me', 2000)).toBe(true);
+    expect(canEdit(msg, 'x', 2000)).toBe(false);
+    expect(canEdit(msg, 'me', 1000 + 25 * 3600_000)).toBe(false);
+    expect(canEdit({ ...msg, forwarded: true }, 'me', 2000)).toBe(false);
+  });
+  it('يقبل الروابط الداخلية المعروفة فقط', () => {
+    expect(isRef('/tasks/t1')).toBe(true);
+    expect(isRef('/subjects/s/items/i')).toBe(true);
+    expect(isRef('/quizzes/q')).toBe(true);
+    for (const bad of ['javascript:alert(1)', '/admin', '/tasks/a/b', 'https://x.com', '', undefined]) expect(isRef(bad)).toBe(false);
+  });
+  it('يفصل الروابط عن علامات الترقيم', () => {
+    expect(linkParts('انظر https://a.com/x، ثم')).toEqual([{ text: 'انظر ' }, { text: 'https://a.com/x', url: 'https://a.com/x' }, { text: '، ثم' }]);
+    expect(linkParts('javascript:alert(1)')).toEqual([{ text: 'javascript:alert(1)' }]);
+  });
+  it('يميز رسائل الرموز وحدها', () => {
+    for (const yes of ['👍', '❤️', '😂😂😂', '👨‍👩‍👧']) expect(onlyEmoji(yes)).toBe(true);
+    for (const no of ['تم 👍', '123', '😂😂😂😂', '']) expect(onlyEmoji(no)).toBe(false);
+  });
+  it('يرتب المثبتة ثم الأحدث', () => {
+    const list = [{ key: 'a', lastAt: 1 }, { key: 'b', lastAt: 3 }, { key: 'c', lastAt: 0 }, { key: 'd', lastAt: 0 }];
+    expect(sortConversations(list, ['c']).map((x) => x.key)).toEqual(['c', 'b', 'a', 'd']);
+  });
+  it('الدمج المحلي يطابق دمج Firestore للخرائط', async () => {
+    const store = createLocalStore(() => ({ 'x/1': { reactions: { a: '👍' }, text: 't', list: [1] } }));
+    await store.setMany([['x/1', { reactions: { b: '❤️' }, list: [2] }]], { merge: true });
+    const doc = (await store.list('x'))[0];
+    expect(doc).toMatchObject({ reactions: { a: '👍', b: '❤️' }, text: 't', list: [2] });
+  });
+});

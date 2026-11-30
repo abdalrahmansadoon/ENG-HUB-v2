@@ -13,6 +13,7 @@ import { lecturePercent, partPercent, REQUIRED_DEFAULT, resumeAt, timeText } fro
 import { isYouTube } from '../../lib/youtube';
 import { useFeedback } from '../../ui/feedback';
 import { Avatar, BackLink, Empty, Status } from '../../ui/kit';
+import ShareButton from '../chat/ShareButton';
 import { usePrefs } from '../../ui/prefs';
 import FileRow from '../files/FileRow';
 import RichText from '../notes/RichText';
@@ -94,12 +95,15 @@ function ItemView({ item }: { item: Item }) {
     <>
       <div className="topbar">
         <BackLink to={back} />
-        {editor && <div className="tools">
-          <button className="icon-btn" aria-label={t('edit')} onClick={() => setEditing(true)}><Pencil size={18} aria-hidden /></button>
-          <button className="icon-btn danger" aria-label={t('delete')} onClick={async () => {
-            if (await confirm('confirmItem') && await run(() => store.remove(`items/${item.id}`), 'deleted')) { log('item.delete', item.title); navigate(back); }
-          }}><Trash2 size={18} aria-hidden /></button>
-        </div>}
+        <div className="tools">
+          <ShareButton to={`/subjects/${item.subjectId}/items/${item.id}`} title={item.title} />
+          {editor && <>
+            <button className="icon-btn" aria-label={t('edit')} onClick={() => setEditing(true)}><Pencil size={18} aria-hidden /></button>
+            <button className="icon-btn danger" aria-label={t('delete')} onClick={async () => {
+              if (await confirm('confirmItem') && await run(() => store.remove(`items/${item.id}`), 'deleted')) { log('item.delete', item.title); navigate(back); }
+            }}><Trash2 size={18} aria-hidden /></button>
+          </>}
+        </div>
       </div>
       <header className="group">
         <h1>{data.title}</h1>

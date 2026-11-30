@@ -10,6 +10,7 @@ import { memberOptions, viewStatus } from '../../lib/tasks';
 import { itemKind, safeUrl } from '../../lib/video';
 import { useFeedback } from '../../ui/feedback';
 import { Avatar, BackLink, Dialog, Empty, Status } from '../../ui/kit';
+import ShareButton from '../chat/ShareButton';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
 import SessionForm from '../study/SessionForm';
@@ -94,11 +95,14 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
     <>
       <div className="topbar">
         <BackLink to="/tasks" />
-        {manage && <div className="tools">
-          <button className="icon-btn" onClick={() => setDialog('copy')} aria-label={t('duplicate')}><Copy size={18} aria-hidden /></button>
-          <button className="icon-btn" onClick={() => setDialog('edit')} aria-label={t('edit')}><Pencil size={18} aria-hidden /></button>
-          <button className="icon-btn danger" onClick={askDelete} aria-label={t('delete')}><Trash2 size={18} aria-hidden /></button>
-        </div>}
+        <div className="tools">
+          {!task.personal && !task.cancelled && <ShareButton to={`/tasks/${task.id}`} title={task.title} />}
+          {manage && <>
+            <button className="icon-btn" onClick={() => setDialog('copy')} aria-label={t('duplicate')}><Copy size={18} aria-hidden /></button>
+            <button className="icon-btn" onClick={() => setDialog('edit')} aria-label={t('edit')}><Pencil size={18} aria-hidden /></button>
+            <button className="icon-btn danger" onClick={askDelete} aria-label={t('delete')}><Trash2 size={18} aria-hidden /></button>
+          </>}
+        </div>
       </div>
       <div className="task-page">
         <div className="task-head">

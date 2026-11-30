@@ -14,6 +14,10 @@ function seed(): Record<string, Data> {
   for (const { id, ...s } of defaultSubjects) db[`subjects/${id}`] = s;
   db['admins/admin@demo.local'] = { active: true };
   for (const u of Object.values(demoUsers)) db[`profiles/${u.uid}`] = { name: u.name, photoURL: '' };
+  // عضوان للمحادثات فقط، لا يمكن الدخول بهما.
+  db['profiles/demo-mate'] = { name: 'زميل (تجريبي)', photoURL: '' };
+  db['profiles/demo-mate2'] = { name: 'زميلة (تجريبي)', photoURL: '' };
+  for (const uid of ['demo-mate', 'demo-mate2']) db[`members/${uid}`] = { status: 'active', name: db[`profiles/${uid}`].name, email: '', at: Date.now(), by: 'demo-admin' };
   const task = (id: string, title: string, subjectId: string, offset: number, details = '', extra: Data = {}) => {
     db[`tasks/${id}`] = { title, details, subjectId, dueDate: addDays(today(), offset), audience: ['all'], createdBy: 'demo-admin', createdAt: now, ...extra };
   };
@@ -40,7 +44,7 @@ function seed(): Record<string, Data> {
   item('i3', 'calculus-1', 'lectures', 'محاضرة ثانية (مثال)', video);
   Object.assign(db['items/i3'], { number: 2, lecturerId: 'l1', createdAt: now + 1 });
   item('i2', 'calculus-1', 'sheets', 'مثال لملف شيت', 'https://example.com/sheet.pdf');
-  db['rooms/general/messages/m1'] = { uid: 'demo-admin', name: demoUsers.admin.name, text: 'أهلاً بكم في شات الدفعة. هذه رسالة تجريبية.', imageUrl: '', replyTo: '', createdAt: now };
+  seedChats(db, now);
   db['quizzes/q1'] = {
     title: 'اختبار قصير تجريبي', subjectId: 'physics-1', kind: 'mcq', pdfUrl: '', published: true, createdAt: now,
     questions: [
@@ -100,7 +104,52 @@ function seed(): Record<string, Data> {
   return db;
 }
 
-const DB_KEY = 'enghub.demo.db.v5';
+/** محادثات مثال تُظهر الردود والتفاعلات والتثبيت والمشاركة وغير المقروء. */
+function seedChats(db: Record<string, Data>, now: number) {
+  const names: Record<string, string> = {
+    'demo-admin': demoUsers.admin.name, 'demo-student': demoUsers.student.name, 'demo-mate': 'زميل (تجريبي)', 'demo-mate2': 'زميلة (تجريبي)',
+  };
+  const ago = (minutes: number) => now - minutes * 60_000;
+  const say = (path: string, id: string, uid: string, minutes: number, text: string, extra: Data = {}) => {
+    db[`${path}/messages/${id}`] = { uid, name: names[uid], text, imageUrl: '', replyTo: '', createdAt: ago(minutes), ...extra };
+  };
+  const general = 'rooms/general';
+  say(general, 'm1', 'demo-admin', 1500, 'أهلاً بكم في شات الدفعة. هذه رسالة تجريبية.');
+  say(general, 'm2', 'demo-mate', 1490, 'أهلاً 👋 (رسالة مثال)');
+  say(general, 'm3', 'demo-admin', 95, 'لا تنسوا شيت النهايات، موعده اليوم (مثال).', { reactions: { 'demo-mate': '👍', 'demo-mate2': '👍', 'demo-student': '🙏' } });
+  say(general, 'm4', 'demo-admin', 94, '', { ref: '/tasks/t1', refTitle: 'حل شيت 3: النهايات' });
+  say(general, 'm5', 'demo-mate2', 40, 'المسألة 5 تُحل بلوبيتال؟', { replyTo: 'المشرف (تجريبي): لا تنسوا شيت النهايات، موعده اليوم (مثال).', replyId: 'm3' });
+  say(general, 'm6', 'demo-mate2', 39, 'شرح لوبيتال هنا https://example.com/lhopital');
+  say(general, 'm7', 'demo-mate', 12, 'نعم، اشتق البسط والمقام ثم عوّض.');
+  db[general] = { pinId: 'm3', pinText: 'لا تنسوا شيت النهايات، موعده اليوم (مثال).', pinName: demoUsers.admin.name };
+  say('rooms/calculus-1', 'k1', 'demo-mate', 200, 'من عنده ملخص المحاضرة الأولى؟ (مثال)');
+
+  const dm = 'chats/dm_demo-mate_demo-student';
+  db[dm] = {
+    type: 'dm', name: '', photoURL: '', members: ['demo-mate', 'demo-student'], admins: [], createdBy: 'demo-student', createdAt: ago(3000),
+    reads: { 'demo-mate': ago(26), 'demo-student': ago(30) },
+  };
+  say(dm, 'd1', 'demo-mate', 1480, 'هل خلصت تقرير المعمل؟ (مثال)');
+  say(dm, 'd2', 'demo-student', 1475, 'باقي الرسم البياني فقط');
+  say(dm, 'd3', 'demo-student', 30, 'خلصته، أرسله لك الليلة', { reactions: { 'demo-mate': '❤️' } });
+  say(dm, 'd4', 'demo-mate', 9, 'تمام 👌');
+  say(dm, 'd5', 'demo-mate', 8, 'ومتى نراجع المتجهات؟');
+
+  const group = 'chats/g-demo';
+  db[group] = {
+    type: 'group', name: 'مجموعة مذاكرة (مثال)', photoURL: '', members: ['demo-student', 'demo-mate', 'demo-mate2'], admins: ['demo-student'],
+    createdBy: 'demo-student', createdAt: ago(4000), reads: { 'demo-student': ago(300), 'demo-mate': ago(300), 'demo-mate2': ago(300) },
+  };
+  say(group, 'g1', 'demo-mate2', 400, 'نلتقي في المكتبة بعد السكشن (مثال)');
+  say(group, 'g2', 'demo-student', 320, 'موافق ✅');
+  // الطالب التجريبي قرأ كل شيء قبل ساعة، فتظهر الرسائل الأحدث غير مقروءة.
+  db['users/demo-student/settings/chat'] = {
+    since: ago(2 * 1440), read: { 'r:general': ago(60), 'r:calculus-1': ago(100), 'c:dm_demo-mate_demo-student': ago(30), 'c:g-demo': ago(300) },
+    muted: [], pinned: [], archived: [],
+  };
+}
+
+const DB_KEY = 'enghub.demo.db.v6';
 const USER_KEY = 'enghub.demo.user';
 const read = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string | null) => {

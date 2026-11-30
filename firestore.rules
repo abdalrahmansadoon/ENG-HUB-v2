@@ -665,10 +665,18 @@ service cloud.firestore {
 
       match /profiles/{uid} {
         allow read: if isSelf(uid) || member();
-        allow create, update: if isSelf(uid)
-          && request.resource.data.keys().hasOnly(['name', 'photoURL'])
-          && text(request.resource.data.name, 1, 60)
-          && text(request.resource.data.photoURL, 0, 500);
+        // الصورة من حساب Google أو Cloudinary فقط، حتى لا تُستعمل لتتبع من يفتح الموقع.
+        function validProfile() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['name', 'photoURL'])
+            && text(d.name, 1, 60)
+            && text(d.photoURL, 0, 500)
+            && (d.photoURL.matches('(https://(lh[0-9]+[.]googleusercontent[.]com|res[.]cloudinary[.]com)/.*)?')
+                || (resource != null && d.photoURL == resource.data.photoURL));
+        }
+        allow create: if isSelf(uid) && validProfile();
+        // الحساب الموقوف لا يغير اسمه ولا صورته الظاهرين للدفعة.
+        allow update: if isSelf(uid) && validProfile() && (memberStatus() != 'suspended' || v2Admin());
       }
 
       match /users/{uid}/progress/{itemId} {
@@ -846,7 +854,53 @@ service cloud.firestore {
 
       match /mutes/{uid} {
         allow get: if isSelf(uid) || can('chat');
-        allow list, write: if can('chat');
+        allow list: if can('chat');
+        // المشرف المساعد لا يرفع المنع عن نفسه ولا يمنع مشرفاً مساعداً آخر.
+        allow write: if v2Admin()
+          || (can('chat') && uid != request.auth.uid && !exists(/databases/$(database)/documents/v2/main/staff/$(uid)));
+      }
+
+      // ───── الشات ─────
+      // مستند غير موجود؛ نجاح قراءته يعني أن قواعد المحادثات الخاصة والتفاعلات منشورة.
+      match /probe7/{docId} {
+        allow read: if signedIn();
+      }
+
+      function muted() { return exists(/databases/$(database)/documents/v2/main/mutes/$(request.auth.uid)); }
+      function validMessage() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['uid', 'name', 'text', 'imageUrl', 'replyTo', 'createdAt', 'replyId', 'fileUrl', 'fileName', 'ref', 'refTitle', 'forwarded'])
+          && d.uid == request.auth.uid
+          && ownName(d.name)
+          && text(d.text, 0, 2000)
+          && cloudinaryOrEmpty(d.imageUrl)
+          && text(d.replyTo, 0, 200)
+          && text(d.get('replyId', ''), 0, 100)
+          && cloudinaryOrEmpty(d.get('fileUrl', ''))
+          && text(d.get('fileName', ''), 0, 140)
+          // المشاركة رابط داخلي لمهمة أو اختبار أو محاضرة فقط.
+          && d.get('ref', '').matches('(/tasks/[^/?#]+|/quizzes/[^/?#]+|/subjects/[^/?#]+/items/[^/?#]+)?')
+          && text(d.get('refTitle', ''), 0, 140)
+          && d.get('forwarded', false) is bool
+          && (d.text.size() > 0 || d.imageUrl != '' || d.get('fileUrl', '') != '' || d.get('ref', '') != '')
+          && d.createdAt == request.time;
+      }
+      // تفاعل العضو: يغير خانته وحده.
+      function reactionChange() {
+        let after = request.resource.data.get('reactions', {});
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          && after.diff(resource.data.get('reactions', {})).affectedKeys().hasOnly([request.auth.uid])
+          && after[request.auth.uid] in ['', '👍', '❤️', '😂', '😮', '😢', '🙏', '👏', '✅'];
+      }
+      // صاحب الرسالة يعدل نصها خلال يوم، وتظهر معلَّمة بأنها معدَّلة.
+      function ownEdit() {
+        let d = request.resource.data;
+        return resource.data.uid == request.auth.uid
+          && d.diff(resource.data).affectedKeys().hasOnly(['text', 'editedAt'])
+          && text(d.text, 0, 2000)
+          && (d.text.size() > 0 || d.imageUrl != '' || d.get('fileUrl', '') != '')
+          && d.editedAt == request.time
+          && request.time < resource.data.createdAt + duration.value(24, 'h');
       }
 
       match /rooms/{roomId} {
@@ -856,21 +910,131 @@ service cloud.firestore {
         match /messages/{messageId} {
           function roomOpen() {
             return !exists(/databases/$(database)/documents/v2/main/rooms/$(roomId))
-              || get(/databases/$(database)/documents/v2/main/rooms/$(roomId)).data.locked != true;
+              || get(/databases/$(database)/documents/v2/main/rooms/$(roomId)).data.get('locked', false) != true;
           }
+          function mayWrite() { return member() && ((roomOpen() && !muted()) || can('chat')); }
           allow read: if member();
-          allow create: if member()
-            && ((roomOpen() && !exists(/databases/$(database)/documents/v2/main/mutes/$(request.auth.uid))) || can('chat'))
-            && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'imageUrl', 'replyTo', 'createdAt'])
-            && request.resource.data.uid == request.auth.uid
-            && ownName(request.resource.data.name)
-            && text(request.resource.data.text, 0, 2000)
-            && cloudinaryOrEmpty(request.resource.data.imageUrl)
-            && (request.resource.data.text.size() > 0 || request.resource.data.imageUrl != '')
-            && text(request.resource.data.replyTo, 0, 200)
-            && request.resource.data.createdAt == request.time;
+          allow create: if mayWrite() && validMessage() && !roomId.matches('.*[|].*') && !messageId.matches('.*[|].*');
+          allow update: if mayWrite() && (reactionChange() || ownEdit());
           allow delete: if (resource.data.uid == request.auth.uid && member()) || can('chat');
         }
+      }
+
+      // المحادثات الخاصة والمجموعات: لأعضائها وحدهم، والمشرف لا يقرؤها.
+      match /chats/{chatId} {
+        function uidInside(d) { return d.members.hasAny([request.auth.uid]); }
+        function validChat(d) {
+          return d.keys().hasOnly(['type', 'name', 'photoURL', 'members', 'admins', 'createdBy', 'createdAt', 'reads', 'pinId', 'pinText', 'pinName'])
+            && d.type in ['dm', 'group']
+            && text(d.name, 0, 60)
+            && cloudinaryOrEmpty(d.photoURL)
+            && d.members is list && d.members.size() <= 60
+            && d.admins is list && d.members.hasAll(d.admins)
+            && d.reads is map && d.reads.size() <= 80
+            && text(d.pinId, 0, 100) && text(d.pinText, 0, 200) && text(d.pinName, 0, 60);
+        }
+        function newChat() {
+          let d = request.resource.data;
+          return uidInside(d) && validChat(d)
+            && d.createdBy == request.auth.uid && d.createdAt == request.time
+            && d.reads.size() == 0 && d.pinId == ''
+            && ((d.type == 'dm'
+                  // معرف المحادثة الخاصة من عضويها، فلا تتكرر ولا يحجزها ثالث.
+                  && d.members.size() == 2 && d.members[0] != d.members[1]
+                  && chatId == 'dm_' + d.members[0] + '_' + d.members[1]
+                  && d.admins.size() == 0 && d.name == ''
+                  && exists(/databases/$(database)/documents/v2/main/profiles/$(d.members[0]))
+                  && exists(/databases/$(database)/documents/v2/main/profiles/$(d.members[1])))
+                || (d.type == 'group' && !muted() && !chatId.matches('dm_.*') && d.name.size() > 0 && d.admins == [request.auth.uid]));
+        }
+        function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+        function groupAdmin() { return resource.data.type == 'group' && resource.data.admins.hasAny([request.auth.uid]); }
+        // علامة القراءة: كل عضو يكتب وقته وحده.
+        function readMark() {
+          return changed().hasOnly(['reads'])
+            && request.resource.data.reads.diff(resource.data.reads).affectedKeys().hasOnly([request.auth.uid])
+            && request.resource.data.reads[request.auth.uid] is number;
+        }
+        // التثبيت لرسالة موجودة باسم صاحبها الحقيقي، والمكتوم لا يثبت.
+        function pinChange() {
+          let d = request.resource.data;
+          return changed().hasOnly(['pinId', 'pinText', 'pinName']) && (resource.data.type == 'dm' || groupAdmin())
+            && ((d.pinId == '' && d.pinText == '' && d.pinName == '')
+                || (!muted() && d.pinName == get(/databases/$(database)/documents/v2/main/chats/$(chatId)/messages/$(d.pinId)).data.name));
+        }
+        function manage() {
+          let d = request.resource.data;
+          return groupAdmin() && changed().hasOnly(['name', 'photoURL', 'members', 'admins'])
+            && d.name.size() > 0 && d.admins.size() > 0
+            && (!changed().hasAny(['name', 'photoURL']) || !muted());
+        }
+        // مغادرة المجموعة. إن غادر مشرفها الوحيد يخلفه عضو باقٍ.
+        function leave() {
+          let d = request.resource.data;
+          let rest = resource.data.admins.removeAll([request.auth.uid]);
+          return resource.data.type == 'group' && changed().hasOnly(['members', 'admins'])
+            && d.members == resource.data.members.removeAll([request.auth.uid])
+            && ((rest.size() > 0 || !resource.data.admins.hasAny([request.auth.uid])) ? d.admins == rest
+                  : (d.members.size() == 0 ? d.admins.size() == 0 : d.admins.size() == 1));
+        }
+        allow read: if member() && uidInside(resource.data);
+        allow create: if member() && newChat() && !chatId.matches('.*[|].*');
+        allow update: if member() && uidInside(resource.data) && validChat(request.resource.data)
+          && (readMark() || pinChange() || manage() || leave());
+        allow delete: if false;
+
+        match /messages/{messageId} {
+          function chat() { return get(/databases/$(database)/documents/v2/main/chats/$(chatId)).data; }
+          function inside() { return member() && chat().members.hasAny([request.auth.uid]); }
+          allow read: if inside();
+          allow create: if inside() && !muted() && validMessage() && !messageId.matches('.*[|].*');
+          allow update: if inside() && !muted() && (reactionChange() || ownEdit());
+          // صاحبها، أو مشرف المجموعة، أو مشرف الشات إن وصله بلاغ عنها (دون أن يقرأ المحادثة).
+          allow delete: if (inside() && (resource.data.uid == request.auth.uid || chat().admins.hasAny([request.auth.uid])))
+            || (can('chat') && exists(/databases/$(database)/documents/v2/main/chatReports/$('chat|' + chatId + '|' + messageId)));
+        }
+      }
+
+      // بلاغ عن رسالة يحمل نسخة منها. القواعد تتأكد أنها مطابقة للأصل وأن المبلّغ يراها.
+      // معرف البلاغ من نوع المحادثة ومعرفها ومعرف الرسالة، فلا يحجزه بلاغ عن رسالة أخرى.
+      match /chatReports/{reportId} {
+        function matchesMessage(m) {
+          let d = request.resource.data;
+          return m.uid == d.authorId && m.name == d.authorName && m.text == d.text && m.imageUrl == d.imageUrl
+            && m.get('fileUrl', '') == d.get('fileUrl', '') && m.get('fileName', '') == d.get('fileName', '');
+        }
+        function validReport() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['kind', 'chatId', 'messageId', 'authorId', 'authorName', 'text', 'imageUrl', 'fileUrl', 'fileName', 'reason', 'uid', 'name', 'createdAt'])
+            && reportId == d.kind + '|' + d.chatId + '|' + d.messageId
+            && !d.chatId.matches('.*[|].*') && !d.messageId.matches('.*[|].*')
+            // لا يبلغ أحد عن رسالته، فلا يسبق صاحبها غيره إلى البلاغ.
+            && d.authorId != request.auth.uid
+            && text(d.reason, 1, 300)
+            && d.uid == request.auth.uid
+            && ownName(d.name)
+            && d.createdAt == request.time
+            && ((d.kind == 'room'
+                  && matchesMessage(get(/databases/$(database)/documents/v2/main/rooms/$(d.chatId)/messages/$(d.messageId)).data))
+                || (d.kind == 'chat'
+                  && get(/databases/$(database)/documents/v2/main/chats/$(d.chatId)).data.members.hasAny([request.auth.uid])
+                  && matchesMessage(get(/databases/$(database)/documents/v2/main/chats/$(d.chatId)/messages/$(d.messageId)).data)));
+        }
+        allow create: if member() && validReport();
+        allow read, delete: if can('chat');
+      }
+
+      // قراءة المحادثات وكتمها وتثبيتها وأرشفتها: لصاحبها وحده.
+      match /users/{uid}/settings/chat {
+        function chatList(v) { return v is list && v.size() <= 100; }
+        allow read, delete: if isSelf(uid);
+        allow create, update: if isSelf(uid)
+          && request.resource.data.keys().hasOnly(['since', 'read', 'muted', 'pinned', 'archived'])
+          && request.resource.data.since is number
+          && request.resource.data.read is map && request.resource.data.read.size() <= 300
+          && chatList(request.resource.data.muted)
+          && chatList(request.resource.data.pinned)
+          && chatList(request.resource.data.archived);
       }
 
       // مستند غير موجود؛ نجاح قراءته يعني أن قواعد الاختبارات المتقدمة منشورة.
@@ -968,8 +1132,9 @@ service cloud.firestore {
 
           allow get: if (mine() && member()) || manager();
           allow list: if manager();
-          allow create: if mine() && member() && quiz().published == true && opened() && notClosed() && validStart();
-          allow update: if (mine() && member() && validSave()) || validGrade();
+          // من يدير الاختبار يقرأ مفتاحه، فلا يؤديه (المشرف الكامل مستثنى).
+          allow create: if mine() && member() && quiz().published == true && opened() && notClosed() && validStart() && (!manager() || v2Admin());
+          allow update: if (mine() && member() && validSave() && (!manager() || v2Admin())) || validGrade();
           allow delete: if manager();
         }
       }

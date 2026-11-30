@@ -6,6 +6,7 @@ import type { Report } from '../../data/types';
 import { useFeedback } from '../../ui/feedback';
 import { Dialog, Form, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
+import { useChatReports } from '../chat/ChatReports';
 import { Figures } from '../stats/parts';
 import { useResponses } from '../tasks/responses';
 import { useTasks } from '../tasks/useTasks';
@@ -17,6 +18,7 @@ export default function Overview({ directory, open }: { directory: Directory; op
   const { user, isAdmin, can } = useSession();
   const { t, lang } = usePrefs();
   const reports = useCollection<Report>(can('content') ? 'reports' : null);
+  const chatReports = useChatReports();
   const tasks = useTasks();
   const { byTask } = useResponses();
   if (directory.loading || directory.error) return <Status loading={directory.loading} error={directory.error} />;
@@ -31,6 +33,7 @@ export default function Overview({ directory, open }: { directory: Directory; op
   const waiting = [
     directory.waiting > 0 && line(t('joinRequests'), directory.waiting, <button type="button" className="cover" aria-label={`${t('joinRequests')}: ${directory.waiting}`} onClick={() => open('members', 'pending')} />),
     openReports > 0 && line(t('reports'), openReports, <button type="button" className="cover" aria-label={`${t('reports')}: ${openReports}`} onClick={() => open('reports')} />),
+    chatReports.data.length > 0 && line(t('cReports'), chatReports.data.length, <button type="button" className="cover" aria-label={`${t('cReports')}: ${chatReports.data.length}`} onClick={() => open('reports')} />),
     toReview > 0 && line(t('toReview'), toReview, <Link className="cover" to="/tasks" aria-label={`${t('toReview')}: ${toReview}`} />),
   ].filter(Boolean);
   return (

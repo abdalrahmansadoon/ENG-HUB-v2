@@ -70,8 +70,35 @@ export interface Comment { id: string; uid: string; name: string; text: string; 
 
 export interface Profile { id: string; name: string; photoURL: string }
 
-export interface Message { id: string; uid: string; name: string; text: string; imageUrl: string; replyTo: string; createdAt: number }
-export interface Room { id: string; locked: boolean }
+export interface Message {
+  id: string; uid: string; name: string; text: string; imageUrl: string; replyTo: string; createdAt: number;
+  replyId?: string; fileUrl?: string; fileName?: string;
+  /** رابط داخلي لمهمة أو محاضرة أو اختبار شوركت في المحادثة */
+  ref?: string; refTitle?: string;
+  forwarded?: boolean; editedAt?: number;
+  /** تفاعل واحد لكل عضو، والفارغ يعني أنه أزاله */
+  reactions?: Record<string, string>;
+  /** لم يؤكد الخادم استلامها بعد (محلي، لا يُحفظ) */
+  pending?: boolean;
+}
+/** مثبتة واحدة لكل محادثة */
+export interface Pin { pinId?: string; pinText?: string; pinName?: string }
+export interface Room extends Pin { id: string; locked?: boolean }
+/** محادثة خاصة أو مجموعة، لا يقرؤها إلا أعضاؤها */
+export interface Chat extends Pin {
+  id: string; type: 'dm' | 'group'; name: string; photoURL: string; members: string[]; admins: string[];
+  createdBy: string; createdAt: number;
+  /** آخر رسالة قرأها كل عضو (وقتها بالملي ثانية) */
+  reads: Record<string, number>;
+}
+/** حالة العضو الخاصة في الشات */
+export interface ChatState { id: string; since: number; read: Record<string, number>; muted: string[]; pinned: string[]; archived: string[] }
+/** بلاغ عن رسالة. معرفه معرف الرسالة. */
+export interface ChatReport {
+  messageId: string; fileUrl?: string; fileName?: string;
+  id: string; kind: 'room' | 'chat'; chatId: string; authorId: string; authorName: string; text: string; imageUrl: string;
+  reason: string; uid: string; name: string; createdAt: number;
+}
 export interface Mute { id: string; name: string }
 
 export type QuestionType = 'single' | 'multi' | 'truefalse' | 'short' | 'long' | 'numeric' | 'file';

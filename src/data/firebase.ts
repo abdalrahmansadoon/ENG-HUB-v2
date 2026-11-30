@@ -33,11 +33,14 @@ export function createFirebaseBackend(config: FirebaseConfig): Backend {
   const store: Store = {
     watch(path, q, next, error) {
       const constraints: QueryConstraint[] = [];
-      if (q.where) constraints.push(where(...q.where));
+      if (q.where) {
+        const [field, op, value] = q.where;
+        constraints.push(where(field, op, field === 'createdAt' && typeof value === 'number' ? Timestamp.fromMillis(value) : value));
+      }
       if (q.orderBy) constraints.push(orderBy(...q.orderBy));
       if (q.limit) constraints.push(limit(q.limit));
-      return onSnapshot(query(collection(db, resolvePath(path)), ...constraints),
-        (snap) => next(snap.docs.map((d) => decode(d.id, d.data(options)))), error);
+      return onSnapshot(query(collection(db, resolvePath(path)), ...constraints), { includeMetadataChanges: q.pending === true },
+        (snap) => next(snap.docs.map((d) => ({ ...decode(d.id, d.data(options)), ...(q.pending && d.metadata.hasPendingWrites ? { pending: true } : {}) }))), error);
     },
     watchDoc: (path, next, error) =>
       onSnapshot(doc(db, resolvePath(path)), { includeMetadataChanges: true }, (d) => {

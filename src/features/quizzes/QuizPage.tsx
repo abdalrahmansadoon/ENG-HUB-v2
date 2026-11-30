@@ -7,6 +7,7 @@ import type { AnswerKey, Attempt, Item, Quiz, QuizPaper } from '../../data/types
 import { allowed, totalOf } from '../../lib/quiz';
 import { useFeedback } from '../../ui/feedback';
 import { BackLink, Empty, Status } from '../../ui/kit';
+import ShareButton from '../chat/ShareButton';
 import { usePrefs } from '../../ui/prefs';
 import RichText from '../notes/RichText';
 import { useSubjects } from '../useSubjects';
@@ -63,11 +64,14 @@ function QuizView({ quiz }: { quiz: Quiz }) {
     <>
       <div className="topbar">
         <BackLink to="/quizzes" />
-        {manage && <div className="tools">
-          <button className={`btn small ${quiz.published ? '' : 'primary'}`} onClick={async () => { if (await run(() => store.update(base, { published: !quiz.published }), 'saved')) log(quiz.published ? 'quiz.unpublish' : 'quiz.publish', quiz.title); }}>{t(quiz.published ? 'unpublish' : 'publish')}</button>
-          <button className="icon-btn" aria-label={t('editQuiz')} onClick={edit} disabled={!ready}><Pencil size={18} aria-hidden /></button>
-          <button className="icon-btn danger" aria-label={t('delete')} onClick={remove}><Trash2 size={18} aria-hidden /></button>
-        </div>}
+        <div className="tools">
+          {quiz.published && <ShareButton to={`/quizzes/${quiz.id}`} title={quiz.title} />}
+          {manage && <>
+            <button className={`btn small ${quiz.published ? '' : 'primary'}`} onClick={async () => { if (await run(() => store.update(base, { published: !quiz.published }), 'saved')) log(quiz.published ? 'quiz.unpublish' : 'quiz.publish', quiz.title); }}>{t(quiz.published ? 'unpublish' : 'publish')}</button>
+            <button className="icon-btn" aria-label={t('editQuiz')} onClick={edit} disabled={!ready}><Pencil size={18} aria-hidden /></button>
+            <button className="icon-btn danger" aria-label={t('delete')} onClick={remove}><Trash2 size={18} aria-hidden /></button>
+          </>}
+        </div>
       </div>
       <header className="group">
         <h1>{quiz.title}</h1>

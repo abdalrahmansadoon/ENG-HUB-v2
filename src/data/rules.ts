@@ -27,11 +27,18 @@ export function useRules() {
   const fourth = useProbe('probe4/r4', 'enghub.rules4');
   const fifth = useProbe('probe5/r5', 'enghub.rules5');
   const sixth = useProbe('probe6/r6', 'enghub.rules6');
+  const seventh = useProbe('probe7/r7', 'enghub.rules7');
+  // كل إصدار يتضمن ما قبله.
+  const rules6 = sixth.ok || seventh.ok;
+  const rules5 = fifth.ok || rules6;
+  const rules4 = fourth.ok || rules5;
+  const rules3 = third.ok || rules4;
   return {
-    rules2: second.ok || third.ok || fourth.ok || fifth.ok || sixth.ok, rulesOld: second.refused,
-    rules3: third.ok || fourth.ok || fifth.ok || sixth.ok, rules3Old: third.refused,
-    rules4: fourth.ok || fifth.ok || sixth.ok, rules4Old: fourth.refused,
-    rules5: fifth.ok || sixth.ok, rules5Old: fifth.refused,
-    rules6: sixth.ok, rules6Old: sixth.refused,
+    rules2: second.ok || rules3, rulesOld: second.refused,
+    rules3, rules3Old: third.refused,
+    rules4, rules4Old: fourth.refused,
+    rules5, rules5Old: fifth.refused,
+    rules6, rules6Old: sixth.refused,
+    rules7: seventh.ok, rules7Old: seventh.refused,
   };
 }

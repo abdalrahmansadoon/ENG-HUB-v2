@@ -25,7 +25,7 @@ function Panel() {
   const { t } = usePrefs();
   const [params, setParams] = useSearchParams();
   const directory = useDirectory();
-  const tabs = (Object.keys(tabKeys) as AdminTab[]).filter((x) => (x === 'reports' ? can('content') : x === 'log' ? isAdmin : true));
+  const tabs = (Object.keys(tabKeys) as AdminTab[]).filter((x) => (x === 'reports' ? can('content') || can('chat') : x === 'log' ? isAdmin : true));
   const tab = tabs.find((x) => x === params.get('tab')) ?? 'overview';
   const open = (next: AdminTab, filter?: string) => setParams({ ...(next === 'overview' ? {} : { tab: next }), ...(filter ? { show: filter } : {}) }, { replace: true });
   return (

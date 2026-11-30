@@ -2,9 +2,12 @@
 export const NOW = '__server_now__';
 
 export interface QueryOptions {
-  where?: [field: string, op: '==' | '>=' | 'array-contains-any', value: unknown];
+  /** مع createdAt يُمرَّر الوقت رقماً بالملي ثانية */
+  where?: [field: string, op: '==' | '>=' | '>' | 'array-contains-any', value: unknown];
   orderBy?: [field: string, dir: 'asc' | 'desc'];
   limit?: number;
+  /** يضيف pending لما لم يؤكده الخادم بعد */
+  pending?: boolean;
 }
 export type Data = Record<string, unknown>;
 export type Doc = Data & { id: string };

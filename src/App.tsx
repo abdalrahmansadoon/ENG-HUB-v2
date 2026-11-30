@@ -7,6 +7,7 @@ import { useRules } from './data/rules';
 import type { Perm, Profile } from './data/types';
 import AuthPage from './features/AuthPage';
 import HomePage from './features/home/HomePage';
+import { ChatProvider } from './features/chat/ChatProvider';
 import { InboxProvider } from './features/inbox/inbox';
 import JoinPage from './features/JoinPage';
 import { PomodoroProvider } from './features/study/pomodoro';
@@ -69,7 +70,9 @@ function SignedIn({ user }: { user: AuthUser }) {
     if (profile.loading || profile.error || profile.data || creating.current) return;
     creating.current = true;
     const name = user.name.trim().slice(0, 60) || 'طالب';
-    run(() => store.set(`profiles/${user.uid}`, { name, photoURL: user.photoURL.slice(0, 500) }))
+    // القواعد تقبل صور Google وCloudinary فقط، وغيرها يُترك فارغاً حتى لا يتعطل إنشاء الحساب.
+    const photoURL = /^https:\/\/(lh\d+\.googleusercontent\.com|res\.cloudinary\.com)\//.test(user.photoURL) && user.photoURL.length <= 500 ? user.photoURL : '';
+    run(() => store.set(`profiles/${user.uid}`, { name, photoURL }))
       .then((ok) => { if (!ok) setFailed(true); });
   }, [profile.loading, profile.error, profile.data, user, store, run]);
 
@@ -92,7 +95,7 @@ function SignedIn({ user }: { user: AuthUser }) {
     <SessionContext.Provider value={session}>
       <HashRouter>
         <Routes>
-          <Route element={<ResponsesProvider><PomodoroProvider><InboxProvider><Layout /></InboxProvider></PomodoroProvider></ResponsesProvider>}>
+          <Route element={<ResponsesProvider><PomodoroProvider><InboxProvider><ChatProvider><Layout /></ChatProvider></InboxProvider></PomodoroProvider></ResponsesProvider>}>
             <Route index element={<HomePage />} />
             <Route path="admin" element={<AdminPage />} />
             <Route path="tasks" element={<TasksPage />} />
@@ -101,7 +104,9 @@ function SignedIn({ user }: { user: AuthUser }) {
             <Route path="subjects" element={<SubjectsPage />} />
             <Route path="subjects/:subjectId" element={<SubjectPage />} />
             <Route path="subjects/:subjectId/items/:itemId" element={<ItemPage />} />
-            <Route path="chat/:roomId?" element={<ChatPage />} />
+            <Route path="chat" element={<ChatPage />} />
+            <Route path="chat/:roomId" element={<ChatPage />} />
+            <Route path="chat/c/:chatId" element={<ChatPage />} />
             <Route path="quizzes" element={<QuizzesPage />} />
             <Route path="quizzes/:quizId" element={<QuizPage />} />
             <Route path="quizzes/:quizId/print" element={<PrintPage />} />

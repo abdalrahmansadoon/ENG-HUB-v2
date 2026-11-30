@@ -2,6 +2,11 @@ import { NOW, type Data, type Doc, type QueryOptions, type Store } from './store
 
 export interface Persistence { load(): Record<string, Data> | null; save(db: Record<string, Data>): void }
 
+const plain = (v: unknown): v is Data => typeof v === 'object' && v !== null && !Array.isArray(v);
+/** كدمج Firestore: الخرائط المتداخلة تُدمج، وما عداها يُستبدل. */
+const merged = (before: Data, after: Data): Data => Object.fromEntries([...Object.entries(before),
+  ...Object.entries(after).map(([k, v]): [string, unknown] => [k, plain(v) && plain(before[k]) ? merged(before[k] as Data, v) : v])]);
+
 export function createLocalStore(seed: () => Record<string, Data>, persistence?: Persistence): Store {
   let db: Record<string, Data> = persistence?.load() ?? seed();
   const listeners = new Set<() => void>();
@@ -24,6 +29,7 @@ export function createLocalStore(seed: () => Record<string, Data>, persistence?:
       docs = docs.filter((d) => {
         if (op === '==') return d[field] === value;
         if (op === '>=') return (d[field] as string) >= (value as string);
+        if (op === '>') return (d[field] as number) > (value as number);
         return Array.isArray(d[field]) && (d[field] as unknown[]).some((x) => (value as unknown[]).includes(x));
       });
     }
@@ -56,7 +62,7 @@ export function createLocalStore(seed: () => Record<string, Data>, persistence?:
     },
     remove: async (path) => { delete db[path]; commit(); },
     setMany: async (entries, options) => {
-      for (const [path, data] of entries) db[path] = { ...(options?.merge ? db[path] : {}), ...stamp(data) };
+      for (const [path, data] of entries) db[path] = options?.merge ? merged(db[path] ?? {}, stamp(data)) : stamp(data);
       commit();
     },
   };

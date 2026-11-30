@@ -1,10 +1,12 @@
 import { useMemo } from 'react';
 import { useCollection } from '../../data/context';
 import type { Item } from '../../data/types';
+import { convRoute } from '../../lib/chat';
 import type { Entry } from '../../lib/search';
 import { usePrefs } from '../../ui/prefs';
 import { useAnnouncements } from '../announcements/useAnnouncements';
 import { useCards, useDecks } from '../cards/useCards';
+import { useChat } from '../chat/ChatProvider';
 import { useNotes } from '../notes/useNotes';
 import { taskPath } from '../tasks/actions';
 import { useTasks } from '../tasks/useTasks';
@@ -22,6 +24,7 @@ export function useSearchEntries() {
   const notes = useNotes();
   const decks = useDecks();
   const cards = useCards();
+  const { list: conversations } = useChat();
   const sources = [subjects, tasks, items, quizzes, announcements, notes, decks, cards];
   const loading = sources.some((s) => s.loading);
   const failed = sources.some((s) => s.error);
@@ -41,8 +44,9 @@ export function useSearchEntries() {
         return { id: d.id, type: 'card', title: d.name, body: `${own.map((c) => `${c.front} ${c.back} ${c.tags.join(' ')}`).join(' ')} ${about(d.subjectId)}`, subjectId: d.subjectId, to: `/cards/${d.id}` };
       }),
       ...rooms.map((r): Entry => ({ id: r.id, type: 'chat', title: `${t('chat')}: ${r.name}`, body: r.other, subjectId: r.id === 'general' ? '' : r.id, to: `/chat/${r.id}` })),
+      ...conversations.filter((c) => c.kind === 'chat').map((c): Entry => ({ id: c.id, type: 'chat', title: `${t('chat')}: ${c.title}`, body: '', subjectId: '', to: convRoute(c.kind, c.id) })),
     ];
     // t تتغير مع اللغة، فتشمل تغير أسماء المواد.
-  }, [t, subjects.data, tasks.data, items.data, quizzes.data, announcements.data, notes.data, decks.data, cards.data]);
+  }, [t, subjects.data, tasks.data, items.data, quizzes.data, announcements.data, notes.data, decks.data, cards.data, conversations]);
   return { entries, loading, failed, subjects };
 }

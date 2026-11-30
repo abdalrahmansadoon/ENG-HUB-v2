@@ -588,6 +588,12 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertSucceeds(updateDoc(at(omar(), 'quizzes/mine/attempts/sara'), grade));
     await assertFails(updateDoc(at(omar(), 'quizzes/mine/attempts/omar'), grade));
     await assertFails(updateDoc(at(omar(), 'quizzes/theirs/attempts/sara'), grade));
+    // من يدير الاختبار يقرأ مفتاحه فلا يؤديه، ويؤدي اختبارات المواد الأخرى.
+    await quizSeed('live', { count: 1, subjectId: 'calc' });
+    await assertFails(setDoc(at(omar(), 'quizzes/live/attempts/omar'), sent({ answers: [0], name: 'Omar' })));
+    await assertSucceeds(setDoc(at(sara(), 'quizzes/live/attempts/sara'), sent({ answers: [0] })));
+    await assertSucceeds(setDoc(at(omar(), 'quizzes/theirs/attempts/omar'), sent({ answers: [0], name: 'Omar' })));
+    await assertSucceeds(setDoc(at(admin(), 'quizzes/live/attempts/boss'), sent({ answers: [0], name: 'Boss' })));
   });
 
   it('مشرف الشات والإعلانات والأعضاء', async () => {
@@ -622,6 +628,187 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertFails(getDocs(many(omar(), 'log')));
     await assertFails(updateDoc(at(admin(), 'log/l3'), { label: 'y' }));
     await assertSucceeds(getDocs(query(many(admin(), 'log'), orderBy('at', 'desc'), limit(50))));
+  });
+
+  /* ───── الشات ───── */
+  const newChat = (type: 'dm' | 'group', members: string[], by: string, extra = {}) => ({
+    type, name: type === 'group' ? 'مجموعة' : '', photoURL: '', members, admins: type === 'group' ? [by] : [], createdBy: by, createdAt: serverTimestamp(),
+    reads: {}, pinId: '', pinText: '', pinName: '', ...extra,
+  });
+  const mona = () => as('mona');
+  const withMona = () => raw([['profiles/mona', { name: 'Mona', photoURL: '' }]]);
+
+  it('المحادثة الخاصة: ينشئها طرف منها ويقرؤها طرفاها فقط', async () => {
+    await withMona();
+    await assertSucceeds(getDoc(at(sara(), 'probe7/r7')));
+    await assertFails(setDoc(at(sara(), 'chats/dm_omar_sara'), newChat('dm', ['omar', 'sara'], 'omar')));
+    await assertFails(setDoc(at(mona(), 'chats/dm_omar_sara'), newChat('dm', ['omar', 'sara'], 'mona')));
+    await assertFails(setDoc(at(sara(), 'chats/dm_omar_sara'), newChat('dm', ['sara', 'mona'], 'sara')));
+    await assertFails(setDoc(at(sara(), 'chats/dm_ghost_sara'), newChat('dm', ['ghost', 'sara'], 'sara')));
+    await assertSucceeds(setDoc(at(sara(), 'chats/dm_omar_sara'), newChat('dm', ['omar', 'sara'], 'sara')));
+    await assertSucceeds(setDoc(at(sara(), 'chats/dm_omar_sara/messages/m1'), message('sara', 'Sara')));
+    await assertSucceeds(getDocs(query(many(omar(), 'chats'), where('members', 'array-contains-any', ['omar']))));
+    await assertSucceeds(getDocs(query(many(omar(), 'chats/dm_omar_sara/messages'), orderBy('createdAt', 'desc'), limit(30))));
+    await assertSucceeds(getDocs(query(many(omar(), 'chats/dm_omar_sara/messages'), where('createdAt', '>', Timestamp.fromMillis(1)), orderBy('createdAt', 'desc'), limit(50))));
+    // لا الغريب ولا المشرف.
+    for (const outsider of [mona(), admin()]) {
+      await assertFails(getDoc(at(outsider, 'chats/dm_omar_sara')));
+      await assertFails(getDocs(many(outsider, 'chats/dm_omar_sara/messages')));
+      await assertFails(setDoc(at(outsider, 'chats/dm_omar_sara/messages/x'), message('mona', 'Mona')));
+    }
+    await assertFails(getDocs(many(sara(), 'chats')));
+    await assertFails(setDoc(at(omar(), 'chats/dm_omar_sara/messages/m2'), message('sara', 'Sara')));
+    await assertFails(deleteDoc(at(omar(), 'chats/dm_omar_sara/messages/m1')));
+    await assertFails(updateDoc(at(sara(), 'chats/dm_omar_sara'), { members: ['omar', 'sara', 'mona'] }));
+    await assertFails(deleteDoc(at(sara(), 'chats/dm_omar_sara')));
+  });
+
+  it('علامة القراءة والتثبيت: لكل عضو خانته', async () => {
+    await withMona();
+    await assertSucceeds(setDoc(at(sara(), 'chats/dm_omar_sara'), newChat('dm', ['omar', 'sara'], 'sara')));
+    await assertSucceeds(setDoc(at(omar(), 'chats/dm_omar_sara'), { reads: { omar: 5 } }, { merge: true }));
+    await assertSucceeds(setDoc(at(sara(), 'chats/dm_omar_sara'), { reads: { sara: 6 } }, { merge: true }));
+    await assertFails(setDoc(at(sara(), 'chats/dm_omar_sara'), { reads: { omar: 99 } }, { merge: true }));
+    await assertFails(setDoc(at(sara(), 'chats/dm_omar_sara'), { reads: { sara: 'x' } }, { merge: true }));
+    await assertSucceeds(setDoc(at(sara(), 'chats/dm_omar_sara/messages/m1'), message('sara', 'Sara')));
+    // التثبيت لرسالة موجودة وباسم صاحبها، والمكتوم لا يثبت لكنه يقرأ.
+    await assertFails(updateDoc(at(omar(), 'chats/dm_omar_sara'), { pinId: 'none', pinText: 'x', pinName: 'Sara' }));
+    await assertFails(updateDoc(at(omar(), 'chats/dm_omar_sara'), { pinId: 'm1', pinText: 'x', pinName: 'Boss' }));
+    await assertFails(updateDoc(at(omar(), 'chats/dm_omar_sara'), { pinId: '', pinText: 'إعلان', pinName: 'Boss' }));
+    await assertSucceeds(updateDoc(at(omar(), 'chats/dm_omar_sara'), { pinId: 'm1', pinText: 'مرحبا', pinName: 'Sara' }));
+    await raw([['mutes/omar', { name: 'Omar' }]]);
+    await assertFails(updateDoc(at(omar(), 'chats/dm_omar_sara'), { pinId: 'm1', pinText: 'y', pinName: 'Sara' }));
+    await assertSucceeds(updateDoc(at(omar(), 'chats/dm_omar_sara'), { pinId: '', pinText: '', pinName: '' }));
+    await assertFails(updateDoc(at(mona(), 'chats/dm_omar_sara'), { pinId: '' }));
+  });
+
+  it('المجموعة: مشرفها يديرها، والعضو يغادر', async () => {
+    await withMona();
+    await assertFails(setDoc(at(sara(), 'chats/dm_x'), newChat('group', ['sara'], 'sara')));
+    await assertFails(setDoc(at(sara(), 'chats/g1'), newChat('group', ['omar', 'sara'], 'sara', { admins: ['omar'] })));
+    await assertFails(setDoc(at(sara(), 'chats/g1'), newChat('group', ['omar'], 'sara', { admins: [] })));
+    await assertSucceeds(setDoc(at(sara(), 'chats/g1'), newChat('group', ['sara', 'omar'], 'sara')));
+    await assertFails(updateDoc(at(omar(), 'chats/g1'), { name: 'x' }));
+    await assertFails(updateDoc(at(omar(), 'chats/g1'), { admins: ['sara', 'omar'] }));
+    await assertFails(updateDoc(at(omar(), 'chats/g1'), { pinId: 'a', pinText: 'a', pinName: 'a' }));
+    await assertSucceeds(updateDoc(at(sara(), 'chats/g1'), { name: 'مذاكرة', members: ['sara', 'omar', 'mona'] }));
+    await assertSucceeds(getDoc(at(mona(), 'chats/g1')));
+    await assertFails(updateDoc(at(mona(), 'chats/g1'), { members: ['sara', 'mona'] }));
+    // عضو يغادر
+    await assertSucceeds(updateDoc(at(mona(), 'chats/g1'), { members: ['sara', 'omar'], admins: ['sara'] }));
+    await assertFails(getDoc(at(mona(), 'chats/g1')));
+    // المشرف الوحيد يغادر ويعين خلفاً
+    await assertFails(updateDoc(at(sara(), 'chats/g1'), { members: ['omar'], admins: [] }));
+    await assertSucceeds(updateDoc(at(sara(), 'chats/g1'), { members: ['omar'], admins: ['omar'] }));
+    await assertSucceeds(updateDoc(at(omar(), 'chats/g1'), { members: [], admins: [] }));
+  });
+
+  it('الرسائل: تفاعل وتعديل صاحبها ومشاركة داخلية فقط', async () => {
+    const path = 'rooms/general/messages/m1';
+    await assertSucceeds(setDoc(at(sara(), path), message('sara', 'Sara')));
+    await assertSucceeds(setDoc(at(omar(), path), { reactions: { omar: '👍' } }, { merge: true }));
+    await assertSucceeds(setDoc(at(sara(), path), { reactions: { sara: '❤️' } }, { merge: true }));
+    await assertSucceeds(setDoc(at(omar(), path), { reactions: { omar: '' } }, { merge: true }));
+    await assertFails(setDoc(at(omar(), path), { reactions: { sara: '👍' } }, { merge: true }));
+    await assertFails(setDoc(at(omar(), path), { reactions: { omar: 'spam' } }, { merge: true }));
+    await assertFails(updateDoc(at(omar(), path), { text: 'x', editedAt: serverTimestamp() }));
+    await assertFails(updateDoc(at(sara(), path), { text: 'x' }));
+    await assertFails(updateDoc(at(sara(), path), { text: '', editedAt: serverTimestamp() }));
+    await assertFails(updateDoc(at(sara(), path), { name: 'Boss', editedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(at(sara(), path), { text: 'معدلة', editedAt: serverTimestamp() }));
+    await raw([['rooms/general/messages/old', { uid: 'sara', name: 'Sara', text: 'a', imageUrl: '', replyTo: '', createdAt: Timestamp.fromMillis(Date.now() - 90_000_000) }]]);
+    await assertFails(updateDoc(at(sara(), 'rooms/general/messages/old'), { text: 'b', editedAt: serverTimestamp() }));
+
+    const share = (ref: string) => message('sara', 'Sara', { text: '', ref, refTitle: 'مهمة', replyId: 'm1', forwarded: false });
+    await assertSucceeds(setDoc(at(sara(), 'rooms/general/messages/s1'), share('/tasks/all')));
+    await assertSucceeds(setDoc(at(sara(), 'rooms/general/messages/s2'), share('/subjects/calc/items/i1')));
+    await assertFails(setDoc(at(sara(), 'rooms/general/messages/s3'), share('javascript:alert(1)')));
+    await assertFails(setDoc(at(sara(), 'rooms/general/messages/s4'), share('/admin')));
+    await assertFails(setDoc(at(sara(), 'rooms/general/messages/s5'), message('sara', 'Sara', { fileUrl: 'https://evil.test/a.pdf' })));
+    await assertSucceeds(setDoc(at(sara(), 'rooms/general/messages/s6'), message('sara', 'Sara', { text: '', fileUrl: 'https://res.cloudinary.com/x/raw/upload/a.pdf', fileName: 'a.pdf' })));
+    await assertFails(setDoc(at(sara(), 'rooms/general/messages/s7'), message('sara', 'Sara', { reactions: { omar: '👍' } })));
+    // المكتوم والغرفة المقفلة: لا تفاعل ولا تعديل.
+    await raw([['mutes/omar', { name: 'Omar' }]]);
+    await assertFails(setDoc(at(omar(), path), { reactions: { omar: '👍' } }, { merge: true }));
+    await assertSucceeds(setDoc(at(admin(), 'rooms/general'), { locked: true }, { merge: true }));
+    await assertFails(setDoc(at(sara(), path), { reactions: { sara: '👍' } }, { merge: true }));
+  });
+
+  it('البلاغ نسخة مطابقة ممن يرى الرسالة، ويقرؤه مشرف الشات', async () => {
+    await withMona();
+    await assertSucceeds(setDoc(at(sara(), 'chats/dm_omar_sara'), newChat('dm', ['omar', 'sara'], 'sara')));
+    await assertSucceeds(setDoc(at(sara(), 'chats/dm_omar_sara/messages/p1'), message('sara', 'Sara')));
+    const id = 'chatReports/chat|dm_omar_sara|p1';
+    const report = (uid: string, name: string, extra = {}) => ({
+      kind: 'chat', chatId: 'dm_omar_sara', messageId: 'p1', authorId: 'sara', authorName: 'Sara', text: 'مرحبا', imageUrl: '', reason: 'سبب', uid, name, createdAt: serverTimestamp(), ...extra,
+    });
+    await assertFails(setDoc(at(mona(), id), report('mona', 'Mona')));
+    await assertFails(setDoc(at(omar(), id), report('omar', 'Omar', { text: 'مختلق' })));
+    await assertFails(setDoc(at(omar(), id), report('omar', 'Omar', { authorName: 'Boss' })));
+    await assertFails(setDoc(at(omar(), id), report('omar', 'Omar', { authorId: 'omar' })));
+    await assertFails(setDoc(at(omar(), id), report('omar', 'Omar', { fileUrl: 'https://res.cloudinary.com/x/raw/upload/a.pdf', fileName: 'a.pdf' })));
+    // المعرف يطابق محتوى البلاغ، وصاحب الرسالة لا يبلغ عن نفسه.
+    await assertFails(setDoc(at(omar(), 'chatReports/p1'), report('omar', 'Omar')));
+    await assertFails(setDoc(at(sara(), id), report('sara', 'Sara')));
+    // لا يحذف المشرف رسالة خاصة لم يصله بلاغ عنها.
+    await assertFails(deleteDoc(at(admin(), 'chats/dm_omar_sara/messages/p1')));
+    // بلاغ عن رسالة في غرفة عامة بالمعرف نفسه لا يفتح حذف الرسالة الخاصة.
+    await assertSucceeds(setDoc(at(omar(), 'rooms/general/messages/p1'), message('omar', 'Omar')));
+    await assertSucceeds(setDoc(at(sara(), 'chatReports/room|general|p1'), report('sara', 'Sara', { kind: 'room', chatId: 'general', authorId: 'omar', authorName: 'Omar' })));
+    await assertFails(deleteDoc(at(admin(), 'chats/dm_omar_sara/messages/p1')));
+    await assertSucceeds(setDoc(at(omar(), id), report('omar', 'Omar')));
+    await assertFails(getDoc(at(omar(), id)));
+    await assertSucceeds(getDocs(many(admin(), 'chatReports')));
+    await assertFails(getDoc(at(admin(), 'chats/dm_omar_sara/messages/p1')));
+    await assertSucceeds(deleteDoc(at(admin(), 'chats/dm_omar_sara/messages/p1')));
+    await assertSucceeds(deleteDoc(at(admin(), id)));
+    // بلاغ عن ملف يحمل رابطه واسمه كما في الأصل.
+    const file = { text: '', fileUrl: 'https://res.cloudinary.com/x/raw/upload/a.pdf', fileName: 'a.pdf' };
+    await assertSucceeds(setDoc(at(sara(), 'chats/dm_omar_sara/messages/f1'), message('sara', 'Sara', file)));
+    await assertFails(setDoc(at(omar(), 'chatReports/chat|dm_omar_sara|f1'), report('omar', 'Omar', { messageId: 'f1', text: '' })));
+    await assertSucceeds(setDoc(at(omar(), 'chatReports/chat|dm_omar_sara|f1'), report('omar', 'Omar', { messageId: 'f1', ...file })));
+    await assertFails(setDoc(at(sara(), 'chats/dm_omar_sara/messages/a|b'), message('sara', 'Sara')));
+    await assertFails(setDoc(at(sara(), 'chats/g|1'), newChat('group', ['sara'], 'sara')));
+  });
+
+  it('المنع والملف الشخصي: لا يتجاوزهما أحد', async () => {
+    await withMona();
+    // الصورة من Google أو Cloudinary فقط.
+    await assertSucceeds(setDoc(at(sara(), 'profiles/sara'), { name: 'Sara', photoURL: 'https://lh3.googleusercontent.com/a/x' }));
+    await assertFails(setDoc(at(sara(), 'profiles/sara'), { name: 'Sara', photoURL: 'https://evil.test/pixel.png' }));
+    await assertFails(setDoc(at(sara(), 'profiles/sara'), { name: 'Sara', photoURL: 'https://lh3.googleusercontent.com.evil.test/x' }));
+    // المكتوم لا ينشئ مجموعة ولا يغير اسمها.
+    await assertSucceeds(setDoc(at(sara(), 'chats/g1'), newChat('group', ['sara', 'omar'], 'sara')));
+    await raw([['mutes/sara', { name: 'Sara' }]]);
+    await assertFails(setDoc(at(sara(), 'chats/g2'), newChat('group', ['sara'], 'sara')));
+    await assertFails(updateDoc(at(sara(), 'chats/g1'), { name: 'جديد' }));
+    await assertSucceeds(updateDoc(at(sara(), 'chats/g1'), { members: ['sara', 'omar', 'mona'] }));
+    // المشرف المساعد لا يرفع المنع عن نفسه ولا يمنع مساعداً آخر.
+    await raw([
+      ['staff/omar', { name: 'Omar', perms: ['chat'], subjects: [] }],
+      ['staff/mona', { name: 'Mona', perms: ['chat'], subjects: [] }],
+      ['mutes/omar', { name: 'Omar' }],
+    ]);
+    await assertFails(deleteDoc(at(omar(), 'mutes/omar')));
+    await assertFails(setDoc(at(omar(), 'mutes/mona'), { name: 'Mona' }));
+    await assertSucceeds(deleteDoc(at(omar(), 'mutes/sara')));
+    await assertSucceeds(deleteDoc(at(admin(), 'mutes/omar')));
+    // الموقوف لا يغير اسمه.
+    await assertSucceeds(setDoc(at(admin(), 'members/sara'), member('suspended', 'boss', 'Sara')));
+    await assertFails(setDoc(at(sara(), 'profiles/sara'), { name: 'Boss', photoURL: '' }));
+  });
+
+  it('حالة الشات لصاحبها، والموقوف خارج المحادثات', async () => {
+    const state = { since: 1, read: { 'r:general': 5 }, muted: [], pinned: [], archived: [] };
+    await assertSucceeds(setDoc(at(sara(), 'users/sara/settings/chat'), state));
+    await assertSucceeds(setDoc(at(sara(), 'users/sara/settings/chat'), { read: { 'r:calc': 9 } }, { merge: true }));
+    await assertFails(getDoc(at(admin(), 'users/sara/settings/chat')));
+    await assertFails(setDoc(at(omar(), 'users/sara/settings/chat'), state));
+    await assertFails(setDoc(at(sara(), 'users/sara/settings/chat'), { ...state, extra: 1 }));
+    await assertSucceeds(setDoc(at(sara(), 'chats/dm_omar_sara'), newChat('dm', ['omar', 'sara'], 'sara')));
+    await assertSucceeds(setDoc(at(admin(), 'members/sara'), member('suspended', 'boss', 'Sara')));
+    await assertFails(getDoc(at(sara(), 'chats/dm_omar_sara')));
+    await assertFails(setDoc(at(sara(), 'chats/dm_omar_sara/messages/z'), message('sara', 'Sara')));
   });
 
   it('أي مسار غير معرّف مرفوض', async () => {

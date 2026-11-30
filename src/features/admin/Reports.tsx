@@ -7,9 +7,23 @@ import { formatShort } from '../../lib/dates';
 import { useFeedback } from '../../ui/feedback';
 import { Empty, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
+import ChatReports, { useChatReports } from '../chat/ChatReports';
 import { useSubjects } from '../useSubjects';
 
 export default function Reports() {
+  const { can, rules7 } = useSession();
+  const { t } = usePrefs();
+  const messages = useChatReports();
+  if (!can('chat') || !rules7) return <LectureReports />;
+  return (
+    <>
+      {can('content') && <section className="group"><h2>{t('lectureReports')}</h2><LectureReports /></section>}
+      <section className="group"><h2>{t('cReports')}</h2><ChatReports reports={messages} /></section>
+    </>
+  );
+}
+
+function LectureReports() {
   const store = useStore();
   const { can } = useSession();
   const { t, lang } = usePrefs();

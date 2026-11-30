@@ -8,6 +8,7 @@
   --signal: #f4c430; --on-signal: #231a00;
   --green: #1c7040; --on-green: #ffffff; --green-soft: #ddf0e3; --red: #b3261e; --red-soft: #fbe7e5; --amber: #7f4600; --amber-soft: #fdf0d3;
   --series-1: #0b7a5c; --series-2: #c2610c;
+  --c-wall-bg: #e6eeea; --c-doodle: rgb(15 61 51 / .09); --c-in: #ffffff; --c-out: #cdeedd; --c-read: #0a66c2; --c-link: #075a45; --c-shadow: 0 1px 2px rgb(9 40 31 / .14);
   --plum: #6b2fb8; --plum-soft: #efe5fb;
   --seg-on: #ffffff; --toast: #11211c; --on-toast: #ffffff; --shadow: 0 10px 30px rgb(9 40 31 / .16);
 
@@ -27,6 +28,7 @@
     --green: #70d39a; --on-green: #062414; --green-soft: #153524; --red: #ff9a8f; --red-soft: #431f1c; --amber: #f2c46b; --amber-soft: #3a2c10;
     --series-1: #2fae84; --series-2: #d07a26; --plum: #d3b3ff; --plum-soft: #32234a;
     --seg-on: #31453d; --toast: #e7f0ec; --on-toast: #11211c; --shadow: 0 10px 30px rgb(0 0 0 / .5);
+    --c-wall-bg: #0b1513; --c-doodle: rgb(190 240 220 / .06); --c-in: #1a2724; --c-out: #134a3a; --c-read: #74c0ff; --c-link: #8fe4ca; --c-shadow: 0 1px 2px rgb(0 0 0 / .35);
   }
 }
 /* الداكن للشاشة فقط: الطباعة بالألوان الفاتحة دائماً. */
@@ -40,6 +42,7 @@
     --green: #70d39a; --on-green: #062414; --green-soft: #153524; --red: #ff9a8f; --red-soft: #431f1c; --amber: #f2c46b; --amber-soft: #3a2c10;
     --series-1: #2fae84; --series-2: #d07a26; --plum: #d3b3ff; --plum-soft: #32234a;
     --seg-on: #31453d; --toast: #e7f0ec; --on-toast: #11211c; --shadow: 0 10px 30px rgb(0 0 0 / .5);
+    --c-wall-bg: #0b1513; --c-doodle: rgb(190 240 220 / .06); --c-in: #1a2724; --c-out: #134a3a; --c-read: #74c0ff; --c-link: #8fe4ca; --c-shadow: 0 1px 2px rgb(0 0 0 / .35);
   }
 }
 
