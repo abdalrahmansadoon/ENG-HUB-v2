@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">ENG HUB</string>
+    <string name="start_url" translatable="false">https://abdalrahmansadoon.github.io/ENG-HUB-v2/</string>
+    <string name="provider_authority" translatable="false">io.github.abdalrahmansadoon.enghub.files</string>
+    <!-- يقابله ملف .well-known/assetlinks.json على الموقع، وبهما معاً يفتح التطبيق دون شريط المتصفح. -->
+    <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://abdalrahmansadoon.github.io\"}}]</string>
+</resources>

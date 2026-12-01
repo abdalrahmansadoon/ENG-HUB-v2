@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- من src/styles/tokens.css: --mat و--bg و--surface -->
+<resources>
+    <color name="mat">#0F3D33</color>
+    <color name="status_bar">#EEF2F0</color>
+    <color name="navigation_bar">#FFFFFF</color>
+</resources>

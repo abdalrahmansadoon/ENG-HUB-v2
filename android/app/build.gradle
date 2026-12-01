@@ -1,0 +1,39 @@
+// تطبيق أندرويد يعرض الموقع المنشور نفسه (Trusted Web Activity): التحديثات تصل دون إعادة تثبيت.
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'io.github.abdalrahmansadoon.enghub'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'io.github.abdalrahmansadoon.enghub'
+        minSdk 24
+        targetSdk 35
+        // يزاد مع كل APK جديد حتى يقبله أندرويد تحديثاً.
+        versionCode 1
+        versionName '1.0'
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}
