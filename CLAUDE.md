@@ -104,6 +104,7 @@ Decorative icons get `aria-hidden`; icon-only buttons get a translated `aria-lab
 - Use logical properties (`inline-start`, `margin-inline`, `padding-block`) so RTL and LTR share one rule. Wrap numbers and user text in `<bdi>` where direction can mix.
 - Breakpoints: phone is the base; `900px` switches tab bar to sidebar and enables two panes; others (`600`, `700`, `1100`, `1200px`) are local. Layout must work at 320px with no horizontal scroll.
 - Hover styles that reveal or hide controls go inside `@media (hover: hover)`.
+- App-like behaviour (no pull-to-refresh, no selection on navigation, directional page transitions) applies only under `@media (display-mode: standalone)` (end of `shell.css`, `quietLongPress()`). Never animate `transform`/`translate` on `.page` itself: it would move the fixed `.fab`.
 - Accessibility target WCAG 2.2 AA: 44px targets, visible `:focus-visible`, never colour alone, focus returns after dialogs. `motion.css` disables motion for reduced-motion users.
 - Dialogs are native `<dialog>` with `showModal()`: bottom sheet on phones, centred from 600px.
 

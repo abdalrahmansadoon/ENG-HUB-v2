@@ -10,6 +10,7 @@ import TimerChip from './features/study/TimerChip';
 import { useResponses } from './features/tasks/responses';
 import { useTasks } from './features/tasks/useTasks';
 import { addDays, today } from './lib/dates';
+import { navKind, type NavKind } from './lib/nav';
 import { applyUpdate, useUpdateReady } from './lib/pwa';
 import { Avatar, Status } from './ui/kit';
 import { usePrefs } from './ui/prefs';
@@ -32,6 +33,14 @@ export default function Layout() {
   const requests = useJoinRequests();
   const { unreadChats } = useChat();
   const main = useRef<HTMLElement>(null);
+  // اتجاه آخر انتقال، يُحسب أثناء الرسم ليظهر من أول إطار، ويزول بعد انتهاء الحركة.
+  const [move, setMove] = useState<{ path: string; kind?: NavKind }>({ path: location.pathname });
+  if (move.path !== location.pathname) setMove({ path: location.pathname, kind: navKind(move.path, location.pathname) });
+  useEffect(() => {
+    if (!move.kind) return;
+    const timer = setTimeout(() => setMove((m) => ({ path: m.path })), 450);
+    return () => clearTimeout(timer);
+  }, [move]);
   // شارة المهام: مهام الدفعة القريبة التي لم يرد عليها العضو.
   const soon = addDays(today(), 7);
   const badge = isAdmin ? 0 : tasks.data.filter((x) => !x.personal && !x.cancelled && x.dueDate >= today() && x.dueDate <= soon
@@ -118,7 +127,7 @@ export default function Layout() {
           </div>
         </header>
         <main ref={main} tabIndex={-1} className={reading ? 'content' : 'content wide'}>
-          <div className="page" key={chat ? 'chat' : location.pathname}>
+          <div className="page" key={chat ? 'chat' : location.pathname} data-nav={move.kind}>
             {updateReady && <p className="banner" role="status">{t('updateReady')}<button className="btn small primary" onClick={applyUpdate}>{t('updateNow')}</button></p>}
             {demo && !chat && <p className="banner">{t('demoNote')}</p>}
             {!online && <p className="banner bad" role="status">{t('offline')}</p>}
