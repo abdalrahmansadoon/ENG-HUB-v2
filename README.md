@@ -43,7 +43,7 @@ VITE_DEMO=true npm run dev
 1. أنشئ حساباً مجانياً في [Cloudflare](https://dash.cloudflare.com/sign-up).
 2. اضغط [**Deploy to Cloudflare**](https://deploy.workers.cloudflare.com/?url=https://github.com/abdalrahmansadoon/ENG-HUB-v2/tree/main/push-worker)، واربط حساب GitHub إن طُلب، وأبقِ القيم كما هي ثم **Deploy**. ينشئ Cloudflare الخادم وقاعدته الصغيرة.
 3. انسخ عنوان الخادم (ينتهي بـ `workers.dev`) وافتحه: يظهر `"ok":true`.
-4. ضع العنوان في `pushUrl` داخل [`src/lib/config.ts`](src/lib/config.ts) وادفع التغيير إلى `main`.
+4. ضع العنوان في `pushServer` داخل [`src/lib/config.ts`](src/lib/config.ts) وادفع التغيير إلى `main`. (مضبوط حالياً على خادم هذه الدفعة.)
 5. من الموقع: **تفعيل الإشعارات**. جرّب بإرسال رسالة من حساب آخر والموقع مغلق على الأول.
 
 **ما يصل:** رسائل الشات (غير المكتومة)، المهام الجديدة، نتيجة مراجعة حلك، المحتوى والاختبارات المنشورة، الإعلانات. وتُحترم الأقسام الموقوفة وساعات الهدوء.

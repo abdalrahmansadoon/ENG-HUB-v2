@@ -17,8 +17,10 @@ export const firebaseConfig = env.VITE_DEMO === 'true' ? null : firebase;
 /**
  * عنوان خادم الإشعارات (push-worker/). فارغ: تصل التنبيهات أثناء فتح الموقع فقط.
  * يُضبط هنا لا في قاعدة البيانات: رمز دخول العضو يُرسل إليه.
+ * الوضع التجريبي لا يتصل به.
  */
-export const pushUrl: string = (env.VITE_PUSH_URL || '').replace(/\/+$/, '');
+const pushServer = 'https://enghub-push.abdalrahmansadoon555-36b.workers.dev';
+export const pushUrl: string = (env.VITE_PUSH_URL || (env.VITE_DEMO === 'true' ? '' : pushServer)).replace(/\/+$/, '');
 
 export const cloudinary = {
   cloudName: env.VITE_CLOUDINARY_CLOUD_NAME || 'bkryyc0o',
