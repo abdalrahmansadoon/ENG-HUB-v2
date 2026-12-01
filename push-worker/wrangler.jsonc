@@ -1,0 +1,13 @@
+// خادم إشعارات ENG HUB. إن استخدمت مشروع Firebase آخر أو عنواناً آخر للموقع فعدّل vars.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "enghub-push",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  "vars": {
+    "FIREBASE_PROJECT": "eng-hub-5c30a",
+    "APP_ORIGIN": "https://abdalrahmansadoon.github.io"
+  },
+  "d1_databases": [{ "binding": "DB", "database_name": "enghub-push" }]
+}

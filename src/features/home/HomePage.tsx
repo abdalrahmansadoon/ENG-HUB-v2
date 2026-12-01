@@ -16,6 +16,7 @@ import { usePrefs } from '../../ui/prefs';
 import { toneOf } from '../../ui/tone';
 import { useMediaQuery } from '../../ui/useMediaQuery';
 import { useAnnouncements } from '../announcements/useAnnouncements';
+import { PushPrompt } from '../inbox/DeviceAlerts';
 import { useSessions } from '../planner/usePlanner';
 import BarChart from '../stats/BarChart';
 import { hours } from '../stats/parts';
@@ -193,6 +194,7 @@ export default function HomePage() {
         </div>
         <Gauge value={todayOnly.filter((x) => mine(x.id) === 'done').length} total={todayOnly.length} />
       </header>
+      <PushPrompt />
 
       {pinned && (
         <Link to={`/announcements#${pinned.id}`} className="pinned card">

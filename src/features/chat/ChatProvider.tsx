@@ -3,6 +3,7 @@ import { useCollection, useDoc, useSession, useStore } from '../../data/context'
 import { NOW, type Data } from '../../data/store';
 import type { Chat, Message, Profile, Room } from '../../data/types';
 import { convKey, convPath, dmId, dmMembers, partnerOf, sortConversations, unreadCount, type Kind } from '../../lib/chat';
+import { clearNotices } from '../../lib/push';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 import { useChatState } from './useChatState';
@@ -21,6 +22,8 @@ type Flag = 'muted' | 'pinned' | 'archived';
 interface Activity { last?: Message; unread: number; partner?: Profile }
 interface Value {
   list: Conv[]; loading: boolean; error: Error | null; unreadChats: number;
+  /** مفاتيح المحادثات المكتومة، وnull قبل معرفتها */
+  muted: string[] | null;
   setFlag(key: string, flag: Flag, on: boolean): void;
   markRead(conv: Conv, at: number): void;
   openDm(uid: string): Promise<string>;
@@ -79,6 +82,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   }, [state, patch]);
 
   const markRead = useCallback((conv: Conv, at: number) => {
+    // المحادثة أمام العضو: لا يبقى لها إشعار في الشريط.
+    void clearNotices(`chat:${conv.key}`);
     if (conv.readAt === null || at <= conv.readAt) return;
     if (conv.chat) store.setMany([[conv.path, { reads: { [me]: at } }]], { merge: true }).catch(console.error);
     else patch({ read: { [conv.key]: at } });
@@ -109,7 +114,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const unreadChats = list.filter((c) => c.unread > 0 && !c.muted && !c.archived).length;
   const value: Value = {
     list, loading: subjects.loading || chats.loading || (!rules7 && !rules7Old), error: subjects.error ?? chats.error, unreadChats,
-    setFlag, markRead, openDm, createGroup,
+    setFlag, markRead, openDm, createGroup, muted: state?.muted ?? null,
   };
   return (
     <Context.Provider value={value}>

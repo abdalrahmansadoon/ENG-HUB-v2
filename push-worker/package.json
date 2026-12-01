@@ -1,0 +1,9 @@
+{
+  "name": "enghub-push",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ENG HUB push notifications",
+  "type": "module",
+  "scripts": { "deploy": "wrangler deploy", "dev": "wrangler dev" },
+  "devDependencies": { "wrangler": "4.169.1" }
+}

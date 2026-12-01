@@ -12,7 +12,7 @@ npm run build                    # tsc --noEmit && vite build
 npm run test:rules               # run inside `firebase emulators:exec --only firestore --project demo-enghub`
 ```
 
-CI (Node 24): `deploy.yml` tests, builds and deploys on push to `main`; `rules.yml` runs the rules tests on any branch when rules files change.
+CI (Node 24): `deploy.yml` tests, builds and deploys on push to `main`; `rules.yml` runs the rules tests on any branch when rules files change; `android.yml` builds the unsigned APK when `android/` changes (signed by hand into `public/app/eng-hub.apk`, see README; the download button appears only when that file exists at build time).
 
 ## Hard rules
 
@@ -20,7 +20,8 @@ CI (Node 24): `deploy.yml` tests, builds and deploys on push to `main`; `rules.y
 - No secret keys in the frontend. Cloudinary uses an unsigned upload preset.
 - No decorative controls: every button does something.
 - Security lives in `firestore.rules`, never only in the UI. A permission check in the UI (`can()`) needs a matching rule and a rules test.
-- Free plan only: no Cloud Functions, Firebase Storage or push.
+- Free plans only: no Cloud Functions or Firebase Storage. Push goes through `push-worker/` (Cloudflare Worker + D1).
+- The push worker holds no Firebase keys: it reads Firestore with the caller's ID token. A new notification type needs `pushEvents()` in `src/lib/push.ts`, `noticeFor()` in `push-worker/src/events.ts` and a test for each. Its URL lives in `src/lib/config.ts` only, never in the database.
 - Subjects are data, not code. Task state is per student.
 - Keep existing data and older published rules working. Rules are published by hand, so a feature that needs new rules must detect them (`src/data/rules.ts`, `probeN/rN`) and degrade cleanly. Add a new probe only when the previous rules version has been published.
 
@@ -118,6 +119,8 @@ src/
   styles/               CSS
 tests/                  unit tests per area, rules.test.ts
 firestore.rules         v2 data lives under v2/main/ (admins/ stays at the root)
+push-worker/            notification server, deployed separately (tests in tests/push-worker.test.ts)
+android/                Trusted Web Activity app; android/site/ goes to the user-site repo
 ```
 
 - UI code reads and writes only through `Store` (`useStore`, `useCollection`, `useDoc`), so demo and Firebase behave alike. New query features need both implementations.

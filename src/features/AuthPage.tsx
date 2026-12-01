@@ -1,6 +1,8 @@
 import { BookOpen, ClipboardList, ListChecks, MessagesSquare } from 'lucide-react';
 import { useState } from 'react';
 import { useBackend } from '../data/context';
+import { isAndroid } from '../lib/pwa';
+import { ApkLink } from '../ui/ApkLink';
 import { useFeedback } from '../ui/feedback';
 import { Field, Form } from '../ui/kit';
 import { usePrefs } from '../ui/prefs';
@@ -55,6 +57,7 @@ export default function AuthPage() {
           </>
         )}
       </section>
+      {isAndroid() && <ApkLink className="btn block" />}
       <button className="text-btn" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')} lang={lang === 'ar' ? 'en' : 'ar'}>{lang === 'ar' ? 'English' : 'العربية'}</button>
       </div>
     </main>

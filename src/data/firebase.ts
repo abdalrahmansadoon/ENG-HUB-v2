@@ -79,6 +79,7 @@ export function createFirebaseBackend(config: FirebaseConfig): Backend {
     resetPassword: (email) => sendPasswordResetEmail(fbAuth, email),
     verifyEmail: async () => { if (fbAuth.currentUser) await sendEmailVerification(fbAuth.currentUser); },
     signOut: () => signOut(fbAuth),
+    token: async () => (await fbAuth.currentUser?.getIdToken()) ?? '',
   };
   return { demo: false, store, auth };
 }

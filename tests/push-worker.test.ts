@@ -1,0 +1,232 @@
+/// <reference types="node" />
+// خادم الإشعارات: يعمل هنا بقاعدة SQLite حقيقية، وFirestore وخدمة الدفع محاكيان.
+import { DatabaseSync } from 'node:sqlite';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { b64u, unb64u } from '../push-worker/src/crypto';
+import { BATCH, handle, quiet, type Database, type Env } from '../push-worker/src/index';
+
+const ORIGIN = 'https://app.test';
+const PROJECT = 'demo-project';
+const NOW = Date.parse('2026-12-01T10:00:00Z');
+
+function database(): Database {
+  const sql = new DatabaseSync(':memory:');
+  const statement = (text: string, values: unknown[] = []) => {
+    const args = () => values as (string | number | null)[];
+    return {
+      bind: (...next: unknown[]) => statement(text, next),
+      first: async <T,>() => (sql.prepare(text).get(...args()) ?? null) as T | null,
+      all: async <T,>() => ({ results: sql.prepare(text).all(...args()) as T[] }),
+      run: async () => ({ meta: { changes: Number(sql.prepare(text).run(...args()).changes) } }),
+    };
+  };
+  return { prepare: (text) => statement(text), batch: async (list) => { for (const s of list) await s.run(); } };
+}
+
+const rsa = { name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' };
+const signer = await crypto.subtle.generateKey(rsa, true, ['sign', 'verify']);
+const jwk = { ...(await crypto.subtle.exportKey('jwk', signer.publicKey)), kid: 'k1' };
+const part = (v: unknown) => b64u(new TextEncoder().encode(JSON.stringify(v)));
+async function token(uid: string, claims: Record<string, unknown> = {}, key = signer.privateKey) {
+  const body = `${part({ alg: 'RS256', kid: 'k1' })}.${part({ aud: PROJECT, iss: `https://securetoken.google.com/${PROJECT}`, sub: uid, iat: NOW / 1000 - 10, exp: NOW / 1000 + 3600, ...claims })}`;
+  return `${body}.${b64u(await crypto.subtle.sign(rsa, key, new TextEncoder().encode(body)))}`;
+}
+
+/** جهاز مشترك: يفك التشفير كما يفعل المتصفح (RFC 8291). */
+async function device(host = 'fcm.googleapis.com', name = 'a') {
+  const pair = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const publicKey = new Uint8Array(await crypto.subtle.exportKey('raw', pair.publicKey));
+  const auth = crypto.getRandomValues(new Uint8Array(16));
+  const hkdf = async (ikm: ArrayBuffer | Uint8Array, salt: Uint8Array, info: Uint8Array, length: number) =>
+    new Uint8Array(await crypto.subtle.deriveBits({ name: 'HKDF', hash: 'SHA-256', salt: salt as Uint8Array<ArrayBuffer>, info: info as Uint8Array<ArrayBuffer> },
+      await crypto.subtle.importKey('raw', ikm as Uint8Array<ArrayBuffer>, 'HKDF', false, ['deriveBits']), length * 8));
+  const text = (s: string) => new TextEncoder().encode(s);
+  return {
+    subscription: { endpoint: `https://${host}/send/${name}`, keys: { p256dh: b64u(publicKey), auth: b64u(auth) } },
+    async open(body: Uint8Array) {
+      const salt = body.slice(0, 16), length = body[20], sender = body.slice(21, 21 + length);
+      const shared = await crypto.subtle.deriveBits({ name: 'ECDH', public: await crypto.subtle.importKey('raw', sender, { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, pair.privateKey, 256);
+      const ikm = await hkdf(shared, auth, new Uint8Array([...text('WebPush: info\0'), ...publicKey, ...sender]), 32);
+      const key = await crypto.subtle.importKey('raw', await hkdf(ikm, salt, text('Content-Encoding: aes128gcm\0'), 16), 'AES-GCM', false, ['decrypt']);
+      const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: await hkdf(ikm, salt, text('Content-Encoding: nonce\0'), 12) }, key, body.slice(21 + length)));
+      expect(plain.at(-1)).toBe(2);
+      return JSON.parse(new TextDecoder().decode(plain.slice(0, -1)));
+    },
+  };
+}
+
+const value = (v: unknown): object => (typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v }
+  : typeof v === 'number' ? { timestampValue: new Date(v).toISOString() } : { arrayValue: { values: (v as unknown[]).map(value) } });
+
+let docs: Record<string, Record<string, unknown>>;
+let outsiders: Set<string>;
+let managers: Set<string>;
+let pushes: { url: string; headers: Record<string, string>; body: Uint8Array }[];
+let gone: Set<string>;
+let env: Env;
+
+beforeEach(() => {
+  docs = {}; outsiders = new Set(); managers = new Set(['boss']); pushes = []; gone = new Set();
+  env = { DB: database(), FIREBASE_PROJECT: PROJECT, APP_ORIGIN: ORIGIN };
+  vi.stubGlobal('fetch', async (input: string, init: { headers?: Record<string, string>; body?: Uint8Array } = {}) => {
+    const url = new URL(input);
+    if (url.hostname === 'www.googleapis.com') return Response.json({ keys: [jwk] });
+    if (url.hostname === 'firestore.googleapis.com') {
+      const uid = JSON.parse(new TextDecoder().decode(unb64u(init.headers!.authorization.split('.')[1]))).sub as string;
+      const path = decodeURIComponent(url.pathname.split('/documents/v2/main/')[1]);
+      if (outsiders.has(uid)) return new Response('{}', { status: 403 });
+      if (path === 'members') return new Response('{}', { status: managers.has(uid) ? 200 : 403 });
+      if (path === 'subjects') return Response.json({});
+      // قاعدة المحادثات: أعضاؤها وحدهم يقرؤونها.
+      const chat = /^chats\/([^/]+)/.exec(path)?.[1];
+      if (chat && !(docs[`chats/${chat}`]?.members as string[] | undefined)?.includes(uid)) return new Response('{}', { status: 403 });
+      const found = docs[path];
+      if (!found) return new Response('{}', { status: 404 });
+      return Response.json({ updateTime: new Date(NOW).toISOString(), fields: Object.fromEntries(Object.entries(found).map(([k, v]) => [k, value(v)])) });
+    }
+    pushes.push({ url: input, headers: init.headers!, body: init.body! });
+    return new Response(null, { status: gone.has(input) ? 410 : 201 });
+  });
+});
+afterEach(() => vi.unstubAllGlobals());
+
+async function call(route: string, uid: string | null, body: unknown, extra: Record<string, string> = {}) {
+  const headers: Record<string, string> = { origin: ORIGIN, ...(uid ? { authorization: `Bearer ${await token(uid)}` } : {}), ...extra };
+  const response = await handle(new Request(`https://push.test${route}`, { method: 'POST', headers, body: JSON.stringify(body) }), env, NOW);
+  return { status: response.status, body: (await response.json()) as { more?: boolean; sent?: number; ok?: boolean; error?: string } };
+}
+const register = async (uid: string, d: Awaited<ReturnType<typeof device>>, prefs: Record<string, unknown> = {}) =>
+  expect((await call('/register', uid, { subscription: d.subscription, off: [], muted: [], lang: 'ar', ...prefs })).status).toBe(200);
+const message = (uid: string, name: string, text: string, at = NOW) => ({ uid, name, text, imageUrl: '', createdAt: at });
+
+describe('خادم الإشعارات', () => {
+  it('مفتاح VAPID ثابت، والأصل الغريب مرفوض', async () => {
+    const get = async () => ((await (await handle(new Request('https://push.test/key'), env, NOW)).json()) as { key: string }).key;
+    const key = await get();
+    expect(unb64u(key)).toHaveLength(65);
+    expect(await get()).toBe(key);
+    expect((await call('/notify', 'sara', { path: 'x/y' }, { origin: 'https://evil.test' })).status).toBe(403);
+  });
+
+  it('يرفض الرموز المزيفة والمنتهية ومن مشروع آخر', async () => {
+    const d = await device();
+    const other = await crypto.subtle.generateKey(rsa, true, ['sign', 'verify']);
+    for (const bad of [await token('sara', { exp: NOW / 1000 - 1 }), await token('sara', { aud: 'other' }), await token('sara', {}, other.privateKey), 'x.y.z']) {
+      expect((await call('/register', null, { subscription: d.subscription }, { authorization: `Bearer ${bad}` })).status).toBe(401);
+    }
+    expect((await call('/notify', null, { path: 'x/y' })).status).toBe(401);
+  });
+
+  it('يسجل أعضاء الدفعة فقط، ولخدمات الدفع المعروفة فقط', async () => {
+    outsiders.add('guest');
+    const d = await device();
+    expect((await call('/register', 'guest', { subscription: d.subscription })).status).toBe(403);
+    for (const endpoint of ['https://evil.test/x', 'http://fcm.googleapis.com/x', 'https://fcm.googleapis.com.evil.test/x', 'https://fcm.googleapis.com:8443/x']) {
+      expect((await call('/register', 'sara', { subscription: { ...d.subscription, endpoint } })).status).toBe(400);
+    }
+  });
+
+  it('رسالة المحادثة الخاصة تصل الطرف الآخر وحده، مشفرة ومرة واحدة', async () => {
+    const sara = await device('fcm.googleapis.com', 'sara'), omar = await device('web.push.apple.com', 'omar'), mona = await device('fcm.googleapis.com', 'mona');
+    await register('sara', sara); await register('omar', omar, { lang: 'en' }); await register('mona', mona);
+    docs['chats/dm_omar_sara'] = { type: 'dm', name: '', members: ['omar', 'sara'] };
+    docs['chats/dm_omar_sara/messages/m1'] = message('sara', 'Sara', 'مرحبا يا عمر');
+    const path = 'chats/dm_omar_sara/messages/m1';
+    // غير العضو وغير صاحب الرسالة لا يطلبان إرسالها.
+    expect((await call('/notify', 'mona', { path })).body).toEqual({ more: false, sent: 0 });
+    expect((await call('/notify', 'omar', { path })).body.sent).toBe(0);
+    expect((await call('/notify', 'sara', { path })).body).toEqual({ more: false, sent: 1 });
+    expect((await call('/notify', 'sara', { path })).body.sent).toBe(0);
+    expect(pushes.map((p) => p.url)).toEqual([omar.subscription.endpoint]);
+    expect(await omar.open(pushes[0].body)).toEqual({ title: 'Sara', body: 'مرحبا يا عمر', to: '/chat/c/dm_omar_sara', tag: 'chat:c:dm_omar_sara', lang: 'en' });
+    expect(pushes[0].headers).toMatchObject({ 'content-encoding': 'aes128gcm', urgency: 'high', ttl: '86400' });
+    // توقيع VAPID صحيح وموجه لخدمة الجهاز.
+    const [, jwt, k] = /^vapid t=([^,]+), k=(.+)$/.exec(pushes[0].headers.authorization)!;
+    const [h, c, s] = jwt.split('.');
+    const key = await crypto.subtle.importKey('raw', unb64u(k), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+    expect(await crypto.subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, key, unb64u(s), new TextEncoder().encode(`${h}.${c}`))).toBe(true);
+    expect(JSON.parse(new TextDecoder().decode(unb64u(c)))).toMatchObject({ aud: 'https://web.push.apple.com', sub: ORIGIN });
+  });
+
+  it('يحترم كتم المحادثة والأقسام الموقوفة وساعات الهدوء، ويتجاهل القديم', async () => {
+    const a = await device('fcm.googleapis.com', 'a'), b = await device('fcm.googleapis.com', 'b'), c = await device('fcm.googleapis.com', 'c');
+    await register('a', a, { muted: ['r:general'] });
+    await register('b', b, { off: ['announcements'] });
+    // 10:00 بتوقيت غرينتش هي 12:00 في القاهرة.
+    await register('c', c, { quietFrom: '11:00', quietTo: '13:00', tz: 'Africa/Cairo' });
+    docs['rooms/general/messages/m1'] = message('boss', 'المشرف', 'تنبيه');
+    await call('/notify', 'boss', { path: 'rooms/general/messages/m1' });
+    expect(pushes.map((p) => p.url)).toEqual([b.subscription.endpoint]);
+    expect((await b.open(pushes[0].body)).title).toBe('العام');
+    pushes = [];
+    docs['announcements/n1'] = { title: 'امتحان', createdBy: 'boss', createdAt: NOW };
+    await call('/notify', 'boss', { path: 'announcements/n1' });
+    expect(pushes.map((p) => p.url)).toEqual([a.subscription.endpoint]);
+    pushes = [];
+    docs['announcements/old'] = { title: 'قديم', createdBy: 'boss', createdAt: NOW - 3600_000 };
+    await call('/notify', 'boss', { path: 'announcements/old' });
+    expect(pushes).toHaveLength(0);
+    expect(quiet('22:00', '07:00', 'Africa/Cairo', Date.parse('2026-12-01T21:00:00Z'))).toBe(true);
+  });
+
+  it('المهمة لمن كُلف بها، ونتيجة المراجعة لصاحب الحل، والاختبار المنشور فقط', async () => {
+    const sara = await device('fcm.googleapis.com', 'sara'), omar = await device('fcm.googleapis.com', 'omar');
+    await register('sara', sara); await register('omar', omar);
+    docs['tasks/t1'] = { title: 'شيت 3', audience: ['sara'], createdBy: 'boss', createdAt: NOW };
+    await call('/notify', 'boss', { path: 'tasks/t1' });
+    expect(pushes.map((p) => p.url)).toEqual([sara.subscription.endpoint]);
+    expect(await sara.open(pushes[0].body)).toMatchObject({ title: 'مهمة جديدة', body: 'شيت 3', to: '/tasks/t1', tag: 'task:t1' });
+    pushes = [];
+    docs['tasks/t1/responses/omar'] = { status: 'done', reviewedBy: 'boss', reviewedAt: NOW };
+    expect((await call('/notify', 'sara', { path: 'tasks/t1/responses/omar' })).body.sent).toBe(0);
+    await call('/notify', 'boss', { path: 'tasks/t1/responses/omar' });
+    expect(pushes.map((p) => p.url)).toEqual([omar.subscription.endpoint]);
+    pushes = [];
+    docs['quizzes/q1'] = { title: 'اختبار', published: false, createdAt: NOW };
+    await call('/notify', 'boss', { path: 'quizzes/q1' });
+    expect(pushes).toHaveLength(0);
+    docs['quizzes/q1'].published = true;
+    await call('/notify', 'boss', { path: 'quizzes/q1' });
+    expect(pushes).toHaveLength(2);
+  });
+
+  it('يرسل على دفعات دون تكرار، ويحذف الاشتراك المنتهي', async () => {
+    const devices = [];
+    for (let i = 0; i < BATCH * 2 + 3; i++) {
+      const d = await device('fcm.googleapis.com', `u${String(i).padStart(3, '0')}`);
+      devices.push(d); await register(`u${i}`, d);
+    }
+    gone.add(devices[0].subscription.endpoint);
+    docs['items/i1'] = { title: 'محاضرة', subjectId: 'calc', createdAt: NOW };
+    const rounds = [];
+    do rounds.push((await call('/notify', 'boss', { path: 'items/i1' })).body); while (rounds.at(-1)!.more);
+    expect(rounds).toHaveLength(3);
+    expect(new Set(pushes.map((p) => p.url)).size).toBe(devices.length);
+    expect(pushes).toHaveLength(devices.length);
+    pushes = [];
+    docs['items/i2'] = { title: 'ثانية', subjectId: 'calc', createdAt: NOW };
+    do rounds.push((await call('/notify', 'boss', { path: 'items/i2' })).body); while (rounds.at(-1)!.more);
+    expect(pushes).toHaveLength(devices.length - 1);
+  });
+
+  it('خمسة أجهزة للعضو، والإلغاء لصاحب الاشتراك أو لمن يدير الأعضاء', async () => {
+    const mine = [];
+    for (let i = 0; i < 7; i++) { const d = await device('fcm.googleapis.com', `d${i}`); mine.push(d); await register('sara', d); }
+    docs['items/i1'] = { title: 'x', subjectId: 's', createdAt: NOW };
+    await call('/notify', 'boss', { path: 'items/i1' });
+    expect(pushes).toHaveLength(5);
+    pushes = [];
+    const omar = await device('fcm.googleapis.com', 'omar'); await register('omar', omar);
+    await call('/unregister', 'mallory', { endpoint: omar.subscription.endpoint });
+    expect((await call('/revoke', 'mallory', { uid: 'sara' })).status).toBe(403);
+    expect((await call('/revoke', 'boss', { uid: 'sara' })).status).toBe(200);
+    docs['items/i2'] = { title: 'y', subjectId: 's', createdAt: NOW };
+    await call('/notify', 'boss', { path: 'items/i2' });
+    expect(pushes.map((p) => p.url)).toEqual([omar.subscription.endpoint]);
+    await call('/unregister', 'omar', { endpoint: omar.subscription.endpoint });
+    pushes = [];
+    docs['items/i3'] = { title: 'z', subjectId: 's', createdAt: NOW };
+    await call('/notify', 'boss', { path: 'items/i3' });
+    expect(pushes).toHaveLength(0);
+  });
+});

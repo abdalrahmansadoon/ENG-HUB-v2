@@ -35,6 +35,8 @@ export interface Auth {
   resetPassword(email: string): Promise<void>;
   verifyEmail(): Promise<void>;
   signOut(): Promise<void>;
+  /** رمز دخول صاحب الجلسة، لخادم الإشعارات */
+  token(): Promise<string>;
 }
 
 export interface Backend { demo: boolean; store: Store; auth: Auth }

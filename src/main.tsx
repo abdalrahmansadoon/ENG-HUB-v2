@@ -11,6 +11,7 @@ import type { Backend } from './data/store';
 import { firebaseConfig } from './lib/config';
 import { translate } from './lib/i18n';
 import { registerServiceWorker } from './lib/pwa';
+import { pushConfigured, withPush } from './lib/push';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/shell.css';
@@ -52,9 +53,10 @@ const root = createRoot(document.getElementById('root')!);
 
 async function start() {
   // يُحمّل Firebase فقط عند الحاجة إليه.
-  const backend: Backend = firebaseConfig
+  const base: Backend = firebaseConfig
     ? (await import('./data/firebase')).createFirebaseBackend(firebaseConfig)
     : (await import('./data/demo')).createDemoBackend();
+  const backend = pushConfigured ? withPush(base) : base;
   root.render(
     <StrictMode>
       <Boundary>

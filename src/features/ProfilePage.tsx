@@ -3,10 +3,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useBackend, useSession } from '../data/context';
 import { useFeedback } from '../ui/feedback';
+import { DeviceAlerts } from './inbox/DeviceAlerts';
 import { Avatar, Field, Form } from '../ui/kit';
 import { usePrefs, type Theme } from '../ui/prefs';
 import type { Lang } from '../lib/i18n';
-import { install, isIos, isStandalone, useCanInstall } from '../lib/pwa';
+import { install, isIos, isStandalone, offersApk, useCanInstall } from '../lib/pwa';
+import { ApkLink } from '../ui/ApkLink';
 
 export default function ProfilePage() {
   const { auth, store, demo } = useBackend();
@@ -14,8 +16,6 @@ export default function ProfilePage() {
   const { t, lang, setLang, theme, setTheme } = usePrefs();
   const { run } = useFeedback();
   const [value, setValue] = useState(name);
-  const supported = typeof Notification !== 'undefined';
-  const [permission, setPermission] = useState(supported ? Notification.permission : 'denied');
   const canInstall = useCanInstall();
   return (
     <>
@@ -41,10 +41,7 @@ export default function ProfilePage() {
       </section>
       <section className="card pad">
         <h2>{t('notifications')}</h2>
-        {!supported ? <p className="muted">{t('notificationsNone')}</p>
-          : permission === 'granted' ? <p className="muted">{t('notificationsOn')}</p>
-          : permission === 'denied' ? <p className="muted">{t('notificationsBlocked')}</p>
-          : <button className="btn tonal" onClick={() => run(async () => setPermission(await Notification.requestPermission()))}>{t('enableNotifications')}</button>}
+        <DeviceAlerts />
         <Link className="text-btn" to="/notifications">{t('notificationSettings')}</Link>
       </section>
       <section className="card pad">
@@ -52,6 +49,7 @@ export default function ProfilePage() {
         {isStandalone() ? <p className="muted">{t('installed')}</p>
           : canInstall ? <button className="btn tonal" onClick={() => run(install)}><Download size={18} aria-hidden />{t('install')}</button>
           : <p className="muted">{t(isIos() ? 'installIos' : 'installMenu')}</p>}
+        {offersApk() && <><ApkLink /><p className="muted">{t('apkNote')}</p></>}
       </section>
       </div>
       {demo && <button className="btn block" onClick={() => run(() => auth.signIn(isAdmin ? 'student@demo.local' : 'admin@demo.local', ''))}>{t(isAdmin ? 'asStudent' : 'asAdmin')}</button>}

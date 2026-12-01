@@ -25,6 +25,18 @@ self.addEventListener('fetch', (event) => {
   // ignoreVary: طلبات الوحدات تحمل ترويسة Origin التي لم تكن في طلب التخزين.
   event.respondWith(caches.match(request, { cacheName: CACHE, ignoreVary: true }).then((hit) => hit || fetch(request)));
 });
+self.addEventListener('push', (event) => {
+  let n = {};
+  try { n = event.data.json() || {}; } catch (error) {}
+  const show = () => self.registration.showNotification(String(n.title || 'ENG HUB'), {
+    body: String(n.body || ''), tag: n.tag || undefined, renotify: Boolean(n.tag), data: { to: n.to },
+    icon: './icon-192.png', badge: './badge-96.png', dir: 'auto', lang: n.lang === 'en' ? 'en' : 'ar',
+  });
+  // iOS يشترط إظهار كل إشعار يصل. غيره: من يستخدم التطبيق الآن يرى الجديد داخله.
+  if (/iP(hone|ad|od)/.test(self.navigator.userAgent)) return event.waitUntil(show());
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then((list) => (list.some((c) => c.focused && c.url.startsWith(self.registration.scope)) ? undefined : show())));
+});
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   // المسار داخل التطبيق يأتي مع الإشعار؛ غير ذلك نفتح مركز الإشعارات.

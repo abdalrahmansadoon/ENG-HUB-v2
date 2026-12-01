@@ -5,6 +5,7 @@ import { clockKey, today } from '../../lib/dates';
 import type { Key } from '../../lib/i18n';
 import * as lib from '../../lib/notifications';
 import type { InboxState, Notice, NoticeKind } from '../../lib/notifications';
+import { pushCovers } from '../../lib/push';
 import { notify } from '../../lib/pwa';
 import { useFeedback } from '../../ui/feedback';
 import { usePrefs } from '../../ui/prefs';
@@ -20,6 +21,8 @@ export const noticeKeys: Record<NoticeKind, Key> = {
 
 interface Value {
   notices: Notice[]; state: InboxState; unread: number; loading: boolean; error: Error | null;
+  /** إعدادات العضو وصلت من قاعدة البيانات */
+  ready: boolean;
   save(next: InboxState): void;
 }
 const Context = createContext<Value | null>(null);
@@ -81,13 +84,13 @@ export function InboxProvider({ children }: { children: ReactNode }) {
       const quiet = lib.isQuiet(clockKey(Date.now()), quietFrom, quietTo);
       for (const n of all) {
         // الأقدم من فتح الصفحة ليست جديدة، حتى لو وصلت متأخرة من الخادم.
-        if (seen.current.has(n.id) || n.at < since || n.kind === 'dueSoon' || off.includes(n.category) || quiet) continue;
+        if (seen.current.has(n.id) || n.at < since || n.kind === 'dueSoon' || off.includes(n.category) || quiet || pushCovers(n.kind)) continue;
         void notify(t(noticeKeys[n.kind]), { body: n.title, tag: n.id, data: { to: n.to } });
       }
     }
     seen.current = new Set([...(seen.current ?? []), ...all.map((n) => n.id)]);
   }, [all, loading, settings.state, since, t]);
 
-  const value: Value = { notices, state: settings.state, unread, loading, error: tasks.error ?? items.error ?? quizzes.error ?? announcements.error, save: settings.save };
+  const value: Value = { notices, state: settings.state, ready: !settings.loading, unread, loading, error: tasks.error ?? items.error ?? quizzes.error ?? announcements.error, save: settings.save };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

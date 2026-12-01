@@ -4,10 +4,10 @@ import { Link } from 'react-router-dom';
 import { formatDate, formatShort, formatTime, today, toKey } from '../../lib/dates';
 import type { Key } from '../../lib/i18n';
 import { categories, dismiss, groupNotices, isRead, markAllRead, markRead, restore, type Category, type Notice, type NoticeKind } from '../../lib/notifications';
-import { useFeedback } from '../../ui/feedback';
 import { Dialog, Empty, Field, PageHead, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
+import { DeviceAlerts } from './DeviceAlerts';
 import { noticeKeys, useInbox } from './inbox';
 
 const icons: Record<NoticeKind, typeof Bell> = {
@@ -50,10 +50,7 @@ function Row({ notice }: { notice: Notice }) {
 
 function Preferences({ onClose }: { onClose(): void }) {
   const { t } = usePrefs();
-  const { run } = useFeedback();
   const { state, save } = useInbox();
-  const supported = typeof Notification !== 'undefined';
-  const [permission, setPermission] = useState(supported ? Notification.permission : 'denied');
   return (
     <Dialog title={t('notificationSettings')} onClose={onClose}>
       <fieldset>
@@ -66,11 +63,7 @@ function Preferences({ onClose }: { onClose(): void }) {
       </fieldset>
       <fieldset>
         <legend>{t('browserAlerts')}</legend>
-        <p className="muted">{t('browserAlertsNote')}</p>
-        {!supported ? <p className="muted">{t('notificationsNone')}</p>
-          : permission === 'granted' ? <p className="muted">{t('notificationsOn')}</p>
-          : permission === 'denied' ? <p className="muted">{t('notificationsBlocked')}</p>
-          : <button type="button" className="btn tonal" onClick={() => run(async () => setPermission(await Notification.requestPermission()))}>{t('enableNotifications')}</button>}
+        <DeviceAlerts />
         <div className="two">
           <Field label={t('quietFrom')}><input type="time" value={state.quietFrom} onChange={(e) => save({ ...state, quietFrom: e.target.value })} /></Field>
           <Field label={t('quietTo')}><input type="time" value={state.quietTo} onChange={(e) => save({ ...state, quietTo: e.target.value })} /></Field>

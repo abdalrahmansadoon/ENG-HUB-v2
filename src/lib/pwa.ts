@@ -26,6 +26,12 @@ export async function install() {
 
 export const isStandalone = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 export const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+export const isAndroid = () => /android/i.test(navigator.userAgent);
+/** ملف التطبيق الموقّع، منشور مع الموقع. */
+export const apkUrl = './app/eng-hub.apk';
+declare const __HAS_APK__: boolean;
+/** يظهر إن نُشر الملف، لا داخل التطبيق المثبت ولا على أجهزة Apple. */
+export const offersApk = () => __HAS_APK__ && !isStandalone() && !isIos();
 
 let asked = false;
 export function applyUpdate() {

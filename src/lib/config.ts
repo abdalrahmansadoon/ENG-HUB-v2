@@ -14,6 +14,12 @@ const firebase: FirebaseConfig = {
 /** VITE_DEMO=true يشغل الموقع ببيانات أمثلة دون أي اتصال بـ Firebase. */
 export const firebaseConfig = env.VITE_DEMO === 'true' ? null : firebase;
 
+/**
+ * عنوان خادم الإشعارات (push-worker/). فارغ: تصل التنبيهات أثناء فتح الموقع فقط.
+ * يُضبط هنا لا في قاعدة البيانات: رمز دخول العضو يُرسل إليه.
+ */
+export const pushUrl: string = (env.VITE_PUSH_URL || '').replace(/\/+$/, '');
+
 export const cloudinary = {
   cloudName: env.VITE_CLOUDINARY_CLOUD_NAME || 'bkryyc0o',
   preset: env.VITE_CLOUDINARY_UPLOAD_PRESET || 'eng_hub_unsigned',

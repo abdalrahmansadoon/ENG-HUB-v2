@@ -1,8 +1,9 @@
 import { Clock, Languages, LogOut, Send, ShieldOff, UserPlus } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useBackend } from '../data/context';
 import { NOW, type AuthUser } from '../data/store';
 import type { Gate } from '../lib/perms';
+import { forgetPush } from '../lib/push';
 import { useFeedback } from '../ui/feedback';
 import { usePrefs } from '../ui/prefs';
 
@@ -19,6 +20,8 @@ export default function JoinPage({ state, user, name }: { state: Exclude<Gate, '
   const { run } = useFeedback();
   const [busy, setBusy] = useState(false);
   const { Icon, title, text } = content[state];
+  // من لا يدخل المحتوى لا تصله إشعاراته.
+  useEffect(() => forgetPush(), []);
   const send = async () => {
     setBusy(true);
     await run(() => store.set(`members/${user.uid}`, { status: 'pending', name, email: user.email.slice(0, 200), at: NOW, by: user.uid }), 'requestSent');

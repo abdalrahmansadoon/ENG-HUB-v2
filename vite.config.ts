@@ -1,12 +1,12 @@
 import react from '@vitejs/plugin-react';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
 import { serviceWorkerSource } from './sw.template';
 
 /** يولّد sw.js بقائمة ملفات النسخة، فيعمل التطبيق دون اتصال بعد أول زيارة. */
 function serviceWorker(): Plugin {
-  const fixed = ['manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+  const fixed = ['manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'badge-96.png'];
   return {
     name: 'enghub-service-worker',
     apply: 'build',
@@ -26,4 +26,5 @@ function serviceWorker(): Plugin {
 }
 
 // base './' + HashRouter: يعمل على GitHub Pages مهما كان اسم المستودع.
-export default defineConfig({ base: './', plugins: [react(), serviceWorker()] });
+// زر تنزيل التطبيق يظهر فقط إن كان ملفه الموقّع ضمن النسخة.
+export default defineConfig({ base: './', define: { __HAS_APK__: JSON.stringify(existsSync('public/app/eng-hub.apk')) }, plugins: [react(), serviceWorker()] });

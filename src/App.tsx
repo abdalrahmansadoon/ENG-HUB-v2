@@ -9,11 +9,13 @@ import AuthPage from './features/AuthPage';
 import HomePage from './features/home/HomePage';
 import { ChatProvider } from './features/chat/ChatProvider';
 import { InboxProvider } from './features/inbox/inbox';
+import { PushSync } from './features/inbox/PushSync';
 import JoinPage from './features/JoinPage';
 import { PomodoroProvider } from './features/study/pomodoro';
 import { ResponsesProvider } from './features/tasks/responses';
 import Layout from './Layout';
 import { allows, gateOf } from './lib/perms';
+import { forgetPush } from './lib/push';
 import { useFeedback } from './ui/feedback';
 import { Splash, Status } from './ui/kit';
 import { usePrefs } from './ui/prefs';
@@ -48,6 +50,7 @@ export default function App() {
   const { auth } = useBackend();
   const [user, setUser] = useState<AuthUser | null | undefined>(undefined);
   useEffect(() => auth.watch(setUser), [auth]);
+  useEffect(() => { if (user === null) forgetPush(); }, [user]);
   if (user === undefined) return <Splash />;
   if (!user) return <AuthPage />;
   return <SignedIn key={user.uid} user={user} />;
@@ -95,7 +98,7 @@ function SignedIn({ user }: { user: AuthUser }) {
     <SessionContext.Provider value={session}>
       <HashRouter>
         <Routes>
-          <Route element={<ResponsesProvider><PomodoroProvider><InboxProvider><ChatProvider><Layout /></ChatProvider></InboxProvider></PomodoroProvider></ResponsesProvider>}>
+          <Route element={<ResponsesProvider><PomodoroProvider><InboxProvider><ChatProvider><PushSync /><Layout /></ChatProvider></InboxProvider></PomodoroProvider></ResponsesProvider>}>
             <Route index element={<HomePage />} />
             <Route path="admin" element={<AdminPage />} />
             <Route path="tasks" element={<TasksPage />} />

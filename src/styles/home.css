@@ -84,3 +84,10 @@
 .order-list label { flex: 1; min-width: 0; }
 .menu { display: grid; gap: .5rem; }
 .menu .btn { justify-content: flex-start; }
+
+/* دعوة تفعيل الإشعارات */
+.push-prompt { grid-template-columns: auto minmax(0, 1fr) auto; gap: .4rem .75rem; align-items: center; justify-items: start; background: var(--primary-soft); color: var(--on-primary-soft); }
+.push-prompt > .btn { grid-column: 2; grid-row: 2; }
+.push-prompt > .icon-btn { grid-column: 3; grid-row: 1; align-self: start; color: inherit; }
+@media (min-width: 700px) { .push-prompt { grid-template-columns: auto minmax(0, 1fr) auto auto; } .push-prompt > .btn { grid-column: 3; grid-row: 1; } .push-prompt > .icon-btn { grid-column: 4; align-self: center; } }
+.device-alerts { display: grid; gap: .6rem; justify-items: start; }

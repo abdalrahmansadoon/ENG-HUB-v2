@@ -178,6 +178,7 @@ export function createDemoBackend(): Backend {
     resetPassword: async () => {},
     verifyEmail: async () => {},
     signOut: () => switchTo(null),
+    token: async () => (user ? `demo:${user.uid}` : ''),
   };
   return { demo: true, store: createLocalStore(seed, persistence), auth };
 }
