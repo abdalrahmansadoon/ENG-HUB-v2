@@ -7,6 +7,7 @@ import { formatTime } from '../../lib/dates';
 import { Avatar } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
+import { PersonButton } from '../people/Person';
 
 export type Tick = 'pending' | 'sent' | 'read';
 
@@ -14,6 +15,7 @@ interface Props {
   m: Message; me: string; first: boolean; last: boolean;
   /** في الغرف والمجموعات نعرض اسم المرسل وصورته */
   named: boolean;
+  photo?: string;
   tick?: Tick; flash: boolean;
   onMenu(anchor: DOMRect): void;
   onReply?(): void;
@@ -21,7 +23,7 @@ interface Props {
   onReact?(emoji: string): void;
 }
 
-export default function MessageBubble({ m, me, first, last, named, tick, flash, onMenu, onReply, onQuote, onReact }: Props) {
+export default function MessageBubble({ m, me, first, last, named, photo, tick, flash, onMenu, onReply, onQuote, onReact }: Props) {
   const { t, lang } = usePrefs();
   const own = m.uid === me;
   const bubble = useRef<HTMLDivElement>(null);
@@ -62,14 +64,14 @@ export default function MessageBubble({ m, me, first, last, named, tick, flash, 
 
   return (
     <div className={classes} data-id={m.id}>
-      {named && !own && (last ? <Avatar name={m.name} size="small" tone={memberTone(m.uid)} /> : <span className="c-gap" />)}
+      {named && !own && (last ? <PersonButton uid={m.uid} name={m.name} className="c-line-person"><Avatar name={m.name} url={photo} size="small" tone={memberTone(m.uid)} /></PersonButton> : <span className="c-gap" />)}
       <div className="c-stack" style={drag ? { translate: `${document.documentElement.dir === 'rtl' ? -drag : drag}px 0` } : undefined}>
         {drag > 0 && <Reply size={18} className={drag > 56 ? 'c-swipe armed' : 'c-swipe'} aria-hidden />}
         <div ref={bubble} className={['c-bubble', big && 'big', pictureOnly && 'picture', !named && !own && 'plain'].filter(Boolean).join(' ')}
-          onContextMenu={(e) => { if ((e.target as HTMLElement).closest('a')) return; e.preventDefault(); stop(); open(); }}
+          onContextMenu={(e) => { e.preventDefault(); stop(); open(); }}
           onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
           {/* اسم المرسل ظاهر في أول رسالة، ومسموع في كل رسالة. */}
-          {named && !own && first && !big ? <strong className={`c-author tone-${memberTone(m.uid)}`}><bdi>{m.name}</bdi></strong>
+          {named && !own && first && !big ? <PersonButton uid={m.uid} name={m.name} className={`c-author tone-${memberTone(m.uid)}`}><bdi>{m.name}</bdi></PersonButton>
             : <span className="sr">{own ? t('cYou') : m.name}: </span>}
           {m.forwarded && <p className="c-forwarded"><Forward size={13} className="flip" aria-hidden />{t('cForwarded')}</p>}
           {m.replyTo && (m.replyId

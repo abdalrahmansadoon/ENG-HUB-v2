@@ -10,6 +10,7 @@ import { useFeedback } from '../../ui/feedback';
 import { Avatar, Dialog, Field, Form, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
+import { PersonButton } from '../people/Person';
 import { AnswerShow, Prompt } from './QuestionView';
 import { filesOf, stamp } from './Review';
 import { useNow } from './useAttempts';
@@ -73,8 +74,7 @@ export default function AdminView({ quiz, questions, answerKey }: { quiz: Quiz; 
       {students.length > 0 && <ul className="card attempt-list">{students.map((s) => (
         <li key={s.uid}>
           <div className="row">
-            <Avatar name={s.name} size="small" tone={memberTone(s.uid)} />
-            <span className="row-main"><bdi>{s.name}</bdi></span>
+            <PersonButton uid={s.uid} name={s.name} className="row-person"><Avatar name={s.name} size="small" tone={memberTone(s.uid)} /><bdi>{s.name}</bdi></PersonButton>
             {s.best && <strong className="attempt-score"><bdi>{s.best.earned} {t('of')} {s.best.total}</bdi></strong>}
           </div>
           <ul>{s.mine.map(({ a, finished, result }, i) => (

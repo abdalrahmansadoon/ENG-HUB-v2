@@ -9,8 +9,8 @@ import { memberTone } from '../../ui/tone';
 export const useMembers = () => useCollection<Profile>('profiles');
 
 /** قائمة أعضاء ببحث. مع chosen تصبح اختياراً متعدداً. */
-export default function People({ members, chosen, busy, onPick }: {
-  members: { data: Profile[]; loading: boolean; error: Error | null }; chosen?: string[]; busy?: boolean; onPick(uid: string): void;
+export default function People({ members, chosen, onPick }: {
+  members: { data: Profile[]; loading: boolean; error: Error | null }; chosen?: string[]; onPick(uid: string): void;
 }) {
   const { t, lang } = usePrefs();
   const [search, setSearch] = useState('');
@@ -25,7 +25,7 @@ export default function People({ members, chosen, busy, onPick }: {
       {found.length > 0 && <ul className="c-people">{found.map((p) => (
         <li key={p.id}>{chosen
           ? <label>{person(p)}<input type="checkbox" checked={chosen.includes(p.id)} onChange={() => onPick(p.id)} /></label>
-          : <button type="button" disabled={busy} onClick={() => onPick(p.id)}>{person(p)}</button>}</li>
+          : <button type="button" onClick={() => onPick(p.id)}>{person(p)}</button>}</li>
       ))}</ul>}
     </>
   );

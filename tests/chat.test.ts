@@ -1,12 +1,24 @@
 import { describe, expect, it } from 'vitest';
 import type { Message } from '../src/data/types';
-import { canEdit, dmId, isRef, linkParts, onlyEmoji, reactionsOf, readByAll, rowsOf, sortConversations, unreadCount } from '../src/lib/chat';
+import { canEdit, dmId, isRef, linkParts, onlyEmoji, partnerFromId, reactionsOf, readByAll, rowsOf, sortConversations, unreadCount } from '../src/lib/chat';
 import { createLocalStore } from '../src/data/localStore';
 
 const at = (day: number, minute: number) => new Date(2026, 10, day, 10, minute).getTime();
 const m = (id: string, uid: string, createdAt: number): Message => ({ id, uid, name: uid, text: id, imageUrl: '', replyTo: '', createdAt });
 
 describe('chat', () => {
+  it('reads the partner from a direct chat id that has no document yet', () => {
+    expect(partnerFromId('dm_a_b', 'a')).toBe('b');
+    expect(partnerFromId('dm_a_b', 'b')).toBe('a');
+    // معرفات فيها شرطة سفلية.
+    expect(partnerFromId(dmId('me_1', 'other_2'), 'me_1')).toBe('other_2');
+    // ليست لي، أو ليست محادثة خاصة، أو بترتيب غير صحيح.
+    expect(partnerFromId('dm_a_b', 'c')).toBeNull();
+    expect(partnerFromId('dm_b_a', 'a')).toBeNull();
+    expect(partnerFromId('g_abc', 'a')).toBeNull();
+    expect(partnerFromId('dm_a_a', 'a')).toBeNull();
+  });
+
   it('يبني معرّف المحادثة الخاصة بترتيب ثابت', () => {
     expect(dmId('b', 'a')).toBe(dmId('a', 'b'));
     expect(dmId('b', 'a')).toBe('dm_a_b');

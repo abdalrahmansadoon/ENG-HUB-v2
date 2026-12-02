@@ -82,13 +82,14 @@
   .split.cols { grid-template-columns: minmax(0, 1fr) 21rem; }
 }
 
+/* أزرار الواجهة وقوائمها لا تُحدَّد ولا تُسحب، ونص المحتوى يبقى قابلاً للنسخ. */
+:is(button, summary, .btn, .appbar, .tabbar, .side, .segmented, .page-head, .group-head, a[href^='#/']) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+img, a[href^='#/'] { -webkit-user-drag: none; -webkit-touch-callout: none; }
+
 /* داخل التطبيق المثبّت: سلوك التطبيقات لا المتصفح. */
 @media (display-mode: standalone) {
   /* السحب للأسفل لا يعيد تحميل الصفحة. */
   html, body { overscroll-behavior-y: contain; }
-  /* الضغط المطول لا يظلل عناصر التنقل. نص الدروس والملاحظات يبقى قابلاً للنسخ. */
-  :is(button, summary, .btn, .appbar, .tabbar, .side, .segmented, .page-head, .group-head, a[href^='#/']) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-  a[href^='#/'], .appbar img, .side img { -webkit-user-drag: none; }
   /* الصفحة الجديدة تأتي من جهة الانتقال. تتحرك محتوياتها لا هي، حتى لا يقفز الزر العائم. */
   .page[data-nav] { --side: 1; overflow-x: clip; }
   [dir='rtl'] .page[data-nav] { --side: -1; }

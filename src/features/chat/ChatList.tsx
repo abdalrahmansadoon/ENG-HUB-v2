@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, ArrowRight, BellOff, Check, CheckCheck, Clock, Flag, Lock, MessageSquarePlus, Pin, Search } from 'lucide-react';
+import { Archive, ArrowLeft, ArrowRight, BellOff, Check, CheckCheck, Clock, Flag, Lock, MessageSquarePlus, PanelLeftClose, PanelRightClose, Pin, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../../data/context';
@@ -6,6 +6,7 @@ import { convRoute, readByAll } from '../../lib/chat';
 import { normalize } from '../../lib/search';
 import { Dialog, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
+import { PersonButton } from '../people/Person';
 import { useChat, type Conv } from './ChatProvider';
 import ChatReports, { useChatReports } from './ChatReports';
 import ConvAvatar from './ConvAvatar';
@@ -17,7 +18,7 @@ type Filter = (typeof filters)[number];
 const fits = (c: Conv, f: Filter) => f === 'cAll' || (f === 'cUnread' ? c.unread > 0 : f === 'cDirect' ? c.type === 'dm' : c.type !== 'dm');
 const draftOf = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 
-export default function ChatList({ active, open }: { active?: string; open: boolean }) {
+export default function ChatList({ active, open, onFold }: { active?: string; open: boolean; onFold?(): void }) {
   const { t, lang } = usePrefs();
   const { can, rules7, rules7Old } = useSession();
   const { list, loading, error } = useChat();
@@ -33,6 +34,7 @@ export default function ChatList({ active, open }: { active?: string; open: bool
     .filter((c) => !wanted || normalize(`${c.title} ${c.last?.text ?? ''}`).includes(wanted));
   const Title = open ? 'h2' : 'h1';
   const Back = lang === 'ar' ? ArrowRight : ArrowLeft;
+  const Fold = lang === 'ar' ? PanelRightClose : PanelLeftClose;
 
   return (
     <aside className="c-list" aria-label={t('cBackToChats')}>
@@ -41,6 +43,7 @@ export default function ChatList({ active, open }: { active?: string; open: bool
         <Title>{t(archive ? 'cArchived' : 'chat')}</Title>
         {can('chat') && rules7 && <button type="button" className="icon-btn plain c-flag" aria-label={reports.data.length ? `${t('cReports')}: ${reports.data.length}` : t('cReports')} onClick={() => setDialog('reports')}>
           <Flag size={20} aria-hidden />{reports.data.length > 0 && <bdi className="c-count-badge" aria-hidden="true">{reports.data.length}</bdi>}</button>}
+        {onFold && <button type="button" data-fold className="icon-btn plain c-wide" aria-label={t('cHideList')} title={t('cHideList')} onClick={onFold}><Fold size={20} aria-hidden /></button>}
       </header>
       <div className="c-find">
         <Search size={18} aria-hidden />
@@ -73,9 +76,11 @@ function Row({ conv: c, active }: { conv: Conv; active: boolean }) {
   const draft = active ? null : draftOf(`enghub.draft:${me}:${c.key}`);
   const read = own && c.chat && readByAll(c.chat, me, m!.createdAt);
   return (
-    <li>
-      <Link to={convRoute(c.kind, c.id)} className={['c-item', c.unread > 0 && 'unread'].filter(Boolean).join(' ')} aria-current={active ? 'page' : undefined}>
-        <ConvAvatar conv={c} />
+    <li className="c-row">
+      {/* صورة الشخص تفتح حسابه، وبقية السطر تفتح المحادثة. */}
+      {c.type === 'dm' && c.partner && <PersonButton uid={c.partner} name={c.title} className="c-row-person"><ConvAvatar conv={c} /></PersonButton>}
+      <Link to={convRoute(c.kind, c.id)} className={['c-item', c.type === 'dm' && 'has-person', c.unread > 0 && 'unread'].filter(Boolean).join(' ')} aria-current={active ? 'page' : undefined}>
+        {c.type !== 'dm' && <ConvAvatar conv={c} />}
         <span className="c-item-main">
           <span className="c-item-top">
             <strong><bdi>{c.title}</bdi></strong>

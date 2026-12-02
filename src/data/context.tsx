@@ -37,14 +37,26 @@ export const useSession = () => useContext(SessionContext)!;
 
 interface Result<T> { data: T; loading: boolean; error: Error | null }
 
-function useLive<T>(key: string | null, empty: T, subscribe: (next: (v: T) => void, fail: (e: Error) => void) => () => void): Result<T> {
+function useLive<T>(key: string | null, empty: T, subscribe: (next: (v: T) => void, fail: (e: Error) => void) => () => void, retry = 0): Result<T> {
   const [state, setState] = useState<Result<T> & { key: string | null }>({ key: null, data: empty, loading: true, error: null });
   useEffect(() => {
     if (key === null) return;
-    return subscribe(
-      (data) => setState({ key, data, loading: false, error: null }),
-      (error) => { console.error(key, error); setState({ key, data: empty, loading: false, error }); },
-    );
+    let tries = 0;
+    let timer = 0;
+    let stop = () => {};
+    const start = () => {
+      stop = subscribe(
+        (data) => { tries = 0; setState({ key, data, loading: false, error: null }); },
+        (error) => {
+          const refused = (error as { code?: string }).code === 'permission-denied';
+          // الرفض ينهي الاشتراك، فنعيده بعد مهلة تتضاعف.
+          if (refused && tries < retry) { timer = window.setTimeout(() => { stop(); start(); }, 800 * 2 ** tries++); return; }
+          console.error(key, error); setState({ key, data: empty, loading: false, error });
+        },
+      );
+    };
+    start();
+    return () => { clearTimeout(timer); stop(); };
     // المفتاح يمثل المسار والاستعلام كاملين.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
@@ -58,7 +70,7 @@ const none: never[] = [];
 export function useCollection<T extends { id: string }>(path: string | null, options: QueryOptions = {}) {
   const store = useStore();
   const key = path && `${path}?${JSON.stringify(options)}`;
-  return useLive<T[]>(key, none, (next, fail) => store.watch(path!, options, (d) => next(d as unknown as T[]), fail));
+  return useLive<T[]>(key, none, (next, fail) => store.watch(path!, options, (d) => next(d as unknown as T[]), fail), options.retry);
 }
 export function useDoc<T extends { id: string }>(path: string | null) {
   const store = useStore();

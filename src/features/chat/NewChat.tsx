@@ -32,11 +32,7 @@ export default function NewChat({ onClose }: { onClose(): void }) {
         {(['dm', 'group'] as const).map((m) => <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>{t(m === 'dm' ? 'cNewDm' : 'cNewGroup')}</button>)}
       </div>
       {mode === 'dm' ? (
-        <People members={others} busy={busy} onPick={async (uid) => {
-          setBusy(true);
-          await run(async () => go(await openDm(uid)));
-          setBusy(false);
-        }} />
+        <People members={others} onPick={(uid) => go(openDm(uid))} />
       ) : (
         <Form submitLabel={t('cCreateGroup')} disabled={busy} onSubmit={async () => {
           if (!name.trim()) { toast('cNeedName', true); return; }

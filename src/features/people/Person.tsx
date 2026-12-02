@@ -1,0 +1,87 @@
+import { MessageCircle, Pencil, UserCog, Volume2, VolumeX } from 'lucide-react';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Link, useLocation } from 'react-router-dom';
+import { useDoc, useSession, useStore } from '../../data/context';
+import { useLog } from '../../data/log';
+import type { Mute, Profile } from '../../data/types';
+import { convRoute } from '../../lib/chat';
+import { useFeedback } from '../../ui/feedback';
+import { Avatar, Dialog, Status } from '../../ui/kit';
+import { usePrefs } from '../../ui/prefs';
+import { memberTone } from '../../ui/tone';
+import { useChat } from '../chat/ChatProvider';
+import ConvAvatar from '../chat/ConvAvatar';
+
+interface Person { uid: string; name: string }
+const PersonContext = createContext<(person: Person) => void>(() => {});
+
+/** يفتح حساب أي عضو من اسمه أو صورته، من أي صفحة. */
+export function PersonProvider({ children }: { children: ReactNode }) {
+  const [person, setPerson] = useState<Person | null>(null);
+  const { pathname } = useLocation();
+  // الانتقال إلى صفحة أخرى يغلق البطاقة.
+  useEffect(() => setPerson(null), [pathname]);
+  return (
+    <PersonContext.Provider value={setPerson}>
+      {children}
+      {person && <PersonCard key={person.uid} person={person} onClose={() => setPerson(null)} />}
+    </PersonContext.Provider>
+  );
+}
+
+export function PersonButton({ uid, name, className, children }: Person & { className?: string; children: ReactNode }) {
+  const open = useContext(PersonContext);
+  const { t } = usePrefs();
+  return (
+    <button type="button" className={className ? `person-link ${className}` : 'person-link'} aria-label={`${t('personOpen')}: ${name}`}
+      onClick={(e) => { e.stopPropagation(); open({ uid, name }); }}>{children}</button>
+  );
+}
+
+function PersonCard({ person: { uid, name }, onClose }: { person: Person; onClose(): void }) {
+  const store = useStore();
+  const { user, can, rules7 } = useSession();
+  const { t } = usePrefs();
+  const { run, confirm } = useFeedback();
+  const log = useLog();
+  const { pathname } = useLocation();
+  const { all, openDm } = useChat();
+  const own = uid === user.uid;
+  const moderator = can('chat') && !own;
+  const profile = useDoc<Profile>(`profiles/${uid}`);
+  const mute = useDoc<Mute>(moderator ? `mutes/${uid}` : null);
+  const label = profile.data?.name ?? name;
+  const gone = !profile.loading && !profile.error && !profile.data;
+  const direct = rules7 && !own && profile.data ? convRoute('chat', openDm(uid)) : null;
+  const shared = own ? [] : all.filter((c) => c.type === 'group' && c.chat?.members.includes(uid));
+
+  const toggleMute = async () => {
+    if (mute.data) { if (await run(() => store.remove(`mutes/${uid}`), 'saved')) log('chat.unmute', label); return; }
+    if (await confirm('confirmMute') && await run(() => store.set(`mutes/${uid}`, { name: label }), 'saved')) log('chat.mute', label);
+  };
+
+  return (
+    <Dialog title={t('personTitle')} onClose={onClose} className="person-card">
+      <div className="c-hero">
+        <Avatar name={label} url={profile.data?.photoURL} size="large" tone={memberTone(uid)} />
+        <h3><bdi>{label}</bdi></h3>
+        {gone && <p className="muted">{t('personGone')}</p>}
+      </div>
+      <Status loading={profile.loading} />
+      <div className="person-actions">
+        {own && <Link to="/profile" className="btn primary" onClick={onClose}><Pencil size={18} aria-hidden />{t('personMine')}</Link>}
+        {/* محادثته مفتوحة خلف البطاقة: لا زر ينقلك إلى حيث أنت. */}
+        {direct && direct !== pathname && <Link to={direct} className="btn primary" onClick={onClose}><MessageCircle size={18} aria-hidden />{t('personMessage')}</Link>}
+        {moderator && !mute.loading && !mute.error && <button type="button" className={mute.data ? 'btn' : 'btn danger'} onClick={toggleMute}>
+          {mute.data ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}{t(mute.data ? 'personUnmute' : 'personMute')}</button>}
+        {can('members') && !own && <Link to="/admin?tab=members" className="btn" onClick={onClose}><UserCog size={18} aria-hidden />{t('personManage')}</Link>}
+      </div>
+      {shared.length > 0 && <section className="c-section">
+        <h3>{t('personGroups')}</h3>
+        <ul className="c-people">{shared.map((c) => (
+          <li key={c.key}><Link to={convRoute(c.kind, c.id)} className="c-who" onClick={onClose}><ConvAvatar conv={c} /><span><bdi>{c.title}</bdi></span></Link></li>
+        ))}</ul>
+      </section>}
+    </Dialog>
+  );
+}

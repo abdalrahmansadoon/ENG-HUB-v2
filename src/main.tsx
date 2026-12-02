@@ -10,7 +10,8 @@ import { BackendContext } from './data/context';
 import type { Backend } from './data/store';
 import { firebaseConfig } from './lib/config';
 import { translate } from './lib/i18n';
-import { quietLongPress, registerServiceWorker } from './lib/pwa';
+import { quietContextMenu } from './lib/contextMenu';
+import { registerServiceWorker } from './lib/pwa';
 import { pushConfigured, withPush } from './lib/push';
 import './styles/tokens.css';
 import './styles/base.css';
@@ -48,7 +49,7 @@ addEventListener('vite:preloadError', (event) => {
   location.reload();
 });
 if (import.meta.env.PROD) registerServiceWorker();
-quietLongPress();
+quietContextMenu();
 
 const root = createRoot(document.getElementById('root')!);
 

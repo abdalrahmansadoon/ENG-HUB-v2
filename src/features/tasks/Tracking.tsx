@@ -10,6 +10,7 @@ import { useFeedback } from '../../ui/feedback';
 import { Avatar, Dialog, Empty, Field, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
+import { PersonButton } from '../people/Person';
 import { useTaskActions } from './actions';
 import { SubmissionView, useStamp } from './Submissions';
 import { StatusTag, statusKeys } from './tags';
@@ -60,7 +61,7 @@ export default function Tracking({ task, members, responses }: { task: Task; mem
             <tbody role="rowgroup">
               {rows.map(({ member, r, view, late }) => (
                 <tr key={member.id} role="row">
-                  <th role="rowheader" scope="row"><span className="who"><Avatar name={member.name} url={member.photoURL} size="small" tone={memberTone(member.id)} /><bdi>{member.name}</bdi></span></th>
+                  <th role="rowheader" scope="row"><PersonButton uid={member.id} name={member.name} className="who"><Avatar name={member.name} url={member.photoURL} size="small" tone={memberTone(member.id)} /><bdi>{member.name}</bdi></PersonButton></th>
                   <td role="cell" data-label={t('status')}><StatusTag status={view} /></td>
                   <td role="cell" data-label={t('startedCol')}>{r?.startedAt ? stamp(r.startedAt) : '–'}</td>
                   <td role="cell" data-label={t('handedIn')}>{r?.submittedAt ? stamp(r.submittedAt) : '–'}</td>

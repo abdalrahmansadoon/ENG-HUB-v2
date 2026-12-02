@@ -6,6 +6,7 @@ import { downloadCsv } from '../../lib/download';
 import { Avatar, Empty, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
+import { PersonButton } from '../people/Person';
 import { useStamp } from '../tasks/Submissions';
 import { logKeys } from './labels';
 
@@ -30,7 +31,7 @@ export default function ActivityLog() {
       {!list.length && <Empty title={t('noLog')} />}
       {list.length > 0 && <ol className="card log-list">{list.map((e) => (
         <li key={e.id}>
-          <Avatar name={e.name} size="small" tone={memberTone(e.by)} />
+          <PersonButton uid={e.by} name={e.name}><Avatar name={e.name} size="small" tone={memberTone(e.by)} /></PersonButton>
           <span className="row-main">
             <span><strong><bdi>{e.name}</bdi></strong> {label(e)}</span>
             {e.label && <span className="meta"><bdi>{e.label}</bdi></span>}

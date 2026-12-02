@@ -100,6 +100,14 @@ a.row-main { align-self: stretch; align-content: center; }
 .avatar.small { width: 32px; height: 32px; font-size: .85rem; }
 .avatar.large { width: 76px; height: 76px; font-size: 1.75rem; }
 
+/* اسم أو صورة تفتح حساب صاحبها */
+.person-link { display: inline-flex; align-items: center; gap: .5rem; min-width: 0; padding: 0; border: 0; border-radius: var(--radius-s); background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.person-link { min-height: 24px; }
+.person-link:has(> .avatar:only-child) { flex: none; border-radius: 50%; }
+@media (hover: hover) { .person-link:hover bdi { text-decoration: underline; } }
+.row-person { flex: 1; min-height: 44px; gap: .75rem; overflow-wrap: anywhere; }
+.person-actions { display: grid; gap: .5rem; }
+
 /* مقياس التقدم: خط قياس بعلامتي طرف، كما في الرسم الهندسي */
 .meter { display: flex; align-items: center; gap: .75rem; width: 100%; }
 .meter-track { position: relative; flex: 1; height: 8px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }

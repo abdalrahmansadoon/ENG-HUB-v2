@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useSession, useStore } from '../../data/context';
 import { NOW, type Data } from '../../data/store';
+import { useChat } from './ChatProvider';
 
 export interface Outgoing {
   text: string; imageUrl?: string; replyTo?: string; replyId?: string;
@@ -11,8 +12,12 @@ export interface Outgoing {
 export function useSend() {
   const store = useStore();
   const { user, name } = useSession();
-  return useCallback((path: string, { text, imageUrl = '', replyTo = '', ...rest }: Outgoing) => {
+  const { ensure } = useChat();
+  return useCallback(async (path: string, { text, imageUrl = '', replyTo = '', ...rest }: Outgoing) => {
     const extra: Data = Object.fromEntries(Object.entries(rest).filter(([, v]) => v));
-    return store.add(`${path}/messages`, { uid: user.uid, name, text, imageUrl, replyTo, createdAt: NOW, ...extra });
-  }, [store, user.uid, name]);
+    // الكتابتان تبدآن معاً وتصلان الخادم بالترتيب: المحادثة ثم رسالتها.
+    const made = ensure(path);
+    const sent = store.add(`${path}/messages`, { uid: user.uid, name, text, imageUrl, replyTo, createdAt: NOW, ...extra });
+    await Promise.all([made, sent]);
+  }, [store, user.uid, name, ensure]);
 }

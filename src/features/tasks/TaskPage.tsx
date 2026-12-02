@@ -16,6 +16,7 @@ import { memberTone } from '../../ui/tone';
 import SessionForm from '../study/SessionForm';
 import { KindIcon } from '../subjects/KindIcon';
 import { useSubjects } from '../useSubjects';
+import { PersonButton } from '../people/Person';
 import { useTaskActions } from './actions';
 import SubmissionBox from './SubmissionBox';
 import { useStamp } from './Submissions';
@@ -167,8 +168,7 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
             {!responses.loading && members.length > 0 && <ul className="card">
               {members.map((m) => (
                 <li key={m.id} className="row">
-                  <Avatar name={m.name} url={m.photoURL} size="small" tone={memberTone(m.id)} />
-                  <span className="row-main"><bdi>{m.name}</bdi></span>
+                  <PersonButton uid={m.id} name={m.name} className="row-person"><Avatar name={m.name} url={m.photoURL} size="small" tone={memberTone(m.id)} /><bdi>{m.name}</bdi></PersonButton>
                   <StatusTag status={viewStatus(task, responses.data.find((r) => r.id === m.id)?.status, today())} />
                 </li>
               ))}
@@ -226,8 +226,8 @@ function Comments({ task, profiles }: { task: Task; profiles: (Profile & { id: s
       {comments.data.length > 0 && <ul className="thread">
         {comments.data.map((c) => (
           <li key={c.id} className="comment">
-            <Avatar name={c.name} url={profiles.find((p) => p.id === c.uid)?.photoURL} size="small" tone={memberTone(c.uid)} />
-            <div className="comment-body"><span className="meta"><strong>{c.name}</strong><span>{formatShort(c.createdAt, lang)}</span></span><p className="pre" dir="auto">{c.text}</p></div>
+            <PersonButton uid={c.uid} name={c.name}><Avatar name={c.name} url={profiles.find((p) => p.id === c.uid)?.photoURL} size="small" tone={memberTone(c.uid)} /></PersonButton>
+            <div className="comment-body"><span className="meta"><PersonButton uid={c.uid} name={c.name}><strong><bdi>{c.name}</bdi></strong></PersonButton><span>{formatShort(c.createdAt, lang)}</span></span><p className="pre" dir="auto">{c.text}</p></div>
             {(lead || can('chat') || c.uid === user.uid) && <button className="icon-btn plain no-print" aria-label={t('delete')}
               onClick={async () => { if (await confirm('confirmComment')) await run(() => store.remove(`${base}/${c.id}`)); }}><Trash2 size={16} aria-hidden /></button>}
           </li>

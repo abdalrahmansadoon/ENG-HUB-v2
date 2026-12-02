@@ -10,6 +10,7 @@ import { useFeedback } from '../../ui/feedback';
 import { Avatar, Empty, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
+import { PersonButton } from '../people/Person';
 import { permKeys, statusKeys } from './labels';
 import StaffDialog from './StaffDialog';
 import type { Directory } from './useDirectory';
@@ -61,7 +62,7 @@ export default function Members({ directory }: { directory: Directory }) {
         const asks = x.status === 'pending' || x.status === 'outside';
         return (
           <li key={x.id}>
-            <Avatar name={x.name} url={x.photoURL} tone={memberTone(x.id)} />
+            <PersonButton uid={x.id} name={x.name}><Avatar name={x.name} url={x.photoURL} tone={memberTone(x.id)} /></PersonButton>
             <span className="row-main">
               <strong><bdi>{x.name}</bdi>{self && <span className="muted"> ({t('you')})</span>}</strong>
               <span className="meta">

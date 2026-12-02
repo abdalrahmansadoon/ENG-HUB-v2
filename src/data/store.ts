@@ -8,6 +8,8 @@ export interface QueryOptions {
   limit?: number;
   /** يضيف pending لما لم يؤكده الخادم بعد */
   pending?: boolean;
+  /** عدد مرات إعادة الاشتراك بعد رفضه، لمستند أُنشئ للتو ولم يبلغ الخادم */
+  retry?: number;
 }
 export type Data = Record<string, unknown>;
 export type Doc = Data & { id: string };

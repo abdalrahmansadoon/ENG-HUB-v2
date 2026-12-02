@@ -16,6 +16,12 @@ export const convPath = (kind: Kind, id: string) => `${kind === 'room' ? 'rooms'
 export const dmMembers = (a: string, b: string) => [a, b].sort();
 export const dmId = (a: string, b: string) => `dm_${dmMembers(a, b).join('_')}`;
 export const partnerOf = (chat: Pick<Chat, 'members'>, me: string) => chat.members.find((m) => m !== me) ?? me;
+/** الطرف الآخر من معرف محادثة خاصة لم تُنشأ بعد، أو null إن لم تكن لي. */
+export function partnerFromId(id: string, me: string) {
+  const rest = id.startsWith('dm_') ? id.slice(3) : '';
+  const other = rest.startsWith(`${me}_`) ? rest.slice(me.length + 1) : rest.endsWith(`_${me}`) ? rest.slice(0, -me.length - 1) : '';
+  return other && other !== me && dmId(me, other) === id ? other : null;
+}
 
 /** روابط داخلية فقط: مهمة أو اختبار أو محاضرة. يطابق القواعد. */
 export const isRef = (ref: string | undefined): ref is string => !!ref && /^(\/tasks\/[^/?#]+|\/quizzes\/[^/?#]+|\/subjects\/[^/?#]+\/items\/[^/?#]+)$/.test(ref);

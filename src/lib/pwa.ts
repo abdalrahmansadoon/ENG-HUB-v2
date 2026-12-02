@@ -33,16 +33,6 @@ declare const __HAS_APK__: boolean;
 /** يظهر إن نُشر الملف، لا داخل التطبيق المثبت ولا على أجهزة Apple. */
 export const offersApk = () => __HAS_APK__ && !isStandalone() && !isIos();
 
-/** داخل التطبيق المثبّت: الضغط المطول على الأزرار وروابط التنقل لا يفتح قائمة المتصفح. المحتوى والروابط الخارجية كما هي. */
-export function quietLongPress() {
-  addEventListener('contextmenu', (event) => {
-    if (!isStandalone() || !matchMedia('(pointer: coarse)').matches) return;
-    const target = event.target as Element;
-    const link = target.closest('a');
-    if (link ? link.getAttribute('href')?.startsWith('#') : target.closest('button:not(:has(img)), summary, .appbar, .tabbar')) event.preventDefault();
-  });
-}
-
 let asked = false;
 export function applyUpdate() {
   if (!waiting) return;

@@ -1,18 +1,19 @@
 import {
-  AtSign, ChevronDown, ChevronUp, Copy, Flag, Forward, Info, Lock, Pencil, Pin, PinOff, Reply, Search, Trash2, VolumeX, X, ArrowDown, ArrowLeft, ArrowRight,
+  AtSign, ChevronDown, ChevronUp, Copy, Flag, Forward, Info, Link2, Lock, PanelLeftOpen, PanelRightOpen, Pencil, Pin, PinOff, Reply, Search, Trash2, VolumeX, X, ArrowDown, ArrowLeft, ArrowRight,
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useBackend, useCollection, useDoc, useSession, useStore } from '../../data/context';
 import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
-import type { Message, Mute } from '../../data/types';
-import { canEdit, convRoute, readByAll, rowsOf } from '../../lib/chat';
+import type { Message, Mute, Profile } from '../../data/types';
+import { canEdit, convRoute, linkParts, readByAll, rowsOf } from '../../lib/chat';
 import { errorKey } from '../../lib/i18n';
 import { normalize } from '../../lib/search';
 import { useFeedback } from '../../ui/feedback';
 import { Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
+import { PersonButton } from '../people/Person';
 import { useChat, type Conv } from './ChatProvider';
 import Composer, { type Draft } from './Composer';
 import ConvAvatar from './ConvAvatar';
@@ -26,7 +27,7 @@ import { useSend } from './send';
 
 const PAGE = 60;
 
-export default function Conversation({ conv }: { conv: Conv }) {
+export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?(): void }) {
   const store = useStore();
   const { demo } = useBackend();
   const { user, can, rules7 } = useSession();
@@ -39,12 +40,13 @@ export default function Conversation({ conv }: { conv: Conv }) {
   const { markRead, openDm } = useChat();
   const moderator = can('chat');
   const chat = conv.chat;
-  const manages = chat ? chat.admins.includes(me) : moderator;
-  const canPin = chat ? chat.type === 'dm' || manages : moderator;
+  const isChat = conv.kind === 'chat';
+  const manages = isChat ? chat?.admins.includes(me) === true : moderator;
+  const canPin = isChat ? !!chat && (chat.type === 'dm' || manages) : moderator;
 
   const [count, setCount] = useState(PAGE);
   const path = `${conv.path}/messages`;
-  const query = useCollection<Message>(path, { orderBy: ['createdAt', 'desc'], limit: count, pending: true });
+  const query = useCollection<Message>(conv.draft ? null : path, { orderBy: ['createdAt', 'desc'], limit: count, pending: true, retry: isChat ? 6 : 0 });
   // نبقي الرسائل ظاهرة أثناء تحميل الأقدم منها.
   const [kept, setKept] = useState<Message[]>([]);
   if (!query.loading && kept !== query.data) setKept(query.data);
@@ -53,13 +55,16 @@ export default function Conversation({ conv }: { conv: Conv }) {
   const more = !query.loading && list.length >= count;
 
   const mute = useDoc<Mute>(`mutes/${me}`);
-  const locked = !chat && conv.room?.locked === true;
-  const blocked = mute.data && (chat || !moderator) ? 'cMutedHere' : locked && !moderator ? 'locked' : null;
+  const locked = !isChat && conv.room?.locked === true;
+  const blocked = mute.data && (isChat || !moderator) ? 'cMutedHere' : locked && !moderator ? 'locked' : null;
 
   // فاصل "رسائل جديدة" يثبت حيث كانت القراءة عند فتح المحادثة.
   const [mark, setMark] = useState<number | null | undefined>(undefined);
   if (mark === undefined && conv.readAt !== null && !query.loading) setMark(conv.readAt);
   const rows = rowsOf(list, me, mark ?? null);
+  // صور المرسلين في الغرف والمجموعات.
+  const profiles = useCollection<Profile>(conv.type === 'dm' ? null : 'profiles');
+  const photos = new Map(profiles.data.map((p) => [p.id, p.photoURL]));
 
   const [reply, setReply] = useState<Message | null>(null);
   const [editing, setEditing] = useState<Message | null>(null);
@@ -170,24 +175,27 @@ export default function Conversation({ conv }: { conv: Conv }) {
     if (!await run(() => store.remove(`${path}/${m.id}`))) return;
     if (pin?.pinId === m.id && canPin) void setPin(null);
     if (editing?.id === m.id) setEditing(null);
-    if (!chat && m.uid !== me) log('chat.delete', `${m.name}: ${m.text}`);
+    if (!isChat && m.uid !== me) log('chat.delete', `${m.name}: ${m.text}`);
   };
   const actionsFor = (m: Message): Action[] => {
     const own = m.uid === me;
+    // قائمة المتصفح ممنوعة، فنسخ الرابط من هنا.
+    const link = linkParts(m.text).find((p) => p.url)?.url ?? (m.fileUrl || m.imageUrl || '');
     const all: (Action | false)[] = [
       !blocked && { id: 'reply', label: t('reply'), icon: <Reply size={18} className="flip" />, run: () => { setEditing(null); setReply(m); } },
       !!m.text && { id: 'copy', label: t('cCopy'), icon: <Copy size={18} />, run: () => { void run(() => navigator.clipboard.writeText(m.text), 'cCopied'); } },
+      !!link && link !== m.text && { id: 'link', label: t('cCopyLink'), icon: <Link2 size={18} />, run: () => { void run(() => navigator.clipboard.writeText(link), 'cCopied'); } },
       rules7 && { id: 'forward', label: t('cForward'), icon: <Forward size={18} className="flip" />, run: () => setForwarding(m) },
       rules7 && canPin && (pin?.pinId === m.id
         ? { id: 'unpin', label: t('cUnpin'), icon: <PinOff size={18} />, run: () => { void setPin(null); } }
         : { id: 'pin', label: t('cPin'), icon: <Pin size={18} />, run: () => { void setPin(m); } }),
       rules7 && !blocked && !m.pending && canEdit(m, me) && { id: 'edit', label: t('edit'), icon: <Pencil size={18} />, run: () => { setReply(null); setEditing(m); } },
-      rules7 && !own && conv.type !== 'dm' && { id: 'direct', label: t('cDirectTo'), icon: <AtSign size={18} />, run: () => { void run(async () => navigate(convRoute('chat', await openDm(m.uid)))); } },
+      rules7 && !own && conv.type !== 'dm' && { id: 'direct', label: t('cDirectTo'), icon: <AtSign size={18} />, run: () => navigate(convRoute('chat', openDm(m.uid))) },
       rules7 && !own && { id: 'report', label: t('cReport'), icon: <Flag size={18} />, run: () => setReporting(m) },
       moderator && !own && { id: 'mute', label: t('cMuteAuthor'), icon: <VolumeX size={18} />, danger: true, run: async () => {
         if (await confirm('confirmMute') && await run(() => store.set(`mutes/${m.uid}`, { name: m.name }), 'saved')) log('chat.mute', m.name);
       } },
-      (own || (chat ? manages : moderator)) && { id: 'delete', label: t(own ? 'delete' : 'cDeleteAll'), icon: <Trash2 size={18} />, danger: true, run: () => { void remove(m); } },
+      (own || manages) && { id: 'delete', label: t(own ? 'delete' : 'cDeleteAll'), icon: <Trash2 size={18} />, danger: true, run: () => { void remove(m); } },
     ];
     return all.filter((a): a is Action => !!a);
   };
@@ -198,6 +206,7 @@ export default function Conversation({ conv }: { conv: Conv }) {
   const subtitle = conv.type === 'general' ? t('cSubEveryone') : conv.type === 'subject' ? t('cSubSubject')
     : conv.type === 'dm' ? t('cSubDm') : `${t('cMembersCount')}: ${chat!.members.length}`;
   const Back = lang === 'ar' ? ArrowRight : ArrowLeft;
+  const Unfold = lang === 'ar' ? PanelRightOpen : PanelLeftOpen;
 
   return (
     <div className="c-conv">
@@ -215,9 +224,11 @@ export default function Conversation({ conv }: { conv: Conv }) {
         ) : (
           <>
             <Link to="/chat" className="icon-btn plain c-back" aria-label={t('cBackToChats')}><Back size={20} aria-hidden /></Link>
-            <ConvAvatar conv={conv} />
+            {onUnfold && <button type="button" data-unfold className="icon-btn plain c-wide" aria-label={t('cShowList')} title={t('cShowList')} onClick={onUnfold}><Unfold size={20} aria-hidden /></button>}
+            {conv.partner ? <PersonButton uid={conv.partner} name={conv.title} className="c-head-person"><ConvAvatar conv={conv} /></PersonButton> : <ConvAvatar conv={conv} />}
             <div className="c-title">
-              <h1><button type="button" onClick={() => setInfo(true)}><bdi>{conv.title}</bdi></button></h1>
+              <h1>{conv.partner ? <PersonButton uid={conv.partner} name={conv.title}><bdi>{conv.title}</bdi></PersonButton>
+                : <button type="button" onClick={() => setInfo(true)}><bdi>{conv.title}</bdi></button>}</h1>
               <p>{locked && <Lock size={13} aria-label={t('cLockedRoom')} />}{subtitle}</p>
             </div>
             <button ref={searchButton} type="button" className="icon-btn plain" aria-label={t('cSearchIn')} onClick={() => setSearching(true)}><Search size={20} aria-hidden /></button>
@@ -246,7 +257,7 @@ export default function Conversation({ conv }: { conv: Conv }) {
               if (row.type === 'unread') return <p key={row.id} className="c-unread"><span>{t('cNewMessages')}</span></p>;
               const m = row.m;
               const tick = m.uid !== me ? undefined : m.pending ? 'pending' : chat && readByAll(chat, me, m.createdAt) ? 'read' : 'sent';
-              return <MessageBubble key={m.id} m={m} me={me} first={row.first} last={row.last} named={named} tick={tick} flash={flash === m.id}
+              return <MessageBubble key={m.id} m={m} me={me} first={row.first} last={row.last} named={named} photo={photos.get(m.uid)} tick={tick} flash={flash === m.id}
                 onMenu={(anchor) => setMenu({ id: m.id, anchor })} onQuote={setTarget}
                 onReply={blocked ? undefined : () => { setEditing(null); setReply(m); }}
                 onReact={rules7 && !blocked ? (emoji) => react(m, emoji) : undefined} />;

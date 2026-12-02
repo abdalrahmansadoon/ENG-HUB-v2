@@ -1,6 +1,7 @@
 import { Archive, ArchiveRestore, Bell, BellOff, FileText, ImagePlus, Link2, Lock, LockOpen, LogOut, Pencil, Pin, PinOff, Search, Shield, ShieldOff, UserMinus, UserPlus, VolumeX } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { PersonButton } from '../people/Person';
 import { useBackend, useCollection, useSession, useStore } from '../../data/context';
 import { useLog } from '../../data/log';
 import type { Chat, Message, Mute } from '../../data/types';
@@ -41,8 +42,9 @@ export default function InfoPanel({ conv, messages, onClose, onSearch }: { conv:
   return (
     <Dialog title={t('cInfo')} onClose={onClose} className="c-info">
       <div className="c-hero">
-        <ConvAvatar conv={conv} large />
-        <h3><bdi>{conv.title}</bdi></h3>
+        {conv.partner ? <><PersonButton uid={conv.partner} name={conv.title} className="c-hero-person"><ConvAvatar conv={conv} large /></PersonButton>
+          <h3><PersonButton uid={conv.partner} name={conv.title}><bdi>{conv.title}</bdi></PersonButton></h3></>
+          : <><ConvAvatar conv={conv} large /><h3><bdi>{conv.title}</bdi></h3></>}
         <p className="muted">{t(conv.type === 'general' ? 'cSubEveryone' : conv.type === 'subject' ? 'cSubSubject' : conv.type === 'dm' ? 'cSubDm' : 'cNewGroup')}</p>
       </div>
       <div className="c-quick">{quick.map(({ id, label, Icon, run: act }) => (
@@ -78,7 +80,6 @@ function Group({ chat, onClose }: { chat: Chat; onClose(): void }) {
   const { user } = useSession();
   const { t } = usePrefs();
   const { run, confirm, toast } = useFeedback();
-  const { openDm } = useChat();
   const navigate = useNavigate();
   const members = useMembers();
   const me = user.uid;
@@ -145,9 +146,8 @@ function Group({ chat, onClose }: { chat: Chat; onClose(): void }) {
         const isAdmin = chat.admins.includes(uid);
         return (
           <li key={uid} className="c-member">
-            {uid === me ? <span className="c-who"><Avatar name={label} url={p?.photoURL} tone={memberTone(uid)} /><span><bdi>{label}</bdi> ({t('cYou')})</span></span>
-              : <button type="button" className="c-who" onClick={() => run(async () => { const id = await openDm(uid); onClose(); navigate(`/chat/c/${id}`); })}>
-                <Avatar name={label} url={p?.photoURL} tone={memberTone(uid)} /><span><bdi>{label}</bdi><span className="sr">: {t('cDirectTo')}</span></span></button>}
+            <PersonButton uid={uid} name={label} className="c-who">
+              <Avatar name={label} url={p?.photoURL} tone={memberTone(uid)} /><span><bdi>{label}</bdi>{uid === me && <> ({t('cYou')})</>}</span></PersonButton>
             {isAdmin && <span className="c-role">{t('cGroupAdmin')}</span>}
             {admin && uid !== me && <span className="c-tools">
               <button type="button" className="icon-btn plain" aria-label={`${t(isAdmin ? 'cRemoveAdmin' : 'cMakeAdmin')}: ${label}`} title={t(isAdmin ? 'cRemoveAdmin' : 'cMakeAdmin')}
@@ -174,7 +174,7 @@ function MutedDialog({ onClose }: { onClose(): void }) {
       <Status loading={muted.loading} error={muted.error} />
       {!muted.loading && !muted.data.length && <p className="muted">{t('noMuted')}</p>}
       {muted.data.length > 0 && <ul className="card">{muted.data.map((m) => (
-        <li key={m.id} className="row"><Avatar name={m.name} size="small" tone={memberTone(m.id)} /><span className="row-main"><bdi>{m.name}</bdi></span>
+        <li key={m.id} className="row"><PersonButton uid={m.id} name={m.name} className="row-person"><Avatar name={m.name} size="small" tone={memberTone(m.id)} /><bdi>{m.name}</bdi></PersonButton>
           <button type="button" className="btn small" onClick={async () => { if (await run(() => store.remove(`mutes/${m.id}`), 'saved')) log('chat.unmute', m.name); }}>{t('unmute')}</button></li>
       ))}</ul>}
     </Dialog>

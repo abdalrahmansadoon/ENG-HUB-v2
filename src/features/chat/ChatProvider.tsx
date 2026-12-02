@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
 import { NOW, type Data } from '../../data/store';
 import type { Chat, Message, Profile, Room } from '../../data/types';
-import { convKey, convPath, dmId, dmMembers, partnerOf, sortConversations, unreadCount, type Kind } from '../../lib/chat';
+import { convKey, convPath, dmId, dmMembers, partnerFromId, partnerOf, sortConversations, unreadCount, type Kind } from '../../lib/chat';
 import { clearNotices } from '../../lib/push';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
@@ -17,16 +17,25 @@ export interface Conv {
   /** حتى أي وقت قُرئت المحادثة، وnull قبل معرفة ذلك */
   readAt: number | null;
   muted: boolean; pinned: boolean; archived: boolean;
+  /** محادثة خاصة لم يُرسل فيها شيء، فلا مستند لها بعد */
+  draft?: boolean;
 }
 type Flag = 'muted' | 'pinned' | 'archived';
 interface Activity { last?: Message; unread: number; partner?: Profile }
 interface Value {
-  list: Conv[]; loading: boolean; error: Error | null; unreadChats: number;
+  /** ما يظهر في القائمة */
+  list: Conv[];
+  /** ومعها المحادثات الخاصة التي لا رسائل فيها */
+  all: Conv[];
+  loading: boolean; error: Error | null; unreadChats: number;
   /** مفاتيح المحادثات المكتومة، وnull قبل معرفتها */
   muted: string[] | null;
   setFlag(key: string, flag: Flag, on: boolean): void;
   markRead(conv: Conv, at: number): void;
-  openDm(uid: string): Promise<string>;
+  /** معرف المحادثة الخاصة مع العضو. لا تُنشأ قبل أول رسالة. */
+  openDm(uid: string): string;
+  /** ينشئ المحادثة الخاصة إن كان المسار لمحادثة لم تُنشأ، قبل أول رسالة فيها */
+  ensure(path: string): Promise<void>;
   createGroup(name: string, members: string[], photoURL: string): Promise<string>;
 }
 const Context = createContext<Value | null>(null);
@@ -42,8 +51,6 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const chats = useCollection<Chat>(rules7 ? 'chats' : null, { where: ['members', 'array-contains-any', [me]] });
   const { state, patch } = useChatState();
   const [activity, setActivity] = useState<Record<string, Activity>>({});
-  // محادثة لم يؤكد الخادم إنشاءها بعد لا نشترك في رسائلها، فرفض الاشتراك لا يُعاد.
-  const [creating, setCreating] = useState<string[]>([]);
   const report = useCallback((key: string, value: Activity) => setActivity((a) => ({ ...a, [key]: value })), []);
 
   const base = useMemo(() => {
@@ -52,16 +59,16 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     return [
       make('room', 'general', { type: 'general', title: t('roomGeneral'), room: room('general') }),
       ...subjects.data.map((s) => make('room', s.id, { type: 'subject', title: subjects.label(s), tone: subjects.tone(s.id), room: room(s.id) })),
-      ...chats.data.filter((c) => !creating.includes(c.id)).map((c) => make('chat', c.id, {
+      ...chats.data.map((c) => make('chat', c.id, {
         type: c.type, title: c.name, photo: c.photoURL, chat: c, partner: c.type === 'dm' ? partnerOf(c, me) : undefined,
       })),
     ];
-  }, [rooms.data, subjects, chats.data, creating, me, t]);
+  }, [rooms.data, subjects, chats.data, me, t]);
 
   const readAtOf = useCallback((key: string, chat: Chat | undefined) =>
     (state ? (chat ? chat.reads?.[me] : state.read[key]) ?? state.since : null), [state, me]);
 
-  const list = useMemo(() => {
+  const all = useMemo(() => {
     const full: Conv[] = base.map((c) => {
       const a = activity[c.key];
       const muted = state?.muted.includes(c.key) ?? false;
@@ -75,6 +82,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     });
     return sortConversations(full, state?.pinned ?? []);
   }, [base, activity, state, readAtOf]);
+  // المحادثة الخاصة تظهر بعد أول رسالة فيها، عند الطرفين.
+  const list = useMemo(() => all.filter((c) => c.type !== 'dm' || c.last), [all]);
 
   const setFlag = useCallback((key: string, flag: Flag, on: boolean) => {
     if (!state) return;
@@ -89,21 +98,18 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     else patch({ read: { [conv.key]: at } });
   }, [store, me, patch]);
 
-  const create = useCallback(async (id: string, data: Data) => {
-    if (!navigator.onLine) throw new Error('offline');
-    setCreating((c) => [...c, id]);
-    try {
-      await store.set(`chats/${id}`, { photoURL: '', reads: {}, pinId: '', pinText: '', pinName: '', createdBy: me, createdAt: NOW, ...data });
-    } finally { setCreating((c) => c.filter((x) => x !== id)); }
-  }, [store, me]);
+  const create = useCallback((id: string, data: Data) =>
+    store.set(`chats/${id}`, { photoURL: '', reads: {}, pinId: '', pinText: '', pinName: '', createdBy: me, createdAt: NOW, ...data }), [store, me]);
   const chatsRef = useRef(chats.data);
   chatsRef.current = chats.data;
-  const openDm = useCallback(async (uid: string) => {
-    const found = chatsRef.current.find((c) => c.type === 'dm' && c.members.includes(uid) && c.members.includes(me));
-    if (found) return found.id;
-    const id = dmId(me, uid);
-    await create(id, { type: 'dm', name: '', members: dmMembers(me, uid), admins: [] });
-    return id;
+  const openDm = useCallback((uid: string) =>
+    chatsRef.current.find((c) => c.type === 'dm' && c.members.includes(uid) && c.members.includes(me))?.id ?? dmId(me, uid), [me]);
+  const ensure = useCallback(async (path: string) => {
+    const id = /^chats\/([^/]+)$/.exec(path)?.[1];
+    const partner = id && partnerFromId(id, me);
+    if (!id || !partner || chatsRef.current.some((c) => c.id === id)) return;
+    // قد تكون على الخادم ولم تصل نسختها إلى الجهاز: يُرفض إنشاؤها ثانية وتصل الرسالة.
+    await create(id, { type: 'dm', name: '', members: dmMembers(me, partner), admins: [] }).catch((e) => console.warn('chat', e));
   }, [me, create]);
   const createGroup = useCallback(async (name: string, members: string[], photoURL: string) => {
     const id = `g_${store.newId()}`;
@@ -113,8 +119,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
   const unreadChats = list.filter((c) => c.unread > 0 && !c.muted && !c.archived).length;
   const value: Value = {
-    list, loading: subjects.loading || chats.loading || (!rules7 && !rules7Old), error: subjects.error ?? chats.error, unreadChats,
-    setFlag, markRead, openDm, createGroup, muted: state?.muted ?? null,
+    list, all, loading: subjects.loading || chats.loading || (!rules7 && !rules7Old), error: subjects.error ?? chats.error, unreadChats,
+    setFlag, markRead, openDm, ensure, createGroup, muted: state?.muted ?? null,
   };
   return (
     <Context.Provider value={value}>
@@ -126,7 +132,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
 
 /** يتابع آخر رسالة وعدد غير المقروء لمحادثة واحدة، بأقل قراءات من الخادم. */
 function Watcher({ id, path, me, readAt, partner, report }: { id: string; path: string; me: string; readAt: number | null; partner?: string; report(key: string, v: Activity): void }) {
-  const latest = useCollection<Message>(`${path}/messages`, { orderBy: ['createdAt', 'desc'], limit: 1, pending: true });
+  // المحادثة الجديدة قد لا تكون بلغت الخادم بعد.
+  const retry = path.startsWith('chats/') ? 6 : 0;
+  const latest = useCollection<Message>(`${path}/messages`, { orderBy: ['createdAt', 'desc'], limit: 1, pending: true, retry });
   const profile = useDoc<Profile>(partner ? `profiles/${partner}` : null);
   const last = latest.data[0];
   const fresh = !!last && last.uid !== me && readAt !== null && last.createdAt > readAt;
