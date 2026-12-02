@@ -1,3 +1,4 @@
+import { useHour12 } from '../lib/dates';
 import { CloudDownload } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useBackend, useSession } from '../data/context';
@@ -35,7 +36,7 @@ export function OfflineData() {
   const { t, lang } = usePrefs();
   const { toast } = useFeedback();
   const { at, busy, sync } = useOfflineSync();
-  const when = at ? new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }).format(at) : null;
+  const when = at ? new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short', hour12: useHour12() }).format(at) : null;
   return (
     <>
       <p className="muted">{when ? <>{t('offlineLast')} <bdi>{when}</bdi></> : t('offlineNever')}</p>

@@ -22,7 +22,7 @@ function Section({ icon, title, children }: { icon: ReactNode; title: string; ch
 export default function ProfilePage() {
   const { auth, store, demo } = useBackend();
   const { user, name, photoURL, isAdmin, staff, can } = useSession();
-  const { t, lang, setLang, theme, setTheme } = usePrefs();
+  const { t, lang, setLang, theme, setTheme, clock, setClock } = usePrefs();
   const { run, toast } = useFeedback();
   const [value, setValue] = useState(name);
   const [progress, setProgress] = useState<number | null>(null);
@@ -79,6 +79,7 @@ export default function ProfilePage() {
         <Section icon={<Palette size={20} aria-hidden />} title={t('profileLook')}>
           <div className="two">
             <Field label={t('language')}><select value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="ar">العربية</option><option value="en">English</option></select></Field>
+            <Field label={t('clockFormat')}><select value={clock} onChange={(e) => setClock(e.target.value as '12' | '24')}><option value="12">{t('clock12')}</option><option value="24">{t('clock24')}</option></select></Field>
             <Field label={t('theme')}><select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}><option value="system">{t('themeSystem')}</option><option value="light">{t('themeLight')}</option><option value="dark">{t('themeDark')}</option></select></Field>
           </div>
         </Section>
