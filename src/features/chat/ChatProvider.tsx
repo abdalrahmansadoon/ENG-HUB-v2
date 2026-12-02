@@ -94,7 +94,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     // المحادثة أمام العضو: لا يبقى لها إشعار في الشريط.
     void clearNotices(`chat:${conv.key}`);
     if (conv.readAt === null || at <= conv.readAt) return;
-    if (conv.chat) store.setMany([[conv.path, { reads: { [me]: at } }]], { merge: true }).catch(console.error);
+    if (conv.chat) // فشل تسجيل القراءة لا يُترك صامتاً: بدونه يبقى المرسل يرى علامة واحدة دون أن يعرف السبب.
+    store.setMany([[conv.path, { reads: { [me]: at } }]], { merge: true }).catch((error) => dispatchEvent(new CustomEvent('enghub:write-rejected', { detail: error })));
     else patch({ read: { [conv.key]: at } });
   }, [store, me, patch]);
 
