@@ -58,17 +58,12 @@ export default function VideoPlayer(props: Props) {
   );
 }
 
-function YouTubePlayer({ media, title, resume, autoPlay, events, onPrev, onNext, onTheater }: Props & { onTheater(): void }) {
+function YouTubePlayer({ media, title, resume, autoPlay, events }: Props & { onTheater(): void }) {
   const box = useRef<HTMLDivElement>(null);
   const live = useRef(events);
   live.current = events;
   const yt = useRef<YTPlayer | null>(null);
-  const loop = useRef(false);
-  const [looping, setLooping] = useState(false);
-  const [state, setState] = useState(blank);
-  // إن تعذر التحكم (المكتبة محجوبة أو الفيديو لا يسمح بالتضمين المخصص) يعود مشغل يوتيوب الأصلي بدل شاشة ميتة.
-  const [native, setNative] = useState(false);
-  const ready = resume !== null && !native;
+  const ready = resume !== null;
   // موضع البداية يثبت عند إنشاء الإطار: تحديثه لاحقاً يعيد تحميل الفيديو.
   const start = useRef(0);
   if (ready && !box.current?.firstChild) start.current = resume;
@@ -76,61 +71,42 @@ function YouTubePlayer({ media, title, resume, autoPlay, events, onPrev, onNext,
     const host = box.current;
     if (!ready || !host) return;
     const frame = document.createElement('iframe');
-    // controls=0: نخفي أدوات يوتيوب ونرسم أدواتنا فوق الفيديو.
-    const query = new URLSearchParams({ enablejsapi: '1', playsinline: '1', rel: '0', origin: location.origin, controls: '0', disablekb: '1', fs: '0', iv_load_policy: '3', modestbranding: '1' });
+    // يوتيوب يعرض بمشغله الأصلي كاملاً. الواجهة البرمجية تبقى للمتابعة فقط (حفظ الموضع ونسبة المشاهدة).
+    const query = new URLSearchParams({ enablejsapi: '1', playsinline: '1', rel: '0', origin: location.origin, controls: '1', fs: '1', iv_load_policy: '3', modestbranding: '1' });
     if (start.current) query.set('start', String(start.current));
     if (autoPlay) query.set('autoplay', '1');
     frame.src = `${media.src}?${query}`;
     frame.title = title;
-    frame.allow = 'autoplay; encrypted-media; picture-in-picture';
+    frame.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture';
+    frame.allowFullscreen = true;
     frame.referrerPolicy = 'strict-origin-when-cross-origin';
     host.appendChild(frame);
     let player: YTPlayer | null = null;
     let timer = 0;
-    let poll = 0;
     let gone = false;
-    let alive = false;
-    const giveUp = window.setTimeout(() => { if (!alive && !gone) setNative(true); }, 8000);
-    const read = (ended = false) => {
-      if (!player?.getDuration) return;
-      setState({ loading: player.getPlayerState() === 3, playing: player.getPlayerState() === 1, ended, time: player.getCurrentTime(), duration: player.getDuration(), buffered: player.getVideoLoadedFraction(),
-        rate: player.getPlaybackRate(), volume: player.getVolume() / 100, muted: player.isMuted() });
-    };
     const sample = () => { if (player?.getDuration) live.current.onSample(player.getCurrentTime(), player.getDuration(), player.getPlaybackRate()); };
     loadYouTube().then((api) => {
       if (gone) return;
       player = new api.Player(frame, { events: {
-        onError: () => { if (!gone) setNative(true); },
-        onReady: () => { alive = true; clearTimeout(giveUp); yt.current = player; const saved = loadPlayer(); player!.setVolume(saved.volume * 100); if (saved.muted) player!.mute(); player!.setPlaybackRate(saved.rate); read(); poll = window.setInterval(() => read(), 250); },
+        onReady: () => { yt.current = player; const saved = loadPlayer(); player!.setVolume(saved.volume * 100); if (saved.muted) player!.mute(); player!.setPlaybackRate(saved.rate); },
         onStateChange: ({ data }) => {
-          clearInterval(timer); read(data === 0);
+          clearInterval(timer);
           if (data === 1) { live.current.onPlay(); sample(); timer = window.setInterval(sample, 1000); return; }
           if (!player?.getDuration) return;
           // 2 إيقاف، 0 نهاية، 3 تحميل بعد قفزة
           if (data === 2 || data === 0) { sample(); live.current.onStop(player.getCurrentTime(), player.getDuration()); }
           if (data === 3) live.current.onBreak();
           if (data === 0) live.current.onEnded();
-          if (data === 0 && loop.current) { player!.seekTo(0, true); player!.playVideo(); }
         },
       } });
-    }).catch((e) => { console.error(e); if (!gone) setNative(true); });
+    }).catch((e) => console.warn('youtube-api', e)); // المشغل الأصلي يعمل دون المكتبة، يفقد الحفظ فقط
     return () => {
-      gone = true; clearTimeout(giveUp); clearInterval(timer); clearInterval(poll); yt.current = null;
+      gone = true; clearInterval(timer); yt.current = null;
       try { player?.destroy(); } catch { /* أُزيل الإطار بالفعل */ }
       host.replaceChildren();
     };
   }, [ready, media.src, title, autoPlay]);
-  const api: PlayerApi = {
-    ...state,
-    play: () => yt.current?.playVideo(), pause: () => yt.current?.pauseVideo(),
-    seek: (to) => { live.current.onBreak(); yt.current?.seekTo(to, true); setState((s) => ({ ...s, time: to })); },
-    setRate: (r) => { yt.current?.setPlaybackRate(r); savePlayer({ rate: r }); },
-    setVolume: (v) => { yt.current?.setVolume(v * 100); savePlayer({ volume: v }); },
-    setMuted: (m) => { if (m) yt.current?.mute(); else yt.current?.unMute(); savePlayer({ muted: m }); },
-    loop: { on: looping, toggle: () => { loop.current = !loop.current; setLooping(loop.current); } },
-  };
-  if (native) return <div className="player"><iframe src={`${media.src}?rel=0&playsinline=1${start.current ? `&start=${start.current}` : ''}`} title={title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>;
-  return <PlayerShell api={api} onTheater={onTheater} onPrev={onPrev} onNext={onNext} className="pl-yt" title={title}><div className="pl-yt-host" ref={box} /></PlayerShell>;
+  return <div className="player"><div className="yt-host" ref={box} /></div>;
 }
 
 function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, onNext, toggle, onTheater, hls, onGiveUp }: Props & { toggle: ReactNode; onTheater(): void; hls?: boolean; onGiveUp?(): void }) {

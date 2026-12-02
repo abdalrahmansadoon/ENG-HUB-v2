@@ -131,3 +131,4 @@ kbd { display: inline-block; padding: .05rem .45rem; border: 1px solid var(--con
 .pl-menu { max-height: 12rem; overflow-y: auto; overscroll-behavior: contain; }
 .pl-opts button { min-height: 34px; min-width: 2.8rem; padding-inline: .45rem; }
 @media (max-width: 599px) { .pl-menu { max-height: 8.5rem; } }
+.yt-host { width: 100%; height: 100%; }

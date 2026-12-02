@@ -140,5 +140,5 @@ android/                Trusted Web Activity app; android/site/ goes to the user
 
 ## Player and viewer
 
-- Video: `PlayerShell.tsx` is the app's own control bar; `VideoPlayer.tsx` adapts a `<video>` or the YouTube IFrame API (`controls=0`) to `PlayerApi`. Drive and Vimeo keep their native iframe.
+- Video: YouTube shows its own native player (the IFrame API only tracks position). Every other source (file, HLS via hls.js, Vimeo postMessage API, Drive download link) uses `PlayerShell.tsx` through `PlayerApi`; each falls back to the source iframe on failure.
 - Files: `lib/viewer.ts` (`viewKind`), `features/viewer/` (lazy `pdfjs-dist`, images, text, Office via Microsoft embed, Drive preview). Open links with `ViewLink`, not a bare `<a target=_blank>`. pdf.js needs CORS (Cloudinary is fine).
