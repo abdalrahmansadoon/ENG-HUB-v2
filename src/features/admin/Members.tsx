@@ -64,10 +64,10 @@ export default function Members({ directory }: { directory: Directory }) {
           <li key={x.id}>
             <PersonButton uid={x.id} name={x.name}><Avatar name={x.name} url={x.photoURL} tone={memberTone(x.id)} /></PersonButton>
             <span className="row-main">
-              <strong><bdi>{x.name}</bdi>{self && <span className="muted"> ({t('you')})</span>}</strong>
+              <strong><PersonButton uid={x.id} name={x.name}><bdi>{x.name}</bdi></PersonButton>{self && <span className="muted"> ({t('you')})</span>}</strong>
               <span className="meta">
                 <span className={tagClass[x.status]}>{t(statusKeys[x.status])}</span>
-                {x.email && <bdi dir="ltr">{x.email}</bdi>}
+                {x.email && <PersonButton uid={x.id} name={x.name}><bdi dir="ltr">{x.email}</bdi></PersonButton>}
                 {x.status === 'pending' && x.at > 0 && <span>{formatShort(x.at, lang)}</span>}
               </span>
               {x.staff && <span className="meta perms"><ShieldCheck size={14} aria-hidden />{x.staff.perms.map((p) => <span key={p} className="tag accepted">{t(permKeys[p])}</span>)}</span>}

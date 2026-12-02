@@ -3,7 +3,8 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { Link, useLocation } from 'react-router-dom';
 import { useDoc, useSession, useStore } from '../../data/context';
 import { useLog } from '../../data/log';
-import type { Mute, Profile } from '../../data/types';
+import type { Member, Mute, Profile } from '../../data/types';
+import { statusKeys } from '../admin/labels';
 import { convRoute } from '../../lib/chat';
 import { useFeedback } from '../../ui/feedback';
 import { Avatar, Dialog, Status } from '../../ui/kit';
@@ -50,6 +51,8 @@ function PersonCard({ person: { uid, name }, onClose }: { person: Person; onClos
   const moderator = can('chat') && !own;
   const profile = useDoc<Profile>(`profiles/${uid}`);
   const mute = useDoc<Mute>(moderator ? `mutes/${uid}` : null);
+  // البريد والحالة لمن يدير الأعضاء فقط، كما تسمح القواعد.
+  const record = useDoc<Member>(can('members') ? `members/${uid}` : null);
   const label = profile.data?.name ?? name;
   const gone = !profile.loading && !profile.error && !profile.data;
   const direct = rules7 && !own && profile.data ? convRoute('chat', openDm(uid)) : null;
@@ -65,6 +68,8 @@ function PersonCard({ person: { uid, name }, onClose }: { person: Person; onClos
       <div className="c-hero">
         <Avatar name={label} url={profile.data?.photoURL} size="large" tone={memberTone(uid)} />
         <h3><bdi>{label}</bdi></h3>
+        {record.data?.email && <p className="muted" dir="ltr"><bdi>{record.data.email}</bdi></p>}
+        {record.data && <span className="tag">{t(statusKeys[record.data.status as keyof typeof statusKeys])}</span>}
         {gone && <p className="muted">{t('personGone')}</p>}
       </div>
       <Status loading={profile.loading} />
