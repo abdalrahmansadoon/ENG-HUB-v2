@@ -19,6 +19,8 @@ describe('الروابط', () => {
     expect(resolveMedia('https://youtube.com/shorts/WUvTyaaNkzM')).toEqual(yt);
     expect(resolveMedia('https://drive.google.com/file/d/abc_123/view')?.src).toBe('https://drive.google.com/file/d/abc_123/preview');
     expect(resolveMedia('https://x.com/a.MP4')?.type).toBe('file');
+    expect(resolveMedia('https://x.com/live/index.m3u8')?.type).toBe('hls');
+    expect(resolveMedia('https://vimeo.com/123456789')?.src).toBe('https://player.vimeo.com/video/123456789');
     expect(resolveMedia('https://youtube.com.evil.test/watch?v=WUvTyaaNkzM')?.type).toBe('link');
   });
 });

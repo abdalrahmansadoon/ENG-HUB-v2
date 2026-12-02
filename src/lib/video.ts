@@ -6,7 +6,7 @@ export function safeUrl(raw: string): string {
   } catch { return ''; }
 }
 
-export type Media = { type: 'embed'; src: string } | { type: 'file'; src: string } | { type: 'link'; src: string };
+export type Media = { type: 'embed'; src: string } | { type: 'file'; src: string } | { type: 'hls'; src: string } | { type: 'link'; src: string };
 
 export function resolveMedia(raw: string): Media | null {
   const href = safeUrl(raw);
@@ -23,10 +23,11 @@ export function resolveMedia(raw: string): Media | null {
     const file = u.pathname.match(/\/file\/d\/([\w-]+)/)?.[1] ?? u.searchParams.get('id');
     if (file && /^[\w-]+$/.test(file)) return { type: 'embed', src: `https://drive.google.com/file/d/${file}/preview` };
   }
-  if (host === 'vimeo.com') {
-    const v = u.pathname.match(/^\/(\d+)/)?.[1];
+  if (host === 'vimeo.com' || host === 'player.vimeo.com') {
+    const v = u.pathname.match(/^\/(?:video\/)?(\d+)/)?.[1];
     if (v) return { type: 'embed', src: `https://player.vimeo.com/video/${v}` };
   }
+  if (/\.m3u8$/i.test(u.pathname)) return { type: 'hls', src: href };
   if (/\.(mp4|webm|ogv|mov|m4v)$/i.test(u.pathname)) return { type: 'file', src: href };
   return { type: 'link', src: href };
 }
@@ -41,3 +42,7 @@ export function itemKind(raw: string): ItemKind {
   if (hostname === 'drive.google.com') return 'drive';
   return media.type === 'link' ? 'link' : 'video';
 }
+
+export const isVimeo = (src: string) => new URL(src).hostname === 'player.vimeo.com';
+/** معرّف ملف درايف من رابط المعاينة، لمحاولة تشغيله بمشغلنا قبل الرجوع إلى معاينة درايف. */
+export const driveId = (src: string) => { const u = new URL(src); return u.hostname === 'drive.google.com' ? u.pathname.match(/\/file\/d\/([\w-]+)/)?.[1] ?? null : null; };

@@ -23,7 +23,7 @@ export function viewKind(raw: string): ViewKind {
   const type = fileType(href);
   if (type === 'pdf' || type === 'image') return type;
   if (type === 'drive') return previewUrl(href) ? 'drive' : 'other';
-  if (type === 'video') return resolveMedia(href)?.type === 'file' ? 'video' : 'embed';
+  if (type === 'video') return ['file', 'hls'].includes(resolveMedia(href)?.type ?? '') ? 'video' : 'embed';
   return 'other';
 }
 

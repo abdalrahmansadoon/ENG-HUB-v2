@@ -16,7 +16,8 @@ export function fileType(url: string): FileType {
   const match = byExtension.find(([, pattern]) => pattern.test(pathname));
   if (match) return match[0];
   if (hostname === 'drive.google.com' || hostname === 'docs.google.com') return 'drive';
-  return resolveMedia(href)?.type === 'embed' ? 'video' : 'link';
+  const kind = resolveMedia(href)?.type;
+  return kind === 'embed' || kind === 'hls' ? 'video' : 'link';
 }
 
 /** رابط يُنزّل الملف مباشرة، أو فارغ إن كان المصدر لا يسمح بذلك. */

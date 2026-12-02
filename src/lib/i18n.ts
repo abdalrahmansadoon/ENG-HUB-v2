@@ -336,6 +336,7 @@ const dict = {
   viewOffice: ['يُعرض المستند عبر عارض مايكروسوفت. إن لم يظهر فنزّله.', 'Shown with Microsoft’s viewer. If it does not appear, download it.'],
   viewPdfBlocked: ['مصدر هذا الملف لا يسمح بعرضه هنا. افتحه أو نزّله.', 'The source of this file does not allow viewing it here. Open or download it.'],
   viewNone: ['لا يمكن عرض هذا النوع داخل التطبيق. افتحه أو نزّله.', 'This type cannot be shown inside the app. Open or download it.'], viewInApp: ['عرض داخل التطبيق', 'View in the app'],
+  plLoading: ['جارٍ التحميل', 'Loading'], plFailed: ['تعذر تشغيل الفيديو.', 'Could not play this video.'], plRetry: ['إعادة المحاولة', 'Try again'], plSettings: ['إعدادات المشغل', 'Player settings'], plQuality: ['الجودة', 'Quality'], plAuto: ['تلقائي', 'Auto'], plLoop: ['تكرار الفيديو', 'Loop video'],
   plPlay: ['تشغيل', 'Play'], plPause: ['إيقاف مؤقت', 'Pause'], plReplay: ['إعادة التشغيل', 'Replay'], plSeek: ['موضع التشغيل', 'Seek'],
   theater: ['وضع المسرح', 'Theater mode'],
   resumedAt: ['استأنفنا من', 'Resumed at'],

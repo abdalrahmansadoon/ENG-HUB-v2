@@ -8,7 +8,7 @@ import type { Item, Progress, Subject } from '../../data/types';
 import { collectFiles } from '../../lib/files';
 import { partsOf } from '../../lib/lectures';
 import { loadPlayer, savePlayer } from '../../lib/playerPrefs';
-import { itemKind, resolveMedia } from '../../lib/video';
+import { isVimeo, itemKind, resolveMedia } from '../../lib/video';
 import { lecturePercent, partPercent, REQUIRED_DEFAULT, resumeAt, timeText } from '../../lib/watch';
 import { isYouTube } from '../../lib/youtube';
 import { useFeedback } from '../../ui/feedback';
@@ -78,7 +78,7 @@ function ItemView({ item }: { item: Item }) {
 
   const media = part ? resolveMedia(part.url) : null;
   const playable = media && media.type !== 'link';
-  const trackable = (m: ReturnType<typeof resolveMedia>) => m?.type === 'file' || (m?.type === 'embed' && isYouTube(m.src));
+  const trackable = (m: ReturnType<typeof resolveMedia>) => m?.type === 'file' || m?.type === 'hls' || (m?.type === 'embed' && (isYouTube(m.src) || isVimeo(m.src)));
   const tracked = parts.filter((p) => trackable(resolveMedia(p.url)));
   const percent = lecturePercent(tracked.map((p) => p.id), watch);
   const required = item.required ?? REQUIRED_DEFAULT;

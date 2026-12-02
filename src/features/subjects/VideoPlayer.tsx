@@ -1,9 +1,9 @@
 // مشغل الفيديو: واجهته (PlayerShell) من تصميم التطبيق فوق ملف الفيديو أو يوتيوب.
 // يستدعي PlayerEvents ليستمر حفظ الموضع ونسبة المشاهدة. درايف وفيميو لا يسمحان بالتحكم فيبقى مشغلهما.
 import { Maximize2, Minimize2 } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { loadPlayer, savePlayer } from '../../lib/playerPrefs';
-import type { Media } from '../../lib/video';
+import { driveId, isVimeo, type Media } from '../../lib/video';
 import { timeText } from '../../lib/watch';
 import { isYouTube, loadYouTube, type YTPlayer } from '../../lib/youtube';
 import { usePrefs } from '../../ui/prefs';
@@ -26,7 +26,7 @@ interface Props {
   events: PlayerEvents;
   onPrev?(): void; onNext?(): void;
 }
-const blank = { playing: false, ended: false, time: 0, duration: 0, buffered: 0, rate: 1, volume: 1, muted: false };
+const blank = { loading: true, playing: false, ended: false, time: 0, duration: 0, buffered: 0, rate: 1, volume: 1, muted: false };
 
 export default function VideoPlayer(props: Props) {
   const { media } = props;
@@ -45,8 +45,11 @@ export default function VideoPlayer(props: Props) {
       {theater ? <Minimize2 size={16} aria-hidden /> : <Maximize2 size={16} aria-hidden />}{t('theater')}
     </button>
   );
-  if (media.type === 'file') return <FilePlayer {...props} media={media} toggle={toggle} onTheater={onTheater} />;
+  if (media.type === 'file' || media.type === 'hls') return <FilePlayer {...props} media={media} hls={media.type === 'hls'} toggle={toggle} onTheater={onTheater} />;
   if (isYouTube(media.src)) return <><YouTubePlayer {...props} onTheater={onTheater} />{<div className="player-tools">{toggle}</div>}</>;
+  if (isVimeo(media.src)) return <><VimeoPlayer {...props} onTheater={onTheater} />{<div className="player-tools">{toggle}</div>}</>;
+  const drive = driveId(media.src);
+  if (drive) return <DrivePlayer {...props} id={drive} toggle={toggle} onTheater={onTheater} />;
   return (
     <>
       <div className="player"><iframe src={media.src} title={props.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div>
@@ -60,6 +63,8 @@ function YouTubePlayer({ media, title, resume, autoPlay, events, onPrev, onNext,
   const live = useRef(events);
   live.current = events;
   const yt = useRef<YTPlayer | null>(null);
+  const loop = useRef(false);
+  const [looping, setLooping] = useState(false);
   const [state, setState] = useState(blank);
   // إن تعذر التحكم (المكتبة محجوبة أو الفيديو لا يسمح بالتضمين المخصص) يعود مشغل يوتيوب الأصلي بدل شاشة ميتة.
   const [native, setNative] = useState(false);
@@ -88,7 +93,7 @@ function YouTubePlayer({ media, title, resume, autoPlay, events, onPrev, onNext,
     const giveUp = window.setTimeout(() => { if (!alive && !gone) setNative(true); }, 8000);
     const read = (ended = false) => {
       if (!player?.getDuration) return;
-      setState({ playing: player.getPlayerState() === 1, ended, time: player.getCurrentTime(), duration: player.getDuration(), buffered: player.getVideoLoadedFraction(),
+      setState({ loading: player.getPlayerState() === 3, playing: player.getPlayerState() === 1, ended, time: player.getCurrentTime(), duration: player.getDuration(), buffered: player.getVideoLoadedFraction(),
         rate: player.getPlaybackRate(), volume: player.getVolume() / 100, muted: player.isMuted() });
     };
     const sample = () => { if (player?.getDuration) live.current.onSample(player.getCurrentTime(), player.getDuration(), player.getPlaybackRate()); };
@@ -105,6 +110,7 @@ function YouTubePlayer({ media, title, resume, autoPlay, events, onPrev, onNext,
           if (data === 2 || data === 0) { sample(); live.current.onStop(player.getCurrentTime(), player.getDuration()); }
           if (data === 3) live.current.onBreak();
           if (data === 0) live.current.onEnded();
+          if (data === 0 && loop.current) { player!.seekTo(0, true); player!.playVideo(); }
         },
       } });
     }).catch((e) => { console.error(e); if (!gone) setNative(true); });
@@ -121,16 +127,23 @@ function YouTubePlayer({ media, title, resume, autoPlay, events, onPrev, onNext,
     setRate: (r) => { yt.current?.setPlaybackRate(r); savePlayer({ rate: r }); },
     setVolume: (v) => { yt.current?.setVolume(v * 100); savePlayer({ volume: v }); },
     setMuted: (m) => { if (m) yt.current?.mute(); else yt.current?.unMute(); savePlayer({ muted: m }); },
+    loop: { on: looping, toggle: () => { loop.current = !loop.current; setLooping(loop.current); } },
   };
   if (native) return <div className="player"><iframe src={`${media.src}?rel=0&playsinline=1${start.current ? `&start=${start.current}` : ''}`} title={title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>;
-  return <PlayerShell api={api} onTheater={onTheater} onPrev={onPrev} onNext={onNext} className="pl-yt"><div className="pl-yt-host" ref={box} /></PlayerShell>;
+  return <PlayerShell api={api} onTheater={onTheater} onPrev={onPrev} onNext={onNext} className="pl-yt" title={title}><div className="pl-yt-host" ref={box} /></PlayerShell>;
 }
 
-function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, onNext, toggle, onTheater }: Props & { toggle: React.ReactNode; onTheater(): void }) {
+function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, onNext, toggle, onTheater, hls, onGiveUp }: Props & { toggle: ReactNode; onTheater(): void; hls?: boolean; onGiveUp?(): void }) {
   const { t, lang } = usePrefs();
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState(false);
+  const [busy, setBusy] = useState(true);
+  const [looping, setLooping] = useState(false);
+  const [levels, setLevels] = useState<{ id: number; label: string }[]>([]);
+  const [level, setLevel] = useState(-1);
+  const engine = useRef<{ currentLevel: number } | null>(null);
   const [resumed, setResumed] = useState(0);
   const [state, setState] = useState(blank);
   const [cc, setCc] = useState(!!captions);
@@ -139,8 +152,8 @@ function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, 
     const el = video.current;
     if (!el) return;
     const end = el.buffered.length ? el.buffered.end(el.buffered.length - 1) : 0;
-    setState({ playing: !el.paused && !el.ended, ended: el.ended, time: el.currentTime, duration: Number.isFinite(el.duration) ? el.duration : 0,
-      buffered: el.duration ? end / el.duration : 0, rate: el.playbackRate, volume: el.volume, muted: el.muted });
+    setState((p) => ({ ...p, playing: !el.paused && !el.ended, ended: el.ended, time: el.currentTime, duration: Number.isFinite(el.duration) ? el.duration : 0,
+      buffered: el.duration ? end / el.duration : 0, rate: el.playbackRate, volume: el.volume, muted: el.muted }));
   }, []);
 
   useEffect(() => {
@@ -163,6 +176,38 @@ function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, 
     if (track) track.mode = cc ? 'showing' : 'hidden';
   }, [cc, loaded]);
 
+  // بث متكيف (HLS): سفاري يشغله مباشرة، وغيره عبر المكتبة التي تُحمَّل عند الحاجة فقط.
+  useEffect(() => {
+    const el = video.current;
+    if (!hls || !el) return;
+    if (el.canPlayType('application/vnd.apple.mpegurl')) { el.src = media.src; return; }
+    let gone = false;
+    let inst: InstanceType<typeof import('hls.js').default> | null = null;
+    void import('hls.js').then(({ default: Hls }) => {
+      if (gone) return;
+      if (!Hls.isSupported()) { setFailed(true); return; }
+      const h = inst = new Hls({ capLevelToPlayerSize: true, startPosition: resume && resume > 0 ? resume : -1 });
+      engine.current = h;
+      let retries = 0;
+      h.on(Hls.Events.MANIFEST_PARSED, () => setLevels([{ id: -1, label: t('plAuto') }, ...h.levels.map((l, i) => ({ id: i, label: `${l.height}p` })).reverse()]));
+      h.on(Hls.Events.ERROR, (_e, d) => {
+        if (!d.fatal) return;
+        if (d.type === Hls.ErrorTypes.NETWORK_ERROR && retries++ < 3) h.startLoad();
+        else if (d.type === Hls.ErrorTypes.MEDIA_ERROR && retries++ < 3) h.recoverMediaError();
+        else setFailed(true);
+      });
+      h.loadSource(media.src); h.attachMedia(el);
+    }).catch(() => setFailed(true));
+    return () => { gone = true; engine.current = null; inst?.destroy(); };
+  }, [hls, media.src, attempt]); // eslint-disable-line react-hooks/exhaustive-deps
+  // مصدر لا يجيب (مثل ملف درايف الخاص): نتخلى عنه ليظهر البديل بدل شاشة سوداء.
+  useEffect(() => {
+    if (!onGiveUp || loaded) return;
+    const id = window.setTimeout(onGiveUp, 7000);
+    return () => clearTimeout(id);
+  }, [onGiveUp, loaded]);
+  useEffect(() => { if (video.current) video.current.loop = looping; }, [looping]);
+
   const api: PlayerApi = {
     ...state,
     play: () => void video.current?.play(), pause: () => video.current?.pause(),
@@ -172,18 +217,22 @@ function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, 
     setMuted: (m) => { if (video.current) video.current.muted = m; },
     pip: () => { const el = video.current; if (el) (document.pictureInPictureElement ? document.exitPictureInPicture() : el.requestPictureInPicture()).catch((e) => console.error(e)); },
     captions: captions ? { on: cc, toggle: () => setCc((v) => !v) } : undefined,
+    loading: busy,
+    loop: { on: looping, toggle: () => setLooping((v) => !v) },
+    quality: levels.length > 1 ? { levels, current: level, set: (id) => { if (engine.current) engine.current.currentLevel = id; setLevel(id); } } : undefined,
+    error: failed ? { retry: () => { setFailed(false); setBusy(true); setAttempt((a) => a + 1); video.current?.load(); }, href: media.src } : undefined,
   };
 
-  if (failed) return <p className="card pad">{t('videoError')}</p>;
   return (
     <>
-      <PlayerShell api={api} onTheater={onTheater} onPrev={onPrev} onNext={onNext}>
-        <video ref={video} src={media.src} playsInline preload="metadata" autoPlay={autoPlay} aria-label={title}
+      <PlayerShell api={api} onTheater={onTheater} onPrev={onPrev} onNext={onNext} title={title}>
+        <video key={attempt} ref={video} src={hls ? undefined : media.src} playsInline preload="metadata" autoPlay={autoPlay} aria-label={title}
           // ملف الترجمة من مصدر آخر يحتاج طلباً بإذن CORS.
           crossOrigin={captions ? 'anonymous' : undefined}
-          onError={() => setFailed(true)}
-          onLoadedMetadata={() => { setLoaded(true); read(); }}
-          onDurationChange={read} onProgress={read} onPlaying={read} onWaiting={read} onSeeked={read}
+          onError={() => { if (hls) return; if (onGiveUp) onGiveUp(); else setFailed(true); }}
+          onLoadedMetadata={() => { setLoaded(true); setBusy(false); read(); }}
+          onCanPlay={() => setBusy(false)} onWaiting={() => setBusy(true)} onPlaying={() => setBusy(false)}
+          onDurationChange={read} onProgress={read} onSeeked={read}
           onTimeUpdate={(e) => { read(); const v = e.currentTarget; if (!v.paused && !v.seeking) events.onSample(v.currentTime, v.duration, v.playbackRate); }}
           onSeeking={events.onBreak}
           onPlay={() => { read(); events.onPlay(); }}
@@ -206,4 +255,85 @@ function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, 
       </details>
     </>
   );
+}
+
+/** درايف: نجرب تشغيل الملف بمشغلنا، وإن لم يسمح (ملف خاص أو كبير) تعود معاينة درايف. */
+function DrivePlayer({ id, toggle, ...props }: Props & { id: string; toggle: ReactNode; onTheater(): void }) {
+  const [fallback, setFallback] = useState(false);
+  if (fallback) return <><div className="player"><iframe src={props.media.src} title={props.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div><div className="player-tools">{toggle}</div></>;
+  return <FilePlayer {...props} media={{ type: 'file', src: `https://drive.google.com/uc?export=download&id=${id}` }} toggle={toggle} onGiveUp={() => setFallback(true)} />;
+}
+
+/** فيميو: يُتحكم به برسائل المتصفح الرسمية. إن لم يستجب خلال 8 ثوانٍ يعود مشغله الأصلي. */
+function VimeoPlayer({ media, title, resume, autoPlay, events, onPrev, onNext, onTheater }: Props & { onTheater(): void }) {
+  const box = useRef<HTMLDivElement>(null);
+  const live = useRef(events);
+  live.current = events;
+  const frame = useRef<HTMLIFrameElement | null>(null);
+  const [state, setState] = useState(blank);
+  const [native, setNative] = useState(false);
+  const [looping, setLooping] = useState(false);
+  const loop = useRef(false);
+  const ready = resume !== null && !native;
+  const start = useRef(0);
+  if (ready && !box.current?.firstChild) start.current = resume;
+  const send = (method: string, value?: unknown) => frame.current?.contentWindow?.postMessage(JSON.stringify({ method, value }), 'https://player.vimeo.com');
+  useEffect(() => {
+    const host = box.current;
+    if (!ready || !host) return;
+    const el = document.createElement('iframe');
+    const id = `vm${Math.random().toString(36).slice(2, 8)}`;
+    const query = new URLSearchParams({ api: '1', player_id: id, controls: '0', playsinline: '1', dnt: '1', title: '0', byline: '0', portrait: '0', badge: '0', autopause: '0' });
+    if (autoPlay) query.set('autoplay', '1');
+    el.src = `${media.src}?${query}${start.current ? `#t=${start.current}s` : ''}`;
+    el.title = title; el.allow = 'autoplay; fullscreen; picture-in-picture'; el.referrerPolicy = 'strict-origin-when-cross-origin';
+    host.appendChild(el); frame.current = el;
+    let alive = false;
+    let sampled = 0;
+    const giveUp = window.setTimeout(() => { if (!alive) setNative(true); }, 8000);
+    const listen = (e: MessageEvent) => {
+      if (e.origin !== 'https://player.vimeo.com' || e.source !== el.contentWindow) return;
+      let msg: { event?: string; data?: { seconds?: number; duration?: number; percent?: number } };
+      try { msg = typeof e.data === 'string' ? JSON.parse(e.data) : e.data; } catch { return; }
+      switch (msg.event) {
+        case 'ready': {
+          alive = true; clearTimeout(giveUp);
+          for (const name of ['play', 'pause', 'finish', 'playProgress', 'loadProgress', 'seeked', 'bufferstart', 'bufferend', 'error']) send('addEventListener', name);
+          const saved = loadPlayer(); send('setVolume', saved.muted ? 0 : saved.volume); send('setPlaybackRate', saved.rate);
+          setState((s) => ({ ...s, loading: false, rate: saved.rate, volume: saved.volume, muted: saved.muted }));
+          break;
+        }
+        case 'play': setState((s) => ({ ...s, playing: true, ended: false })); live.current.onPlay(); break;
+        case 'pause': setState((s) => { live.current.onStop(s.time, s.duration); return { ...s, playing: false }; }); break;
+        case 'finish':
+          setState((s) => ({ ...s, playing: false, ended: true })); live.current.onEnded();
+          if (loop.current) { send('setCurrentTime', 0); send('play'); }
+          break;
+        case 'playProgress': {
+          const d = msg.data ?? {};
+          setState((s) => ({ ...s, time: d.seconds ?? s.time, duration: d.duration ?? s.duration, loading: false }));
+          if (Date.now() - sampled > 1000) { sampled = Date.now(); live.current.onSample(d.seconds ?? 0, d.duration ?? 0, 1); }
+          break;
+        }
+        case 'loadProgress': setState((s) => ({ ...s, buffered: msg.data?.percent ?? s.buffered })); break;
+        case 'seeked': break;
+        case 'bufferstart': setState((s) => ({ ...s, loading: true })); break;
+        case 'bufferend': setState((s) => ({ ...s, loading: false })); break;
+        case 'error': setNative(true); break;
+      }
+    };
+    addEventListener('message', listen);
+    return () => { removeEventListener('message', listen); clearTimeout(giveUp); frame.current = null; host.replaceChildren(); };
+  }, [ready, media.src, title, autoPlay]);
+  const api: PlayerApi = {
+    ...state,
+    play: () => send('play'), pause: () => send('pause'),
+    seek: (to) => { live.current.onBreak(); send('setCurrentTime', to); setState((s) => ({ ...s, time: to })); },
+    setRate: (r) => { send('setPlaybackRate', r); setState((s) => ({ ...s, rate: r })); savePlayer({ rate: r }); },
+    setVolume: (v) => { send('setVolume', v); setState((s) => ({ ...s, volume: v })); savePlayer({ volume: v }); },
+    setMuted: (m) => { send('setVolume', m ? 0 : state.volume || 1); setState((s) => ({ ...s, muted: m })); savePlayer({ muted: m }); },
+    loop: { on: looping, toggle: () => { loop.current = !loop.current; setLooping(loop.current); } },
+  };
+  if (native) return <div className="player"><iframe src={media.src} title={title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>;
+  return <PlayerShell api={api} onTheater={onTheater} onPrev={onPrev} onNext={onNext} className="pl-yt" title={title}><div className="pl-yt-host" ref={box} /></PlayerShell>;
 }
