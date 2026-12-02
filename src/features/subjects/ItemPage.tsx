@@ -24,6 +24,8 @@ import ItemForm from './ItemForm';
 import ReportBox from './ReportBox';
 import { useWatch } from './useWatch';
 import VideoPlayer from './VideoPlayer';
+import { viewKind } from '../../lib/viewer';
+import { ViewLink } from '../viewer/ViewerProvider';
 import { useQuizzes } from '../quizzes/useQuizzes';
 
 export default function ItemPage() {
@@ -123,7 +125,7 @@ function ItemView({ item }: { item: Item }) {
           events={events(part.id, () => { if (autoNext) go(index + 1, true); })}
           onPrev={index > 0 ? () => go(index - 1) : undefined} onNext={index < parts.length - 1 ? () => go(index + 1) : undefined} />
       )}
-      {media && !playable && <a className="btn primary block" href={media.src} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden />{t('openLink')}</a>}
+      {media && !playable && <ViewLink className="btn primary block" url={media.src} name={data.title}><ExternalLink size={18} aria-hidden />{t(viewKind(media.src) === 'other' ? 'openLink' : 'viewInApp')}</ViewLink>}
       </div>
       <div className="lecture-side">
 

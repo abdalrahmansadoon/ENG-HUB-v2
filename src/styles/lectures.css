@@ -66,3 +66,41 @@ kbd { display: inline-block; padding: .05rem .45rem; border: 1px solid var(--con
   .file-list > li:nth-child(2) > .row { border-top: 0; }
   .file-list > li:nth-child(even) > .row { border-inline-start: 1px solid var(--line-soft); }
 }
+
+/* مشغل التطبيق: الأدوات فوق الفيديو وتخفت أثناء التشغيل */
+.pl { position: relative; isolation: isolate; color: #fff; -webkit-user-select: none; user-select: none; }
+.pl:fullscreen { border-radius: 0; aspect-ratio: auto; width: 100%; height: 100%; }
+.pl-media, .pl-yt-host { position: absolute; inset: 0; }
+.pl-media video, .pl-yt-host iframe { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+.pl-tap { position: absolute; inset: 0; z-index: 1; cursor: pointer; }
+.pl-big { position: absolute; z-index: 2; inset-inline: 0; inset-block-start: 38%; margin: -36px auto 0; display: grid; place-items: center; width: 72px; height: 72px; border: 0; border-radius: 50%; background: rgb(0 0 0 / .55); color: #fff; cursor: pointer; backdrop-filter: blur(4px); }
+.pl-big:hover { background: rgb(0 0 0 / .7); }
+.pl-bar { position: absolute; z-index: 3; inset-inline: 0; inset-block-end: 0; display: grid; gap: .1rem; padding: .1rem .6rem .3rem; transition: opacity .2s var(--ease); }
+/* التعتيم خلف الأدوات لا يلتقط النقر، فيبقى النقر على الفيديو تشغيلاً وإيقافاً. */
+.pl-bar::before { content: ''; position: absolute; z-index: -1; inset-inline: 0; inset-block-end: 0; height: calc(100% + 1.6rem); background: linear-gradient(transparent, rgb(0 0 0 / .78)); pointer-events: none; }
+.pl[data-idle] .pl-bar { opacity: 0; pointer-events: none; }
+.pl[data-idle] { cursor: none; }
+.pl-row { display: flex; align-items: center; gap: .1rem; min-width: 0; }
+.pl-gap { flex: 1; }
+.pl-time { padding-inline: .4rem; font-size: .82rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pl-btn { display: grid; place-items: center; min-width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--radius-s); background: transparent; color: #fff; cursor: pointer; }
+.pl-btn:hover { background: rgb(255 255 255 / .16); }
+.pl-btn[aria-pressed='true'] { color: var(--signal); }
+.pl-btn:focus-visible, .pl-big:focus-visible, .pl-menu button:focus-visible { outline: 3px solid var(--signal); outline-offset: -3px; }
+.pl-rate { font-size: .85rem; font-weight: 700; padding-inline: .3rem; }
+.pl-menu-wrap { position: relative; }
+.pl-menu { position: absolute; inset-inline-end: 0; inset-block-end: 100%; margin: 0 0 .3rem; padding: .3rem; list-style: none; background: rgb(20 24 22 / .96); border: 1px solid rgb(255 255 255 / .18); border-radius: var(--radius-m); }
+.pl-menu button { display: block; width: 100%; min-height: 44px; padding-inline: 1rem; border: 0; border-radius: var(--radius-s); background: transparent; color: #fff; font: inherit; text-align: center; cursor: pointer; }
+.pl-menu button:hover { background: rgb(255 255 255 / .14); }
+.pl-menu button[aria-checked='true'] { background: var(--signal); color: var(--on-signal); font-weight: 700; }
+.pl input[type='range'] { appearance: none; -webkit-appearance: none; height: 24px; margin: 0; padding: 0; background: transparent; cursor: pointer; accent-color: var(--signal); }
+.pl input[type='range']::-webkit-slider-runnable-track { height: 5px; border-radius: 3px; background: linear-gradient(to right, var(--signal) var(--pl-p, 0%), rgb(255 255 255 / .55) var(--pl-p, 0%), rgb(255 255 255 / .55) var(--pl-b, 0%), rgb(255 255 255 / .25) var(--pl-b, 0%)); }
+.pl input[type='range']::-moz-range-track { height: 5px; border-radius: 3px; background: rgb(255 255 255 / .3); }
+.pl input[type='range']::-moz-range-progress { height: 5px; border-radius: 3px; background: var(--signal); }
+.pl input[type='range']::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; margin-top: -4.5px; border-radius: 50%; background: var(--signal); border: 2px solid #000; }
+.pl input[type='range']::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--signal); border: 2px solid #000; }
+.pl input[type='range']:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; border-radius: 4px; }
+.pl-seek { width: 100%; }
+.pl-vol { width: 5.5rem; }
+@media (max-width: 599px) { .pl-big { width: 60px; height: 60px; margin-top: -30px; } .pl-hide-s { display: none; } .pl-bar { padding-inline: .2rem; } }
+@media (prefers-reduced-motion: reduce) { .pl-bar { transition: none; } }

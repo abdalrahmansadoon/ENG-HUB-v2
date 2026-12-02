@@ -137,3 +137,8 @@ android/                Trusted Web Activity app; android/site/ goes to the user
 3. Map icons to lucide names.
 4. Mirror the design for RTL and check Arabic and English, light and dark, 320px, 390px and 1280px.
 5. The product spec defines structure and behaviour only; the visual identity is the one in this file.
+
+## Player and viewer
+
+- Video: `PlayerShell.tsx` is the app's own control bar; `VideoPlayer.tsx` adapts a `<video>` or the YouTube IFrame API (`controls=0`) to `PlayerApi`. Drive and Vimeo keep their native iframe.
+- Files: `lib/viewer.ts` (`viewKind`), `features/viewer/` (lazy `pdfjs-dist`, images, text, Office via Microsoft embed, Drive preview). Open links with `ViewLink`, not a bare `<a target=_blank>`. pdf.js needs CORS (Cloudinary is fine).

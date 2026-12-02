@@ -9,6 +9,7 @@ import { Avatar } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
 import { PersonButton } from '../people/Person';
+import { ViewLink } from '../viewer/ViewerProvider';
 
 export type Tick = 'pending' | 'sent' | 'some' | 'read';
 
@@ -78,11 +79,11 @@ export default function MessageBubble({ m, me, first, last, named, photo, tick, 
           {m.replyTo && (m.replyId
             ? <button type="button" className="c-quote" onClick={() => onQuote(m.replyId!)}><bdi>{m.replyTo}</bdi></button>
             : <blockquote className="c-quote"><bdi>{m.replyTo}</bdi></blockquote>)}
-          {m.imageUrl && <a className="c-image" href={m.imageUrl} target="_blank" rel="noopener noreferrer"><img src={m.imageUrl} alt={t('image')} loading="lazy" /></a>}
+          {m.imageUrl && <ViewLink className="c-image" url={m.imageUrl} name={t('image')}><img src={m.imageUrl} alt={t('image')} loading="lazy" /></ViewLink>}
           {m.fileUrl && voiceSeconds(m.fileName) !== null && (
             <div className="c-voice-msg"><Mic size={18} aria-hidden /><audio controls preload="none" src={m.fileUrl} aria-label={t('cVoiceMessage')} /><bdi className="c-voice-len">{clock(voiceSeconds(m.fileName)!)}</bdi></div>
           )}
-          {m.fileUrl && voiceSeconds(m.fileName) === null && <a className="c-file" href={m.fileUrl} target="_blank" rel="noopener noreferrer"><FileText size={22} aria-hidden /><bdi>{m.fileName || t('cFile')}</bdi></a>}
+          {m.fileUrl && voiceSeconds(m.fileName) === null && <ViewLink className="c-file" url={m.fileUrl} name={m.fileName}><FileText size={22} aria-hidden /><bdi>{m.fileName || t('cFile')}</bdi></ViewLink>}
           {shared && <Link className="c-shared" to={shared}><span className="c-shared-icon"><SharedIcon size={20} aria-hidden /></span>
             <span><small>{t(sharedKind)}</small><strong><bdi>{m.refTitle || t('cShared')}</bdi></strong></span></Link>}
           <div className="c-body">

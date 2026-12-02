@@ -1,4 +1,4 @@
-import { Download, ExternalLink, File, FileArchive, FileImage, FileText, FileVideo, FolderOpen, Link2, Presentation, Share2, Copy } from 'lucide-react';
+import { Download, Eye, ExternalLink, File, FileArchive, FileImage, FileText, FileVideo, FolderOpen, Link2, Presentation, Share2, Copy } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatShort } from '../../lib/dates';
@@ -7,6 +7,8 @@ import type { Key } from '../../lib/i18n';
 import { useFeedback } from '../../ui/feedback';
 import { Dialog } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
+import { viewKind } from '../../lib/viewer';
+import { useViewer } from '../viewer/ViewerProvider';
 
 export const fileIcons: Record<FileType, typeof File> = { pdf: FileText, image: FileImage, video: FileVideo, document: File, slides: Presentation, archive: FileArchive, drive: FolderOpen, link: Link2 };
 export const fileTypeKeys: Record<FileType, Key> = { pdf: 'ftPdf', image: 'ftImage', video: 'ftVideo', document: 'ftDocument', slides: 'ftSlides', archive: 'ftArchive', drive: 'kind_drive', link: 'kind_link' };
@@ -34,6 +36,8 @@ function FileDialog({ file, subject, onClose }: { file: LibraryFile; subject?: s
   const { t, lang } = usePrefs();
   const { toast } = useFeedback();
   const download = downloadUrl(file.url);
+  const view = useViewer();
+  const viewable = viewKind(file.url) !== 'other';
   const copy = () => navigator.clipboard.writeText(file.url).then(() => toast('copied'), () => toast('errGeneric', true));
   // إلغاء نافذة المشاركة ليس خطأ.
   const share = () => navigator.share({ title: file.name, url: file.url }).catch((e) => { if ((e as Error).name !== 'AbortError') toast('errGeneric', true); });
@@ -41,7 +45,6 @@ function FileDialog({ file, subject, onClose }: { file: LibraryFile; subject?: s
     <Dialog title={file.name} onClose={onClose}>
       <div className="file-sheet">
         {file.type === 'image' && <img src={file.url} alt={file.name} className="file-preview" referrerPolicy="no-referrer" />}
-        {file.type === 'video' && /\.(mp4|webm|ogv|mov|m4v)$/i.test(new URL(file.url).pathname) && <video src={file.url} controls playsInline preload="metadata" className="file-preview" aria-label={file.name} />}
         <dl className="facts">
           <div><dt>{t('fileKind')}</dt><dd>{t(fileTypeKeys[file.type])}</dd></div>
           {subject && <div><dt>{t('subject')}</dt><dd>{subject}</dd></div>}
@@ -49,8 +52,9 @@ function FileDialog({ file, subject, onClose }: { file: LibraryFile; subject?: s
           <div><dt>{t('addedOn')}</dt><dd>{formatShort(file.at, lang)}</dd></div>
           <div><dt>{t('host')}</dt><dd><bdi>{new URL(file.url).hostname}</bdi></dd></div>
         </dl>
-        <a className="btn primary" href={file.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden />{t('openFile')}</a>
+        {viewable && <button type="button" className="btn primary" onClick={() => { onClose(); view({ url: file.url, name: file.name }); }}><Eye size={18} aria-hidden />{t('viewInApp')}</button>}
         <div className="actions">
+          <a className="btn" href={file.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden />{t('openFile')}</a>
           {download && <a className="btn" href={download} target="_blank" rel="noopener noreferrer"><Download size={18} aria-hidden />{t('download')}</a>}
           <button type="button" className="btn" onClick={copy}><Copy size={18} aria-hidden />{t('copyLink')}</button>
           {'share' in navigator && <button type="button" className="btn" onClick={share}><Share2 size={18} aria-hidden />{t('share')}</button>}

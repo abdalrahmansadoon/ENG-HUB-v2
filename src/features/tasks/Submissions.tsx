@@ -1,4 +1,5 @@
 import { ExternalLink, FileText } from 'lucide-react';
+import { ViewLink } from '../viewer/ViewerProvider';
 import type { Submission } from '../../data/types';
 import { formatShort, formatTime } from '../../lib/dates';
 import { safeUrl } from '../../lib/video';
@@ -21,7 +22,7 @@ export function SubmissionView({ submission: s }: { submission: Submission }) {
       {s.text && <p className="pre" dir="auto">{s.text}</p>}
       {(s.urls.length > 0 || link) && <ul className="attach-list">
         {s.urls.map((url, i) => safeUrl(url) && (
-          <li key={url}><a href={safeUrl(url)} target="_blank" rel="noopener noreferrer"><FileText size={16} aria-hidden /><bdi>{s.names[i] || t('openFile')}</bdi></a></li>
+          <li key={url}><ViewLink url={url} name={s.names[i]}><FileText size={16} aria-hidden /><bdi>{s.names[i] || t('openFile')}</bdi></ViewLink></li>
         ))}
         {link && <li><a href={link} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden /><bdi dir="ltr">{new URL(link).hostname}</bdi></a></li>}
       </ul>}

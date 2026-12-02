@@ -100,3 +100,22 @@ describe('الرسائل الصوتية', () => {
     expect(previewOfVoice({ ...(base as object), fileName: 'a.pdf' } as never).kind).toBe('file');
   });
 });
+
+import { viewKind, previewUrl } from '../src/lib/viewer';
+describe('عارض الملفات: نوع العرض من الرابط', () => {
+  it('كل نوع يُعرض بعارضه، وما لا يُعرض يبقى رابطاً', () => {
+    expect(viewKind('https://res.cloudinary.com/x/raw/upload/v1/eng-hub/a.pdf')).toBe('pdf');
+    expect(viewKind('https://res.cloudinary.com/x/image/upload/v1/a.png')).toBe('image');
+    expect(viewKind('https://example.com/v.mp4')).toBe('video');
+    expect(viewKind('https://www.youtube.com/watch?v=WUvTyaaNkzM')).toBe('embed');
+    expect(viewKind('https://example.com/a.mp3')).toBe('audio');
+    expect(viewKind('https://example.com/a.txt')).toBe('text');
+    expect(viewKind('https://example.com/a.docx')).toBe('office');
+    expect(viewKind('https://example.com/a.pptx')).toBe('office');
+    expect(viewKind('https://drive.google.com/file/d/abc123/view')).toBe('drive');
+    expect(viewKind('https://example.com/a.zip')).toBe('other');
+    expect(viewKind('javascript:alert(1)')).toBe('other');
+    expect(previewUrl('https://drive.google.com/file/d/abc123/view')).toBe('https://drive.google.com/file/d/abc123/preview');
+    expect(previewUrl('https://example.com/a.pdf')).toBe('');
+  });
+});

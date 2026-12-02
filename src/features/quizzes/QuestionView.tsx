@@ -1,9 +1,9 @@
 import { Check, FileText, Trash2, X } from 'lucide-react';
+import { ViewLink } from '../viewer/ViewerProvider';
 import type { Answer, Question } from '../../data/types';
 import type { Key } from '../../lib/i18n';
 import { isText, MAX_FILES, picked, toggle, typeOf } from '../../lib/quiz';
 import { spokenName } from '../../lib/math';
-import { safeUrl } from '../../lib/video';
 import { usePrefs } from '../../ui/prefs';
 import UploadField from '../../ui/UploadField';
 import RichText from '../notes/RichText';
@@ -47,7 +47,7 @@ export function FileList({ files, slot, onRemove }: { files: Files; slot: number
   return (
     <ul className="attach-list">{mine.map(({ url, i }) => (
       <li key={url}>
-        <a href={safeUrl(url) || undefined} target="_blank" rel="noopener noreferrer"><FileText size={18} aria-hidden /><bdi>{files.names[i]}</bdi></a>
+        <ViewLink url={url} name={files.names[i]}><FileText size={18} aria-hidden /><bdi>{files.names[i]}</bdi></ViewLink>
         {onRemove && <button type="button" className="icon-btn plain danger" aria-label={`${t('removeLink')}: ${files.names[i]}`} onClick={() => onRemove(dropFile(files, i))}><Trash2 size={16} aria-hidden /></button>}
       </li>
     ))}</ul>

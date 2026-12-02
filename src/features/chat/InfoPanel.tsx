@@ -1,4 +1,5 @@
 import { Archive, ArchiveRestore, Bell, BellOff, FileText, ImagePlus, Link2, Lock, LockOpen, LogOut, Pencil, Pin, PinOff, Search, Shield, ShieldOff, UserMinus, UserPlus, VolumeX } from 'lucide-react';
+import { ViewLink } from '../viewer/ViewerProvider';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PersonButton } from '../people/Person';
@@ -63,9 +64,9 @@ export default function InfoPanel({ conv, messages, onClose, onSearch }: { conv:
       <section className="c-section">
         <h3>{t('cMedia')}</h3>
         {!photos.length && !shelf.length && <p className="muted">{t('cNoMedia')}</p>}
-        {photos.length > 0 && <div className="c-photos">{photos.map((m) => <a key={m.id} href={m.imageUrl} target="_blank" rel="noopener noreferrer"><img src={m.imageUrl} alt={`${t('image')}: ${m.name}`} loading="lazy" /></a>)}</div>}
+        {photos.length > 0 && <div className="c-photos">{photos.map((m) => <ViewLink key={m.id} url={m.imageUrl} name={m.name}><img src={m.imageUrl} alt={`${t('image')}: ${m.name}`} loading="lazy" /></ViewLink>)}</div>}
         {shelf.length > 0 && <ul className="c-shelf">{shelf.map((f) => (
-          <li key={f.id}><a href={f.url} target="_blank" rel="noopener noreferrer">{f.file ? <FileText size={18} aria-hidden /> : <Link2 size={18} aria-hidden />}<bdi>{f.label}</bdi></a></li>
+          <li key={f.id}><ViewLink url={f.url} name={f.label}>{f.file ? <FileText size={18} aria-hidden /> : <Link2 size={18} aria-hidden />}<bdi>{f.label}</bdi></ViewLink></li>
         ))}</ul>}
       </section>
 

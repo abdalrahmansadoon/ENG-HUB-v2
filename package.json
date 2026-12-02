@@ -16,6 +16,7 @@
     "firebase": "13.4.0",
     "katex": "0.19.1",
     "lucide-react": "1.81.0",
+    "pdfjs-dist": "5.4.149",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-router-dom": "7.18.7"

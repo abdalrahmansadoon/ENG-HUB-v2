@@ -1,6 +1,7 @@
 import { CalendarPlus, ChevronDown, ClipboardList, Copy, ExternalLink, Pencil, SendHorizontal, Trash2 } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { ViewLink } from '../viewer/ViewerProvider';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
 import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
@@ -128,10 +129,10 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
               {links.map((a, i) => {
                 const url = safeUrl(a.url);
                 const host = new URL(url).hostname;
-                return <li key={`${a.url}-${i}`}><a href={url} target="_blank" rel="noopener noreferrer" className="row link">
+                return <li key={`${a.url}-${i}`}><ViewLink url={url} name={a.name} className="row link">
                   <span className="tile small"><ExternalLink size={18} aria-hidden /></span>
                   <span className="row-main"><strong><bdi>{a.name}</bdi></strong>{a.name !== host && <span className="meta"><bdi dir="ltr">{host}</bdi></span>}</span>
-                </a></li>;
+                </ViewLink></li>;
               })}
             </ul>
           </section>}

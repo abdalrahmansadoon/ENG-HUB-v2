@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { ViewLink } from '../viewer/ViewerProvider';
 import { useCollection, useSession, useStore } from '../../data/context';
 import { useLog } from '../../data/log';
 import type { ChatReport } from '../../data/types';
@@ -27,8 +28,8 @@ export default function ChatReports({ reports, onNavigate }: { reports: ReturnTy
       <li key={r.id}>
         <p className="meta"><PersonButton uid={r.authorId} name={r.authorName}><strong><bdi>{r.authorName}</bdi></strong></PersonButton> <span>{t(r.kind === 'chat' ? 'cPrivateChat' : 'chat')}</span> <time>{formatShort(r.createdAt, lang)} {formatTime(r.createdAt, lang)}</time></p>
         <blockquote className="c-quote"><bdi>{r.text || (r.imageUrl ? t('cPhoto') : r.fileUrl ? r.fileName || t('cFile') : t('cShared'))}</bdi></blockquote>
-        {r.fileUrl && <a href={r.fileUrl} target="_blank" rel="noopener noreferrer"><bdi>{r.fileName || t('cFile')}</bdi></a>}
-        {r.imageUrl && <a href={r.imageUrl} target="_blank" rel="noopener noreferrer"><img src={r.imageUrl} alt={t('image')} loading="lazy" /></a>}
+        {r.fileUrl && <ViewLink url={r.fileUrl} name={r.fileName}><bdi>{r.fileName || t('cFile')}</bdi></ViewLink>}
+        {r.imageUrl && <ViewLink url={r.imageUrl}><img src={r.imageUrl} alt={t('image')} loading="lazy" /></ViewLink>}
         <p>{t('cReason')}: <bdi>{r.reason}</bdi></p>
         <p className="meta">{t('cReportedBy')}: <bdi>{r.name}</bdi></p>
         <div className="actions">

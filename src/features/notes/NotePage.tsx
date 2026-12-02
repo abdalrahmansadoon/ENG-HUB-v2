@@ -1,4 +1,5 @@
 import { Eye, Pencil, Trash2, X } from 'lucide-react';
+import { ViewLink } from '../viewer/ViewerProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
@@ -101,7 +102,7 @@ function Editor({ id, initial, existing }: { id: string; initial: Draft; existin
             {linked && <Link className="more" to={`/subjects/${linked.subjectId}/items/${linked.id}`}>{linked.title}</Link>}
           </p>
           {draft.body ? <RichText text={draft.body} /> : <p className="muted">{t('emptyNote')}</p>}
-          {draft.images.map((url, i) => <a key={url} href={url} target="_blank" rel="noopener noreferrer"><img src={url} alt={`${t('noteImage')} ${i + 1}`} loading="lazy" /></a>)}
+          {draft.images.map((url, i) => <ViewLink key={url} url={url} name={`${t('noteImage')} ${i + 1}`}><img src={url} alt={`${t('noteImage')} ${i + 1}`} loading="lazy" /></ViewLink>)}
           {parseTags(draft.tags).length > 0 && <p className="tag-list">{parseTags(draft.tags).map((x) => <Link key={x} className="tag" to={`/notes?tag=${encodeURIComponent(x)}`}>{x}</Link>)}</p>}
         </article>
       ) : (
