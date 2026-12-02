@@ -811,6 +811,24 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertFails(setDoc(at(sara(), 'chats/dm_omar_sara/messages/z'), message('sara', 'Sara')));
   });
 
+  it('تفاصيل الملف الشخصي: عامة افتراضياً، والخاصة لصاحبها والمشرف فقط', async () => {
+    await assertSucceeds(getDoc(at(sara(), 'probe8/r8')));
+    // غير موجود = عام
+    await assertSucceeds(getDoc(at(omar(), 'profileInfo/sara')));
+    await assertFails(getDoc(at(guest(), 'profileInfo/sara')));
+    await assertSucceeds(setDoc(at(sara(), 'profileInfo/sara'), { bio: 'طالبة', section: 'ج', visibility: 'public' }));
+    await assertSucceeds(getDoc(at(omar(), 'profileInfo/sara')));
+    await assertFails(setDoc(at(omar(), 'profileInfo/sara'), { bio: 'x', section: '', visibility: 'public' }));
+    await assertFails(setDoc(at(sara(), 'profileInfo/sara'), { bio: 'x', section: '', visibility: 'secret' }));
+    await assertFails(setDoc(at(sara(), 'profileInfo/sara'), { bio: 'x', section: '', visibility: 'public', admin: true }));
+    await assertFails(setDoc(at(sara(), 'profileInfo/sara'), { bio: 'x'.repeat(301), section: '', visibility: 'public' }));
+    await assertSucceeds(setDoc(at(sara(), 'profileInfo/sara'), { bio: 'طالبة', section: 'ج', visibility: 'private' }));
+    await assertFails(getDoc(at(omar(), 'profileInfo/sara')));
+    await assertSucceeds(getDoc(at(sara(), 'profileInfo/sara')));
+    await assertSucceeds(getDoc(at(admin(), 'profileInfo/sara')));
+    await assertFails(deleteDoc(at(sara(), 'profileInfo/sara')));
+  });
+
   it('أي مسار غير معرّف مرفوض', async () => {
     await assertFails(getDoc(doc(admin(), 'v2/other/subjects/calc')));
     await assertFails(setDoc(doc(admin(), 'whatever/x'), { a: 1 }));

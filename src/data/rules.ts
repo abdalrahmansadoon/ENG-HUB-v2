@@ -28,6 +28,7 @@ export function useRules() {
   const fifth = useProbe('probe5/r5', 'enghub.rules5');
   const sixth = useProbe('probe6/r6', 'enghub.rules6');
   const seventh = useProbe('probe7/r7', 'enghub.rules7');
+  const eighth = useProbe('probe8/r8', 'enghub.rules8');
   // كل إصدار يتضمن ما قبله.
   const rules6 = sixth.ok || seventh.ok;
   const rules5 = fifth.ok || rules6;
@@ -40,5 +41,6 @@ export function useRules() {
     rules5, rules5Old: fifth.refused,
     rules6, rules6Old: sixth.refused,
     rules7: seventh.ok, rules7Old: seventh.refused,
+    rules8: eighth.ok, rules8Old: eighth.refused,
   };
 }

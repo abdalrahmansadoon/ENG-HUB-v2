@@ -1,4 +1,4 @@
-import { MessageCircle, Pencil, UserCog, Volume2, VolumeX } from 'lucide-react';
+import { Lock, MessageCircle, Pencil, UserCog, Volume2, VolumeX } from 'lucide-react';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useDoc, useSession, useStore } from '../../data/context';
@@ -12,6 +12,7 @@ import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
 import { useChat } from '../chat/ChatProvider';
 import ConvAvatar from '../chat/ConvAvatar';
+import { useProfileInfo } from './useProfileInfo';
 
 interface Person { uid: string; name: string }
 const PersonContext = createContext<(person: Person) => void>(() => {});
@@ -53,6 +54,7 @@ function PersonCard({ person: { uid, name }, onClose }: { person: Person; onClos
   const mute = useDoc<Mute>(moderator ? `mutes/${uid}` : null);
   // البريد والحالة لمن يدير الأعضاء فقط، كما تسمح القواعد.
   const record = useDoc<Member>(can('members') ? `members/${uid}` : null);
+  const details = useProfileInfo(uid);
   const label = profile.data?.name ?? name;
   const gone = !profile.loading && !profile.error && !profile.data;
   const direct = rules7 && !own && profile.data ? convRoute('chat', openDm(uid)) : null;
@@ -72,6 +74,15 @@ function PersonCard({ person: { uid, name }, onClose }: { person: Person; onClos
         {record.data && <span className="tag">{t(statusKeys[record.data.status as keyof typeof statusKeys])}</span>}
         {gone && <p className="muted">{t('personGone')}</p>}
       </div>
+      {/* التفاصيل: الخاص لا يصل غير صاحبه والمشرف، والرفض يعني أنه خاص. */}
+      {details.hidden && <p className="notice person-private"><Lock size={16} aria-hidden /> {t('personPrivate')}</p>}
+      {details.info && (details.info.bio || details.info.section || details.info.visibility === 'private') && (
+        <section className="c-section person-info">
+          {details.info.visibility === 'private' && <p className="tag"><Lock size={13} aria-hidden /> {t(own ? 'privacyPrivateMine' : 'personPrivateAdmin')}</p>}
+          {details.info.section && <p><strong>{t('infoSection')}:</strong> <bdi>{details.info.section}</bdi></p>}
+          {details.info.bio && <p dir="auto" className="person-bio">{details.info.bio}</p>}
+        </section>
+      )}
       <Status loading={profile.loading} />
       <div className="person-actions">
         {own && <Link to="/profile" className="btn primary" onClick={onClose}><Pencil size={18} aria-hidden />{t('personMine')}</Link>}

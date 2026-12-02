@@ -23,7 +23,7 @@ CI (Node 24): `deploy.yml` tests, builds and deploys on push to `main`; `rules.y
 - Free plans only: no Cloud Functions or Firebase Storage. Push goes through `push-worker/` (Cloudflare Worker + D1).
 - The push worker holds no Firebase keys: it reads Firestore with the caller's ID token. A new notification type needs `pushEvents()` in `src/lib/push.ts`, `noticeFor()` in `push-worker/src/events.ts` and a test for each. Its URL lives in `src/lib/config.ts` only, never in the database. Deadline reminders are different: the client computes them (`src/lib/reminders.ts`), sends them with `/register`, and the worker's cron (`remind()`) delivers them; `/test` sends a test notification to the caller's own devices. The worker is deployed from a second repo (`enghub-push`, same `src/`, with its own `database_id`), so copy changes there too.
 - Subjects are data, not code. Task state is per student.
-- Keep existing data and older published rules working. Rules are published by hand, so a feature that needs new rules must detect them (`src/data/rules.ts`, `probeN/rN`) and degrade cleanly. Add a new probe only when the previous rules version has been published.
+- Keep existing data and older published rules working. Rules are published by hand, so a feature that needs new rules must detect them (`src/data/rules.ts`, `probeN/rN`) and degrade cleanly. Add a new probe only when the previous rules version has been published. Current probes: r2…r8 (`probe8/r8` = `profileInfo` privacy: bio/section, public or admins-only; absent doc = public).
 
 ## 1. Design tokens
 

@@ -42,3 +42,10 @@
 .sort-by { display: inline-flex; align-items: center; gap: .4rem; color: var(--soft); font-size: .85rem; }
 .sort-by select { min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--control); color: var(--ink); padding-inline: .6rem; font: inherit; }
 .group-head { flex-wrap: wrap; }
+.site-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; padding: 0; list-style: none; }
+.site-tile { display: grid; gap: .6rem; align-content: start; }
+.site-tile h3 { display: flex; align-items: center; gap: .5rem; font-size: 1.05rem; }
+.site-tile h3 svg { color: var(--primary); }
+.site-tile.is-off { opacity: .85; }
+.site-stats { display: flex; flex-wrap: wrap; gap: .4rem; }
+.site-tile .btn { justify-self: start; }

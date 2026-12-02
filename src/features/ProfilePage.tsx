@@ -1,4 +1,4 @@
-import { BadgeCheck, Bell, Camera, ChartColumn, CloudDownload, Download, KeyRound, LogOut, NotebookPen, Palette, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
+import { BadgeCheck, Bell, Camera, Lock, ChartColumn, CloudDownload, Download, KeyRound, LogOut, NotebookPen, Palette, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useBackend, useSession } from '../data/context';
@@ -12,6 +12,7 @@ import { usePrefs, type Theme } from '../ui/prefs';
 import { memberTone } from '../ui/tone';
 import { DeviceAlerts } from './inbox/DeviceAlerts';
 import { OfflineData } from './OfflineData';
+import ProfileDetails from './people/ProfileDetails';
 
 /** بطاقة قسم بعنوان وأيقونة، فتُقرأ الصفحة أقساماً لا قائمة طويلة. */
 function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
@@ -71,6 +72,9 @@ export default function ProfilePage() {
             <div><dt>{t('email')}</dt><dd dir="ltr">{user.email}</dd></div>
           </dl>
           {!demo && <button type="button" className="btn tonal" onClick={() => run(async () => { await auth.resetPassword(user.email); toast('resetSent'); })}><KeyRound size={18} aria-hidden />{t('profilePassword')}</button>}
+        </Section>
+        <Section icon={<Lock size={20} aria-hidden />} title={t('profilePrivacy')}>
+          <ProfileDetails />
         </Section>
         <Section icon={<Palette size={20} aria-hidden />} title={t('profileLook')}>
           <div className="two">

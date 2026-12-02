@@ -69,6 +69,8 @@ export interface Submission {
 export interface Comment { id: string; uid: string; name: string; text: string; createdAt: number }
 
 export interface Profile { id: string; name: string; photoURL: string }
+/** تفاصيل الملف الشخصي. غياب المستند يعني ملفاً عاماً فارغاً. */
+export interface ProfileInfo { id: string; bio: string; section: string; visibility: 'public' | 'private' }
 
 export interface Message {
   id: string; uid: string; name: string; text: string; imageUrl: string; replyTo: string; createdAt: number;

@@ -679,6 +679,27 @@ service cloud.firestore {
         allow update: if isSelf(uid) && validProfile() && (memberStatus() != 'suspended' || v2Admin());
       }
 
+      // مستند غير موجود؛ نجاح قراءته يعني أن قواعد خصوصية الملف الشخصي منشورة.
+      match /probe8/{docId} {
+        allow read: if signedIn();
+      }
+
+      // تفاصيل الملف الشخصي (نبذة وشعبة). عامة لأعضاء الدفعة ما لم يجعلها صاحبها خاصة، فلا يراها حينها غيره والمشرفون.
+      // الاسم والصورة يبقيان في profiles لأن الشات يحتاجهما. غياب المستند يعني ملفاً عاماً فارغاً.
+      match /profileInfo/{uid} {
+        function validInfo() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['bio', 'section', 'visibility'])
+            && text(d.bio, 0, 300) && text(d.section, 0, 40)
+            && d.visibility in ['public', 'private'];
+        }
+        allow read: if isSelf(uid) || can('members')
+          || (member() && (resource == null || resource.data.visibility == 'public'));
+        allow create: if isSelf(uid) && validInfo();
+        allow update: if isSelf(uid) && validInfo() && (memberStatus() != 'suspended' || v2Admin());
+        allow delete: if false;
+      }
+
       match /users/{uid}/progress/{itemId} {
         allow read, delete: if isSelf(uid);
         allow create, update: if isSelf(uid)

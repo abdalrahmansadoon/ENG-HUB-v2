@@ -27,6 +27,9 @@ export interface Session {
   /** القواعد تدعم المحادثات الخاصة والمجموعات وتفاعلات الرسائل */
   rules7: boolean;
   rules7Old: boolean;
+  /** القواعد تدعم خصوصية الملف الشخصي (profileInfo) */
+  rules8: boolean;
+  rules8Old: boolean;
   /** صلاحيات المشرف المساعد، إن وُجدت */
   staff: Staff | null;
   /** هل يحق له هذا الإجراء؟ المشرف الكامل يحق له كل شيء. subjectId يحصره في مادة ('' = عام). */

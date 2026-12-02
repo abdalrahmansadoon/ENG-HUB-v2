@@ -6,9 +6,10 @@ import ActivityLog from './ActivityLog';
 import Members from './Members';
 import Overview from './Overview';
 import Reports from './Reports';
+import Site from './Site';
 import { useDirectory } from './useDirectory';
 
-const tabKeys = { overview: 'overview', members: 'tabMembers', reports: 'tabReports', log: 'tabLog' } as const;
+const tabKeys = { overview: 'overview', site: 'tabSite', members: 'tabMembers', reports: 'tabReports', log: 'tabLog' } as const;
 export type AdminTab = keyof typeof tabKeys;
 
 export default function AdminPage() {
@@ -38,6 +39,7 @@ function Panel() {
         ))}
       </nav>
       {tab === 'overview' && <Overview directory={directory} open={open} />}
+      {tab === 'site' && <Site />}
       {tab === 'members' && <Members directory={directory} />}
       {tab === 'reports' && <Reports />}
       {tab === 'log' && <ActivityLog />}

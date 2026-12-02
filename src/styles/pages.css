@@ -236,3 +236,9 @@ label.answer:hover { border-color: var(--control); }
 .prof-facts dt { color: var(--soft); font-size: .8rem; }
 .prof-facts dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 420px) { .prof-hero { flex-direction: column; text-align: center; } .prof-id { justify-items: center; } .prof-tags { justify-content: center; } }
+.privacy { display: grid; gap: .6rem; border: 0; padding: 0; margin: 0; }
+.privacy legend { font-weight: 600; margin-bottom: .4rem; }
+.privacy .check span { display: grid; gap: .1rem; }
+.person-info { display: grid; gap: .4rem; }
+.person-bio { white-space: pre-wrap; overflow-wrap: anywhere; }
+.person-private { display: flex; align-items: center; gap: .4rem; }
