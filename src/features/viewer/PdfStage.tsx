@@ -13,7 +13,7 @@ async function open(url: string): Promise<PDFDocumentProxy> {
   pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
   // الخرائط والخطوط القياسية محلية: بدونها تُرسم الحروف العربية وغيرها من الخطوط غير المضمّنة مشوّهة أو متداخلة.
   const base = new URL('./pdfjs/', document.baseURI).href;
-  return pdfjs.getDocument({ url, withCredentials: false, cMapUrl: `${base}cmaps/`, cMapPacked: true, standardFontDataUrl: `${base}standard_fonts/`, useSystemFonts: true }).promise;
+  return pdfjs.getDocument({ url, withCredentials: false, cMapUrl: `${base}cmaps/`, cMapPacked: true, standardFontDataUrl: `${base}standard_fonts/`, useSystemFonts: false }).promise;
 }
 
 function Page({ doc, n, width, ratio, root, query }: { doc: PDFDocumentProxy; n: number; width: number; ratio: number; root: HTMLElement | null; query: string }) {
@@ -74,7 +74,7 @@ function Page({ doc, n, width, ratio, root, query }: { doc: PDFDocumentProxy; n:
     const wanted = normalize(query);
     spans.forEach((sp) => sp.classList.toggle('is-hit', !!wanted && normalize(sp.textContent ?? '').includes(wanted)));
   }, [query, drawn]);
-  return <div ref={box} className="vw-page" data-page={n} style={{ width, height: width * ratio }}>
+  return <div ref={box} className="vw-page" dir="ltr" lang="en" data-page={n} style={{ width, height: width * ratio }}>
     <canvas ref={canvas} style={{ width, height: width * ratio }} />
     <div ref={layer} className="textLayer vw-text-layer" />
   </div>;

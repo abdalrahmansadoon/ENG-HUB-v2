@@ -40,7 +40,6 @@
 .check.perm small { color: var(--soft); }
 
 .sort-by { display: inline-flex; align-items: center; gap: .4rem; color: var(--soft); font-size: .85rem; }
-.sort-by select { min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--control); color: var(--ink); padding-inline: .6rem; font: inherit; }
 .group-head { flex-wrap: wrap; }
 .site-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; padding: 0; list-style: none; }
 .site-tile { display: grid; gap: .6rem; align-content: start; }

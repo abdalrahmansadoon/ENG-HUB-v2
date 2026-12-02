@@ -282,3 +282,18 @@ dialog.viewer::backdrop { background: #000; }
 .vw-find input { width: min(11rem, 40vw); min-height: 40px; padding-inline: .5rem; background: #0d1411; color: inherit; border: 1px solid rgb(255 255 255 / .25); border-radius: var(--radius-s); }
 .vw-find-count { font-size: .8rem; min-width: 3rem; text-align: center; }
 .vw-find .icon-btn:disabled { opacity: .35; }
+
+/* عارض الملفات: أزرار واضحة على الخلفية الداكنة */
+.vw-head .icon-btn, .vw-toolbar .icon-btn { background: rgb(255 255 255 / .12); border: 1px solid rgb(255 255 255 / .22); color: #fff; }
+.vw-head .icon-btn:hover:not(:disabled), .vw-toolbar .icon-btn:hover:not(:disabled) { background: rgb(255 255 255 / .22); border-color: rgb(255 255 255 / .4); color: #fff; }
+.vw-head .icon-btn:focus-visible, .vw-toolbar .icon-btn:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+.vw-head .icon-btn:disabled, .vw-toolbar .icon-btn:disabled { opacity: .35; }
+.vw-head .icon-btn svg, .vw-toolbar .icon-btn svg { color: inherit; stroke: currentColor; }
+.vw-head { gap: .35rem; }
+.vw-toolbar { gap: .4rem .6rem; padding: .45rem .6rem; }
+.vw-zoom-label, .vw-page-no, .vw-find, .vw-find-count { color: #fff; }
+.vw-find input::placeholder, .vw-page-no input::placeholder { color: rgb(255 255 255 / .6); }
+.vw-find input, .vw-page-no input { color: #fff; border-color: rgb(255 255 255 / .3); }
+
+/* لوحة الرسم ترث اتجاه الصفحة وتباعد الحروف، فيُرسم النص مشوهاً. نعزلها كما رسمها المصدر. */
+.vw-page, .vw-page canvas { direction: ltr; letter-spacing: normal; word-spacing: normal; font-kerning: auto; text-rendering: auto; font-feature-settings: normal; }

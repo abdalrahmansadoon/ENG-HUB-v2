@@ -7,7 +7,7 @@ import { downloadCsv } from '../../lib/download';
 import type { Entry, EntryStatus } from '../../lib/members';
 import { normalize } from '../../lib/search';
 import { useFeedback } from '../../ui/feedback';
-import { Avatar, Empty, Status } from '../../ui/kit';
+import { Avatar, Empty, Status, Choice } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
 import { PersonButton } from '../people/Person';
@@ -55,11 +55,9 @@ export default function Members({ directory }: { directory: Directory }) {
       </div>
       <div className="group-head">
         <span role="status">{t('found')}: <bdi>{shown.length}</bdi></span>
-        <label className="sort-by">{t('sortBy')}
-          <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
-            <option value="status">{t('sortStatus')}</option><option value="name">{t('sortName')}</option><option value="new">{t('sortNew')}</option>
-          </select>
-        </label>
+        <div className="sort-by"><span>{t('sortBy')}</span>
+          <Choice<typeof sort> label={t('sortBy')} value={sort} onChange={setSort} options={[{ value: 'status', label: t('sortStatus') }, { value: 'name', label: t('sortName') }, { value: 'new', label: t('sortNew') }]} />
+        </div>
         {shown.length > 0 && <button type="button" className="btn small" onClick={exportCsv}><Download size={16} aria-hidden />{t('exportCsv')}</button>}
       </div>
       {!shown.length && <Empty title={t(filter === 'pending' && !needle ? 'noRequests' : 'noMatches')} />}

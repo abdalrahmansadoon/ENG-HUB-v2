@@ -179,7 +179,7 @@ function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, 
   // مصدر لا يجيب (مثل ملف درايف الخاص): نتخلى عنه ليظهر البديل بدل شاشة سوداء.
   useEffect(() => {
     if (!onGiveUp || loaded) return;
-    const id = window.setTimeout(onGiveUp, 7000);
+    const id = window.setTimeout(onGiveUp, 6000);
     return () => clearTimeout(id);
   }, [onGiveUp, loaded]);
   useEffect(() => { if (video.current) video.current.loop = looping; }, [looping]);
@@ -237,7 +237,7 @@ function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, 
 function DrivePlayer({ id, toggle, ...props }: Props & { id: string; toggle: ReactNode; onTheater(): void }) {
   const [fallback, setFallback] = useState(false);
   if (fallback) return <><div className="player"><iframe src={props.media.src} title={props.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div><div className="player-tools">{toggle}</div></>;
-  return <FilePlayer {...props} media={{ type: 'file', src: `https://drive.google.com/uc?export=download&id=${id}` }} toggle={toggle} onGiveUp={() => setFallback(true)} />;
+  return <FilePlayer {...props} media={{ type: 'file', src: `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t` }} toggle={toggle} onGiveUp={() => setFallback(true)} />;
 }
 
 /** فيميو: يُتحكم به برسائل المتصفح الرسمية. إن لم يستجب خلال 8 ثوانٍ يعود مشغله الأصلي. */
