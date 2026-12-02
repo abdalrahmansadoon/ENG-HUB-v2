@@ -7,7 +7,7 @@ import { startEase } from '../../lib/cards';
 import { formatShort, today } from '../../lib/dates';
 import { parseTags } from '../../lib/tags';
 import { useFeedback } from '../../ui/feedback';
-import { Dialog, Field, Form } from '../../ui/kit';
+import { Dialog, Field, Form, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import UploadField from '../../ui/UploadField';
 import { difficultyKeys, ratingKeys } from './labels';
@@ -51,9 +51,9 @@ export default function CardForm({ card, deckId, onClose }: { card?: Card; deckI
         ) : <UploadField label={t('addImage')} accept="image/*" only="image" onBusy={setUploading} onUploaded={(url) => setImage(url)} />}
         <div className="two">
           <Field label={t('difficulty')}>
-            <select value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
+            <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value as Difficulty)}>
               {(['easy', 'medium', 'hard'] as const).map((d) => <option key={d} value={d}>{t(difficultyKeys[d])}</option>)}
-            </select>
+            </Select>
           </Field>
           <Field label={t('tags')} hint={t('optional')}><input maxLength={300} dir="auto" value={tags} onChange={(e) => setTags(e.target.value)} /></Field>
         </div>

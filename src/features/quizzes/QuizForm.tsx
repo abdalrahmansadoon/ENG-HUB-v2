@@ -9,7 +9,7 @@ import { accepted, isManual, MAX_ATTEMPTS, parseNumber, picked, round, toggle, t
 import { byLecture } from '../../lib/lectures';
 import { safeUrl } from '../../lib/video';
 import { useFeedback } from '../../ui/feedback';
-import { Dialog, Field, Form } from '../../ui/kit';
+import { Dialog, Field, Form, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import UploadField from '../../ui/UploadField';
 import { useSubjects } from '../useSubjects';
@@ -152,8 +152,8 @@ export default function QuizForm({ subjectId: initial, quiz: existing, answerKey
       <Form onSubmit={save} submitLabel={t('save')} disabled={uploads > 0}>
         <Field label={t('title')}><input required maxLength={140} value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
         <div className="two">
-          <Field label={t('subject')}><select value={subjectId} onChange={(e) => setSubject(e.target.value)}><option value="">{scope ? t('chooseSubject') : t('general')}</option>{subjectChoices.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}</select></Field>
-          <Field label={t('quizType')}><select value={kind} onChange={(e) => setKind(e.target.value as 'mcq' | 'pdf')}><option value="mcq">{t('questionsKind')}</option><option value="pdf">{t('pdf')}</option></select></Field>
+          <Field label={t('subject')}><Select value={subjectId} onChange={(e) => setSubject(e.target.value)}><option value="">{scope ? t('chooseSubject') : t('general')}</option>{subjectChoices.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}</Select></Field>
+          <Field label={t('quizType')}><Select value={kind} onChange={(e) => setKind(e.target.value as 'mcq' | 'pdf')}><option value="mcq">{t('questionsKind')}</option><option value="pdf">{t('pdf')}</option></Select></Field>
         </div>
         <Field label={t('description')} hint={t('optional')}><textarea rows={2} maxLength={2000} dir="auto" value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
         {kind === 'pdf' && (
@@ -168,15 +168,15 @@ export default function QuizForm({ subjectId: initial, quiz: existing, answerKey
           {rules5 ? (
             <>
               <div className="two">
-                <Field label={t('quizMode')}><select value={set.mode} onChange={(e) => {
+                <Field label={t('quizMode')}><Select value={set.mode} onChange={(e) => {
                   const mode = e.target.value as QuizMode;
                   // التدريب يعاد كثيراً وتظهر إجاباته فوراً.
                   change(mode === 'practice' ? { mode, attempts: MAX_ATTEMPTS, reveal: 'submit' } : { mode, ...(set.mode === 'practice' ? { attempts: 1 } : {}) });
                 }}>
                   <option value="exam">{t('modeExam')}</option><option value="practice">{t('modePractice')}</option><option value="assignment">{t('modeAssignment')}</option>
-                </select></Field>
-                <Field label={t('attemptsAllowed')}><select value={set.attempts} onChange={(e) => change({ attempts: Number(e.target.value) })}>
-                  {Array.from({ length: MAX_ATTEMPTS }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</select></Field>
+                </Select></Field>
+                <Field label={t('attemptsAllowed')}><Select value={String(set.attempts)} onChange={(e) => change({ attempts: Number(e.target.value) })}>
+                  {Array.from({ length: MAX_ATTEMPTS }, (_, i) => <option key={i} value={i + 1}>{i + 1}</option>)}</Select></Field>
               </div>
               {set.mode === 'practice' && <p className="muted">{t('practiceHint')}</p>}
               <div className="two">
@@ -187,8 +187,8 @@ export default function QuizForm({ subjectId: initial, quiz: existing, answerKey
                 <Field label={t('opensAtLabel')} hint={t('optional')}><input type="datetime-local" value={set.opensAt} onChange={(e) => change({ opensAt: e.target.value })} /></Field>
                 <Field label={t('closesAtLabel')} hint={t('optional')}><input type="datetime-local" value={set.closesAt} onChange={(e) => change({ closesAt: e.target.value })} /></Field>
               </div>
-              {kind === 'mcq' && <Field label={t('revealLabel')}><select value={set.reveal} onChange={(e) => change({ reveal: e.target.value as Reveal })}>
-                <option value="submit">{t('revealSubmit')}</option><option value="end">{t('revealEnd')}</option><option value="never">{t('revealNever')}</option></select></Field>}
+              {kind === 'mcq' && <Field label={t('revealLabel')}><Select value={set.reveal} onChange={(e) => change({ reveal: e.target.value as Reveal })}>
+                <option value="submit">{t('revealSubmit')}</option><option value="end">{t('revealEnd')}</option><option value="never">{t('revealNever')}</option></Select></Field>}
               {kind === 'mcq' && set.reveal === 'submit' && set.attempts > 1 && <p className="muted">{t('revealManyHint')}</p>}
               {kind === 'mcq' && <label className="check"><input type="checkbox" checked={set.shuffle} onChange={(e) => change({ shuffle: e.target.checked })} /><span>{t('shuffleQuestions')}</span></label>}
             </>
@@ -206,8 +206,8 @@ export default function QuizForm({ subjectId: initial, quiz: existing, answerKey
               <fieldset key={q.key} aria-invalid={bad === q.key || undefined}>
                 <legend>{t('question')} {n + 1}</legend>
                 <div className="type-row">
-                  <Field label={t('qType')}><select value={q.type} onChange={(e) => patch(q.key, { type: e.target.value as QuestionType, correct: 0 })}>
-                    {types.map((type) => <option key={type} value={type}>{t(typeKeys[type])}</option>)}</select></Field>
+                  <Field label={t('qType')}><Select value={q.type} onChange={(e) => patch(q.key, { type: e.target.value as QuestionType, correct: 0 })}>
+                    {types.map((type) => <option key={type} value={type}>{t(typeKeys[type])}</option>)}</Select></Field>
                   <Field label={t('mark')}><input inputMode="decimal" dir="ltr" value={q.marks} onChange={(e) => patch(q.key, { marks: e.target.value })} /></Field>
                 </div>
                 <textarea ref={(el) => { if (el) fields.current.set(q.key, el); else fields.current.delete(q.key); }} rows={2} maxLength={2000} dir="auto"
@@ -248,8 +248,8 @@ export default function QuizForm({ subjectId: initial, quiz: existing, answerKey
                   <Field label={t('code')}><textarea rows={3} maxLength={3000} dir="ltr" spellCheck={false} className="code-input" value={q.code} onChange={(e) => patch(q.key, { code: e.target.value })} /></Field>
                   <Field label={t('explanation')}><textarea rows={2} maxLength={2000} dir="auto" value={q.explanation} onChange={(e) => patch(q.key, { explanation: e.target.value })} /></Field>
                   <div className="two">
-                    <Field label={t('difficulty')}><select value={q.level} onChange={(e) => patch(q.key, { level: e.target.value as Draft['level'] })}>
-                      <option value="">{t('noLevel')}</option><option value="easy">{t('dfEasy')}</option><option value="medium">{t('dfMedium')}</option><option value="hard">{t('dfHard')}</option></select></Field>
+                    <Field label={t('difficulty')}><Select value={q.level} onChange={(e) => patch(q.key, { level: e.target.value as Draft['level'] })}>
+                      <option value="">{t('noLevel')}</option><option value="easy">{t('dfEasy')}</option><option value="medium">{t('dfMedium')}</option><option value="hard">{t('dfHard')}</option></Select></Field>
                     <Field label={t('tags')} hint={t('tagsHint')}><input maxLength={200} dir="auto" value={q.tags} onChange={(e) => patch(q.key, { tags: e.target.value })} /></Field>
                   </div>
                 </details>

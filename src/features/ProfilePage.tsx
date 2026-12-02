@@ -7,7 +7,7 @@ import type { Lang } from '../lib/i18n';
 import { install, isIos, isStandalone, offersApk, useCanInstall } from '../lib/pwa';
 import { ApkLink } from '../ui/ApkLink';
 import { useFeedback } from '../ui/feedback';
-import { Avatar, Field, Form } from '../ui/kit';
+import { Avatar, Field, Form, Select } from '../ui/kit';
 import { usePrefs, type Theme } from '../ui/prefs';
 import { memberTone } from '../ui/tone';
 import { DeviceAlerts } from './inbox/DeviceAlerts';
@@ -78,9 +78,9 @@ export default function ProfilePage() {
         </Section>
         <Section icon={<Palette size={20} aria-hidden />} title={t('profileLook')}>
           <div className="two">
-            <Field label={t('language')}><select value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="ar">العربية</option><option value="en">English</option></select></Field>
-            <Field label={t('clockFormat')}><select value={clock} onChange={(e) => setClock(e.target.value as '12' | '24')}><option value="12">{t('clock12')}</option><option value="24">{t('clock24')}</option></select></Field>
-            <Field label={t('theme')}><select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}><option value="system">{t('themeSystem')}</option><option value="light">{t('themeLight')}</option><option value="dark">{t('themeDark')}</option></select></Field>
+            <Field label={t('language')}><Select value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="ar">العربية</option><option value="en">English</option></Select></Field>
+            <Field label={t('clockFormat')}><Select value={clock} onChange={(e) => setClock(e.target.value as '12' | '24')}><option value="12">{t('clock12')}</option><option value="24">{t('clock24')}</option></Select></Field>
+            <Field label={t('theme')}><Select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}><option value="system">{t('themeSystem')}</option><option value="light">{t('themeLight')}</option><option value="dark">{t('themeDark')}</option></Select></Field>
           </div>
         </Section>
         <Section icon={<Bell size={20} aria-hidden />} title={t('notifications')}>

@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { formatShort } from '../../lib/dates';
 import { splitMath } from '../../lib/math';
 import { normalize } from '../../lib/search';
-import { Empty, PageHead, Status } from '../../ui/kit';
+import { Empty, PageHead, Status, Select } from '../../ui/kit';
 import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
@@ -39,15 +39,15 @@ function List() {
       <div className="filter-bar">
         <label className="search"><Search size={18} aria-hidden /><input type="search" aria-label={t('searchNotes')} placeholder={t('searchNotes')} value={text} onChange={(e) => setText(e.target.value)} /></label>
         <div className="filters">
-          <select aria-label={t('subject')} value={subject} onChange={(e) => set('subject', e.target.value)}>
+          <Select aria-label={t('subject')} value={subject} onChange={(e) => set('subject', e.target.value)}>
             <option value="">{t('allSubjects')}</option>
             <option value="general">{t('general')}</option>
             {used.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-          </select>
-          {tags.length > 0 && <select aria-label={t('tag')} value={tag} onChange={(e) => set('tag', e.target.value)}>
+          </Select>
+          {tags.length > 0 && <Select aria-label={t('tag')} value={tag} onChange={(e) => set('tag', e.target.value)}>
             <option value="">{t('allTags')}</option>
             {tags.map((x) => <option key={x} value={x}>{x}</option>)}
-          </select>}
+          </Select>}
         </div>
       </div>
       <p className="sr" role="status">{t('found')}: {found.length}</p>

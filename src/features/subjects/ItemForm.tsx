@@ -8,7 +8,7 @@ import { partsOf } from '../../lib/lectures';
 import { safeUrl } from '../../lib/video';
 import { REQUIRED_DEFAULT } from '../../lib/watch';
 import { useFeedback } from '../../ui/feedback';
-import { Dialog, Field, Form } from '../../ui/kit';
+import { Dialog, Field, Form, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import UploadField from '../../ui/UploadField';
 import { categories } from './terms';
@@ -89,11 +89,11 @@ export default function ItemForm({ item, subjectId, category: initial, onClose }
       <Form onSubmit={save} submitLabel={t('save')} disabled={uploads > 0}>
         <Field label={t('title')}><input required maxLength={140} pattern=".*\S.*" value={title} onChange={(e) => setTitle(e.target.value)} /></Field>
         <div className="two">
-          <Field label={t('section')}><select value={category} onChange={(e) => setCategory(e.target.value as ItemCategory)}>{categories.map((c) => <option key={c} value={c}>{t(c)}</option>)}</select></Field>
+          <Field label={t('section')}><Select value={category} onChange={(e) => setCategory(e.target.value as ItemCategory)}>{categories.map((c) => <option key={c} value={c}>{t(c)}</option>)}</Select></Field>
           <Field label={t('group')} hint={t('optional')}><input maxLength={80} value={group} onChange={(e) => setGroup(e.target.value)} /></Field>
         </div>
         {lecture && <div className="two">
-          {!!subject.data?.lecturers?.length && <Field label={t('lecturer')} hint={t('optional')}><select value={lecturerId} onChange={(e) => setLecturer(e.target.value)}><option value="">{t('none')}</option>{subject.data.lecturers.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</select></Field>}
+          {!!subject.data?.lecturers?.length && <Field label={t('lecturer')} hint={t('optional')}><Select value={lecturerId} onChange={(e) => setLecturer(e.target.value)}><option value="">{t('none')}</option>{subject.data.lecturers.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>}
           <Field label={t('lectureNo')} hint={t('optional')}><input type="number" min={1} max={999} inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value)} /></Field>
         </div>}
         {!many ? partFields(parts[0], 0) : parts.map((p, i) => (

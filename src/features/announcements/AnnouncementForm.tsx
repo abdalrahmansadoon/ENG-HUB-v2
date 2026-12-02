@@ -4,7 +4,7 @@ import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
 import type { Announcement, AnnouncementKind } from '../../data/types';
 import { useFeedback } from '../../ui/feedback';
-import { Dialog, Field, Form } from '../../ui/kit';
+import { Dialog, Field, Form, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 import { kindKeys } from './useAnnouncements';
@@ -35,15 +35,15 @@ export default function AnnouncementForm({ item, onClose }: { item?: Announcemen
         <Field label={t('details')} hint={t('optional')}><textarea rows={4} maxLength={4000} value={body} onChange={(e) => setBody(e.target.value)} /></Field>
         <div className="two">
           <Field label={t('announcementKind')}>
-            <select value={kind} onChange={(e) => setKind(e.target.value as AnnouncementKind)}>
+            <Select value={kind} onChange={(e) => setKind(e.target.value as AnnouncementKind)}>
               {(Object.keys(kindKeys) as AnnouncementKind[]).map((k) => <option key={k} value={k}>{t(kindKeys[k])}</option>)}
-            </select>
+            </Select>
           </Field>
           <Field label={t('subject')}>
-            <select value={subjectId} onChange={(e) => setSubject(e.target.value)}>
+            <Select value={subjectId} onChange={(e) => setSubject(e.target.value)}>
               <option value="">{t('general')}</option>
               {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-            </select>
+            </Select>
           </Field>
           <Field label={t('eventDate')} hint={t('showsInCalendar')}><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         </div>

@@ -3,7 +3,7 @@ import { useSession, useStore } from '../../data/context';
 import { NOW } from '../../data/store';
 import type { Deck } from '../../data/types';
 import { useFeedback } from '../../ui/feedback';
-import { Dialog, Field, Form } from '../../ui/kit';
+import { Dialog, Field, Form, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 
@@ -25,10 +25,10 @@ export default function DeckForm({ deck, onClose, onSaved }: { deck?: Deck; onCl
       }}>
         <Field label={t('deckName')}><input required maxLength={80} pattern=".*\S.*" value={name} onChange={(e) => setName(e.target.value)} /></Field>
         <Field label={t('subject')}>
-          <select value={subjectId} onChange={(e) => setSubject(e.target.value)}>
+          <Select value={subjectId} onChange={(e) => setSubject(e.target.value)}>
             <option value="">{t('general')}</option>
             {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-          </select>
+          </Select>
         </Field>
       </Form>
     </Dialog>

@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useSession } from '../../data/context';
 import type { Key } from '../../lib/i18n';
 import { remember, search, searchTypes, type Entry, type SearchType } from '../../lib/search';
-import { Dialog } from '../../ui/kit';
+import { Dialog, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { useSearchEntries } from './useSearchEntries';
 
@@ -76,14 +76,14 @@ export default function SearchDialog({ onClose }: { onClose(): void }) {
           value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown={keys} />
       </label>
       <div className="filters">
-        <select aria-label={t('resultType')} value={type} onChange={(e) => { setType(e.target.value as SearchType | ''); setActive(0); }}>
+        <Select aria-label={t('resultType')} value={type} onChange={(e) => { setType(e.target.value as SearchType | ''); setActive(0); }}>
           <option value="">{t('allTypes')}</option>
           {searchTypes.map((k) => <option key={k} value={k}>{t(typeKeys[k])}</option>)}
-        </select>
-        <select aria-label={t('subject')} value={subject} onChange={(e) => { setSubject(e.target.value); setActive(0); }}>
+        </Select>
+        <Select aria-label={t('subject')} value={subject} onChange={(e) => { setSubject(e.target.value); setActive(0); }}>
           <option value="">{t('allSubjects')}</option>
           {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-        </select>
+        </Select>
       </div>
       <p className="muted" role="status">{loading ? t('loading') : searching ? `${t('found')}: ${total}` : t('searchHint')}</p>
       {failed && <p className="notice">{t('searchPartial')}</p>}

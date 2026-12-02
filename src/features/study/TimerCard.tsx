@@ -1,7 +1,7 @@
 import { Pause, Play, RotateCcw, Save, SkipForward, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
 import { clock, limits, type Phase, type PomodoroSettings } from '../../lib/pomodoro';
-import { Dialog, Field, Form } from '../../ui/kit';
+import { Dialog, Field, Form, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 import { phaseKeys, usePomodoro, useRemaining } from './pomodoro';
@@ -75,10 +75,10 @@ export default function TimerCard() {
         <button type="button" className="btn on-mat" onClick={pomodoro.skip}><SkipForward size={18} aria-hidden />{t('skipPhase')}</button>
       </div>
       <div className="timer-fields">
-        <select aria-label={t('subject')} value={timer.subjectId} onChange={(e) => pomodoro.describe(e.target.value, timer.goal)}>
+        <Select aria-label={t('subject')} value={timer.subjectId} onChange={(e) => pomodoro.describe(e.target.value, timer.goal)}>
           <option value="">{t('general')}</option>
           {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-        </select>
+        </Select>
         <input aria-label={t('sessionGoal')} placeholder={t('goalPlaceholder')} maxLength={200} value={timer.goal} onChange={(e) => pomodoro.describe(timer.subjectId, e.target.value)} />
         <button type="button" className="btn on-mat" onClick={() => setEditing(true)}><SlidersHorizontal size={18} aria-hidden />{t('timerSettings')}</button>
       </div>

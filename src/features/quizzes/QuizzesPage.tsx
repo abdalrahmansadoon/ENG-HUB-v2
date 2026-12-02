@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSession } from '../../data/context';
 import { windowState } from '../../lib/quiz';
-import { Empty, PageHead, Status } from '../../ui/kit';
+import { Empty, PageHead, Status, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 import QuizForm from './QuizForm';
@@ -24,10 +24,10 @@ export default function QuizzesPage() {
     <>
       <PageHead title={t('quizzes')}>{can('quizzes') && <button className="btn tonal small" onClick={() => setAdding(true)}><Plus size={18} aria-hidden />{t('newQuiz')}</button>}</PageHead>
       <div className="filters">
-        <select aria-label={t('subject')} value={filter} onChange={(e) => setParams(e.target.value ? { subject: e.target.value } : {}, { replace: true })}>
+        <Select aria-label={t('subject')} value={filter} onChange={(e) => setParams(e.target.value ? { subject: e.target.value } : {}, { replace: true })}>
           <option value="">{t('allSubjects')}</option>
           {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-        </select>
+        </Select>
       </div>
       <Status loading={quizzes.loading} error={quizzes.error} />
       {!quizzes.loading && !quizzes.error && !shown.length && <Empty title={t('noQuizzes')} />}

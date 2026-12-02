@@ -152,3 +152,18 @@ dialog::backdrop { background: rgb(5 20 15 / .6); }
 .choice-list li:hover, .choice-list li:focus-visible { background: var(--surface-2); outline: none; }
 .choice-list li:focus-visible { box-shadow: inset 0 0 0 2px var(--primary); }
 .choice-list li[aria-selected='true'] { background: var(--primary-soft); color: var(--on-primary-soft); font-weight: 700; }
+.choice-btn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+.field .choice, .field .choice-btn { display: flex; width: 100%; }
+.field .choice-btn { min-height: 48px; font-weight: 400; font-size: 1rem; background: var(--control-bg, var(--surface)); }
+.filters .choice { flex: 0 1 auto; min-width: 9rem; max-width: min(100%, 18rem); }
+.filters .choice-btn { width: 100%; }
+.filter-bar .filters .choice { flex: 1 1 9rem; max-width: none; min-width: 0; }
+.choice-list { max-height: 18rem; overflow-y: auto; overscroll-behavior: contain; min-width: max(100%, 10rem); max-width: min(92vw, 24rem); }
+.choice-list li span { white-space: normal; }
+.choice.is-up .choice-list { inset-block-start: auto; inset-block-end: calc(100% + .35rem); }
+.timer-fields .choice-btn { background: var(--mat-raised); color: var(--on-mat); border-color: var(--mat-line-strong); }
+.timer-fields .choice-btn svg { color: var(--on-mat-soft); }
+.timer-fields .choice-list { background: var(--mat-raised); border-color: var(--mat-line-strong); color: var(--on-mat); }
+.timer-fields .choice-list li:hover, .timer-fields .choice-list li:focus-visible { background: var(--mat-line); }
+.timer-fields .choice-list li[aria-selected='true'] { background: var(--signal); color: var(--on-signal); }
+@media (prefers-reduced-motion: reduce) { .choice-btn svg { transition: none; } }

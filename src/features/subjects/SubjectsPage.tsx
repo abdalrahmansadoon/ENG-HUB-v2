@@ -7,7 +7,7 @@ import type { Item, Progress } from '../../data/types';
 import { itemKind } from '../../lib/video';
 import { useFeedback } from '../../ui/feedback';
 import { SubjectIcon } from '../../ui/icons';
-import { Empty, Meter, PageHead, Status } from '../../ui/kit';
+import { Empty, Meter, PageHead, Status, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { toneOf } from '../../ui/tone';
 import { useSubjects } from '../useSubjects';
@@ -67,8 +67,8 @@ export default function SubjectsPage() {
       ) : (
         <>
           <div className="filters">
-            <select aria-label={t('year')} value={year} onChange={(e) => select('year', e.target.value)}>{years.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</select>
-            <select aria-label={t('term')} value={term} onChange={(e) => select('term', e.target.value)}>{terms.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</select>
+            <Select aria-label={t('year')} value={year} onChange={(e) => select('year', e.target.value)}>{years.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</Select>
+            <Select aria-label={t('term')} value={term} onChange={(e) => select('term', e.target.value)}>{terms.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</Select>
           </div>
           <Status loading={subjects.loading} error={subjects.error ?? items.error} />
           {!subjects.loading && !subjects.error && !shown.length && (

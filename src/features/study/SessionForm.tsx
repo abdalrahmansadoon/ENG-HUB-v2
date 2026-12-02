@@ -6,7 +6,7 @@ import type { SessionStatus, StudySession } from '../../data/types';
 import { today } from '../../lib/dates';
 import type { Key } from '../../lib/i18n';
 import { useFeedback } from '../../ui/feedback';
-import { Dialog, Field, Form } from '../../ui/kit';
+import { Dialog, Field, Form, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { useTasks } from '../tasks/useTasks';
 import { useSubjects } from '../useSubjects';
@@ -54,20 +54,20 @@ export default function SessionForm({ session, preset, onClose }: Props) {
         </div>
         <div className="two">
           <Field label={t('subject')}>
-            <select value={subjectId} onChange={(e) => { setSubject(e.target.value); setTask(''); }}>
+            <Select value={subjectId} onChange={(e) => { setSubject(e.target.value); setTask(''); }}>
               <option value="">{t('general')}</option>
               {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-            </select>
+            </Select>
           </Field>
           {open.length > 0 && <Field label={t('relatedTask')} hint={t('optional')}>
-            <select value={taskId} onChange={(e) => {
+            <Select value={taskId} onChange={(e) => {
               const task = open.find((x) => x.id === e.target.value);
               setTask(e.target.value);
               if (task) { setSubject(task.subjectId); if (!goal) setGoal(task.title.slice(0, 200)); }
             }}>
               <option value="">{t('none')}</option>
               {open.map((x) => <option key={x.id} value={x.id}>{x.title}</option>)}
-            </select>
+            </Select>
           </Field>}
           <Field label={t('date')}><input type="date" required value={date} onChange={(e) => setDate(e.target.value)} /></Field>
           <Field label={t('startTime')} hint={t('optional')}><input type="time" value={start} onChange={(e) => setStart(e.target.value)} /></Field>

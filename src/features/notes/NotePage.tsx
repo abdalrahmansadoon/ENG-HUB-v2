@@ -7,7 +7,7 @@ import { NOW, type Data } from '../../data/store';
 import type { Item, Note } from '../../data/types';
 import { parseTags } from '../../lib/tags';
 import { useFeedback } from '../../ui/feedback';
-import { BackLink, Empty, Field, Status } from '../../ui/kit';
+import { BackLink, Empty, Field, Status, Select } from '../../ui/kit';
 import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
 import UploadField from '../../ui/UploadField';
@@ -111,16 +111,16 @@ function Editor({ id, initial, existing }: { id: string; initial: Draft; existin
           <input className="note-title" aria-label={t('title')} placeholder={t('title')} dir="auto" maxLength={140} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
           <div className="two">
             <Field label={t('subject')}>
-              <select value={draft.subjectId} onChange={(e) => set({ subjectId: e.target.value, itemId: '' })}>
+              <Select value={draft.subjectId} onChange={(e) => set({ subjectId: e.target.value, itemId: '' })}>
                 <option value="">{t('general')}</option>
                 {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-              </select>
+              </Select>
             </Field>
             {draft.subjectId && <Field label={t('relatedItem')} hint={t('optional')}>
-              <select value={draft.itemId} onChange={(e) => set({ itemId: e.target.value })}>
+              <Select value={draft.itemId} onChange={(e) => set({ itemId: e.target.value })}>
                 <option value="">{t('none')}</option>
                 {items.data.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}
-              </select>
+              </Select>
             </Field>}
             <Field label={t('tags')} hint={t('tagsHint')}><input maxLength={300} dir="auto" value={draft.tags} onChange={(e) => set({ tags: e.target.value })} /></Field>
           </div>

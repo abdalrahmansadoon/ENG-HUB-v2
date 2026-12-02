@@ -5,7 +5,7 @@ import { useSession } from '../../data/context';
 import type { Task } from '../../data/types';
 import { addDays, formatDate, formatDay, today, weekday } from '../../lib/dates';
 import { bucketOf, filterTasks, noFilters, priorities, type Filters } from '../../lib/tasks';
-import { Empty, Meter, PageHead, Status } from '../../ui/kit';
+import { Empty, Meter, PageHead, Status, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 import { taskPath } from './actions';
@@ -67,21 +67,21 @@ function AllTasks({ list }: { list: List }) {
       <div className="filter-bar">
         <label className="search"><Search size={18} aria-hidden /><input type="search" aria-label={t('searchTasks')} placeholder={t('searchTasks')} value={f.text} onChange={(e) => set('text', e.target.value)} /></label>
         <div className="filters">
-          <select aria-label={t('status')} value={f.status} onChange={(e) => set('status', e.target.value)}>
+          <Select aria-label={t('status')} value={f.status} onChange={(e) => set('status', e.target.value)}>
             {([['all', 'flAll'], ['open', 'flOpen'], ['late', 'flLate'], ['waiting', 'flWaiting'], ['done', 'flDone']] as const).map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}
-          </select>
-          <select aria-label={t('subject')} value={f.subject} onChange={(e) => set('subject', e.target.value)}>
+          </Select>
+          <Select aria-label={t('subject')} value={f.subject} onChange={(e) => set('subject', e.target.value)}>
             <option value="">{t('allSubjects')}</option>
             <option value="general">{t('general')}</option>
             {subjects.data.filter((s) => list.ready.some((x) => x.subjectId === s.id)).map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-          </select>
-          <select aria-label={t('priority')} value={f.priority} onChange={(e) => set('priority', e.target.value)}>
+          </Select>
+          <Select aria-label={t('priority')} value={f.priority} onChange={(e) => set('priority', e.target.value)}>
             <option value="">{t('allPriorities')}</option>
             {priorities.map((p) => <option key={p} value={p}>{t(priorityKeys[p])}</option>)}
-          </select>
-          <select aria-label={t('scopeAll')} value={f.scope} onChange={(e) => set('scope', e.target.value)}>
+          </Select>
+          <Select aria-label={t('scopeAll')} value={f.scope} onChange={(e) => set('scope', e.target.value)}>
             {([['all', 'scopeAll'], ['class', 'scopeClass'], ['personal', 'scopePersonal'], ['created', 'scopeCreated']] as const).map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}
-          </select>
+          </Select>
         </div>
       </div>
       <div className="group-head">

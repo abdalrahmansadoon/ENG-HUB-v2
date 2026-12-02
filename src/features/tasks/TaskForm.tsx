@@ -8,7 +8,7 @@ import { addDays, today, weekday } from '../../lib/dates';
 import { occurrences, priorities, type Repeat } from '../../lib/tasks';
 import { safeUrl } from '../../lib/video';
 import { useFeedback } from '../../ui/feedback';
-import { Dialog, Field, Form } from '../../ui/kit';
+import { Dialog, Field, Form, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import UploadField from '../../ui/UploadField';
 import { useSubjects } from '../useSubjects';
@@ -125,21 +125,21 @@ export default function TaskForm({ task, copy, later = [], own = false, subjectI
         <Field label={t('details')} hint={t('optional')}><textarea rows={3} maxLength={2000} value={details} onChange={(e) => setDetails(e.target.value)} /></Field>
         <div className="two">
           <Field label={t('subject')}>
-            <select value={subjectId} onChange={(e) => { setSubject(e.target.value); setItem(''); setQuiz(''); }}>
+            <Select value={subjectId} onChange={(e) => { setSubject(e.target.value); setItem(''); setQuiz(''); }}>
               <option value="">{scope ? t('chooseSubject') : t('general')}</option>
               {subjectChoices.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-            </select>
+            </Select>
           </Field>
           <Field label={t('dueDate')}><input type="date" required value={dueDate} onChange={(e) => setDue(e.target.value)} /></Field>
           <Field label={t('priority')}>
-            <select value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
+            <Select value={priority} onChange={(e) => setPriority(e.target.value as Priority)}>
               {priorities.map((p) => <option key={p} value={p}>{t(priorityKeys[p])}</option>)}
-            </select>
+            </Select>
           </Field>
           {!task && <Field label={t('repeat')}>
-            <select value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat)}>
+            <Select value={repeat} onChange={(e) => setRepeat(e.target.value as Repeat)}>
               {([['none', 'rpNone'], ['daily', 'rpDaily'], ['weekly', 'rpWeekly'], ['monthly', 'rpMonthly'], ['days', 'rpDays']] as const).map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}
-            </select>
+            </Select>
           </Field>}
         </div>
         {!task && repeat !== 'none' && <div className="form repeat-box">
@@ -182,16 +182,16 @@ export default function TaskForm({ task, copy, later = [], own = false, subjectI
             <Field label={t('startDate')} hint={t('optional')}><input type="date" max={dueDate} value={startDate} onChange={(e) => setStart(e.target.value)} /></Field>
             <Field label={t('criteria')} hint={t('optional')}><input maxLength={300} value={criteria} onChange={(e) => setCriteria(e.target.value)} /></Field>
             {subjectId && <Field label={t('relatedItem')} hint={t('optional')}>
-              <select value={itemId} onChange={(e) => setItem(e.target.value)}>
+              <Select value={itemId} onChange={(e) => setItem(e.target.value)}>
                 <option value="">{t('none')}</option>
                 {items.data.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}
-              </select>
+              </Select>
             </Field>}
             {subjectQuizzes.length > 0 && <Field label={t('relatedQuiz')} hint={t('optional')}>
-              <select value={quizId} onChange={(e) => setQuiz(e.target.value)}>
+              <Select value={quizId} onChange={(e) => setQuiz(e.target.value)}>
                 <option value="">{t('none')}</option>
                 {subjectQuizzes.map((q) => <option key={q.id} value={q.id}>{q.title}</option>)}
-              </select>
+              </Select>
             </Field>}
             <fieldset>
               <legend>{t('attachments')}</legend>

@@ -5,7 +5,7 @@ import { useCollection, useSession } from '../../data/context';
 import type { Item } from '../../data/types';
 import { collectFiles, fileTypes } from '../../lib/files';
 import { normalize } from '../../lib/search';
-import { Empty, PageHead, Status } from '../../ui/kit';
+import { Empty, PageHead, Status, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { terms, years } from '../subjects/terms';
 import { useTasks } from '../tasks/useTasks';
@@ -62,18 +62,18 @@ export default function FilesPage() {
         <input type="search" aria-label={t('searchFiles')} placeholder={t('searchFiles')} value={query} onChange={(e) => { setQuery(e.target.value); setCount(PAGE); }} />
       </label>
       <div className="filters">
-        <select aria-label={t('subject')} value={subjectId} onChange={(e) => set('subject', e.target.value)}>
+        <Select aria-label={t('subject')} value={subjectId} onChange={(e) => set('subject', e.target.value)}>
           <option value="">{t('allSubjects')}</option>
           {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-        </select>
-        <select aria-label={t('fileKind')} value={type} onChange={(e) => set('type', e.target.value)}>
+        </Select>
+        <Select aria-label={t('fileKind')} value={type} onChange={(e) => set('type', e.target.value)}>
           <option value="">{t('allKinds')}</option>
           {fileTypes.map((x) => <option key={x} value={x}>{t(fileTypeKeys[x])}</option>)}
-        </select>
-        {usedTerms.length > 1 && <select aria-label={t('studyTerm')} value={term} onChange={(e) => set('term', e.target.value)}>
+        </Select>
+        {usedTerms.length > 1 && <Select aria-label={t('studyTerm')} value={term} onChange={(e) => set('term', e.target.value)}>
           <option value="">{t('allTerms')}</option>
           {usedTerms.map((x) => <option key={x} value={x}>{termLabel(x)}</option>)}
-        </select>}
+        </Select>}
       </div>
       <Status loading={loading} error={error} />
       {!loading && !error && <>

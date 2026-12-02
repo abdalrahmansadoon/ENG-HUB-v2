@@ -574,6 +574,7 @@ const dict = {
   cChosen: ['المختارون', 'Selected'],
   cNeedOnline: ['إنشاء المحادثة يحتاج إلى اتصال.', 'You need a connection to start a chat.'],
   cMute: ['كتم الإشعار', 'Mute'],
+  choose: ['اختر', 'Choose'],
   clockFormat: ['نظام الساعة', 'Time format'], clock12: ['12 ساعة (ص / م)', '12-hour (AM / PM)'], clock24: ['24 ساعة', '24-hour'],
   cMarkRead: ['تحديد كمقروءة', 'Mark as read'],
   cOpenProfile: ['فتح الحساب', 'Open profile'],
