@@ -1,8 +1,10 @@
-import { Check, FileText, ImagePlus, Paperclip, Pencil, Reply, SendHorizontal, Smile, X } from 'lucide-react';
+import { Check, FileText, ImagePlus, Mic, Paperclip, Pencil, Reply, SendHorizontal, Smile, Trash2, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { upload, uploadsReady } from '../../lib/cloudinary';
 import { useFeedback } from '../../ui/feedback';
+import { clock } from '../../lib/voice';
 import { usePrefs } from '../../ui/prefs';
+import { useRecorder } from './useRecorder';
 
 export interface Draft { text: string; imageUrl?: string; fileUrl?: string; fileName?: string }
 const EMOJI = '😀 😁 😂 🤣 😊 😍 🥰 😘 😎 🤓 🤔 🫡 😴 😅 😬 🙄 😮 😢 😭 😤 😡 🤯 🥳 🤝 👍 👎 👏 🙌 🙏 💪 ✌️ 👌 👀 🧠 ❤️ 💚 💛 💔 🔥 ✨ 🎉 💯 ✅ ❌ ❓ ❗ ⏰ 📌 📎 📚 📖 📝 ✏️ 📐 📏 🧮 🔬 🧪 💻 📊 🎓 ☕ 🌙'.split(' ');
@@ -25,7 +27,8 @@ interface Props {
 
 export default function Composer({ draftKey, reply, editing, canAttach, onCancelReply, onCancelEdit, onSend, onSaveEdit }: Props) {
   const { t } = usePrefs();
-  const { run } = useFeedback();
+  const { run, toast } = useFeedback();
+  const voice = useRecorder();
   const [draft, setDraft] = useState(() => readDraft(draftKey));
   const [edited, setEdited] = useState('');
   const [attachment, setAttachment] = useState<Omit<Draft, 'text'>>({});
@@ -78,6 +81,17 @@ export default function Composer({ draftKey, reply, editing, canAttach, onCancel
     area.current?.focus();
   };
 
+  // الإرسال مباشرة بعد التسجيل: رفع الملف ثم رسالة بلا نص. الملف الأقصر من ثانية يُهمل.
+  const sendVoice = async () => {
+    const file = await voice.stop();
+    if (!file) { toast('cVoiceShort', true); return; }
+    setProgress(0);
+    await run(async () => { const url = await upload(file, setProgress, 'video'); await onSend({ text: '', fileUrl: url, fileName: file.name }); });
+    setProgress(null);
+  };
+  const canVoice = canAttach && uploadsReady && voice.supported && !editing && !ready && progress === null;
+  const startVoice = async () => { setPanel(null); if (!(await voice.start(() => void sendVoice()))) toast('cVoiceDenied', true); };
+
   const insert = (emoji: string) => {
     const el = area.current!;
     const from = el.selectionStart ?? text.length;
@@ -104,7 +118,13 @@ export default function Composer({ draftKey, reply, editing, canAttach, onCancel
         <label><span className="c-attach-icon"><ImagePlus size={20} aria-hidden /></span>{t('cAttachImage')}<input type="file" accept="image/*" onChange={(e) => pick(e.currentTarget, 'image')} /></label>
         <label><span className="c-attach-icon"><FileText size={20} aria-hidden /></span>{t('cAttachFile')}<input type="file" onChange={(e) => pick(e.currentTarget, 'file')} /></label>
       </div>}
-      <div className="c-row-input">
+      {voice.seconds !== null ? (
+        <div className="c-row-input c-voice" role="group" aria-label={t('cVoiceRecording')}>
+          <button type="button" className="icon-btn plain danger" aria-label={t('cVoiceCancel')} onClick={voice.cancel}><Trash2 size={21} aria-hidden /></button>
+          <p className="c-voice-time" role="timer"><span className="c-rec-dot" aria-hidden /> {t('cVoiceRecording')} <bdi>{clock(voice.seconds)}</bdi></p>
+          <button type="button" className="c-send" aria-label={t('cVoiceSend')} onClick={() => void sendVoice()}><SendHorizontal size={21} className="flip" aria-hidden /></button>
+        </div>
+      ) : <div className="c-row-input">
         <div className="c-field">
           <button type="button" className="icon-btn plain" aria-label={t('cEmoji')} aria-expanded={panel === 'emoji'} onClick={() => setPanel(panel === 'emoji' ? null : 'emoji')}><Smile size={22} aria-hidden /></button>
           <textarea ref={area} rows={1} maxLength={2000} dir="auto" aria-label={t('writeMessage')} placeholder={t('writeMessage')} value={text}
@@ -113,10 +133,12 @@ export default function Composer({ draftKey, reply, editing, canAttach, onCancel
           {canAttach && uploadsReady && !editing && <button type="button" className="icon-btn plain" aria-label={t('cAttach')} aria-expanded={panel === 'attach'} disabled={progress !== null}
             onClick={() => setPanel(panel === 'attach' ? null : 'attach')}><Paperclip size={21} aria-hidden /></button>}
         </div>
-        <button className="c-send" aria-label={t(editing ? 'cSaveEdit' : 'send')} disabled={!ready}>
-          {editing ? <Check size={22} aria-hidden /> : <SendHorizontal size={21} className="flip" aria-hidden />}
-        </button>
-      </div>
+        {canVoice
+          ? <button type="button" className="c-send" aria-label={t('cVoice')} onClick={() => void startVoice()}><Mic size={22} aria-hidden /></button>
+          : <button className="c-send" aria-label={t(editing ? 'cSaveEdit' : 'send')} disabled={!ready}>
+            {editing ? <Check size={22} aria-hidden /> : <SendHorizontal size={21} className="flip" aria-hidden />}
+          </button>}
+      </div>}
     </form>
   );
 }

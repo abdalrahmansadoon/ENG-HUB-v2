@@ -3,6 +3,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { b64u, unb64u } from '../push-worker/src/crypto';
+import { preview } from '../push-worker/src/events';
 import { BATCH, handle, quiet, remind, type Database, type Env } from '../push-worker/src/index';
 
 const ORIGIN = 'https://app.test';
@@ -98,6 +99,13 @@ async function call(route: string, uid: string | null, body: unknown, extra: Rec
 const register = async (uid: string, d: Awaited<ReturnType<typeof device>>, prefs: Record<string, unknown> = {}) =>
   expect((await call('/register', uid, { subscription: d.subscription, off: [], muted: [], lang: 'ar', ...prefs })).status).toBe(200);
 const message = (uid: string, name: string, text: string, at = NOW) => ({ uid, name, text, imageUrl: '', createdAt: at });
+
+describe('معاينة الإشعار', () => {
+  it('الرسالة الصوتية لا تظهر كملف باسم تقني', () => {
+    expect(preview({ updatedTime: 0, text: '', fileUrl: 'https://res.cloudinary.com/x/v.webm', fileName: 'voice-12.webm' })).toEqual(['🎤 رسالة صوتية', '🎤 Voice message']);
+    expect(preview({ updatedTime: 0, text: '', fileUrl: 'https://res.cloudinary.com/x/a.pdf', fileName: 'a.pdf' })[1]).toBe('📎 a.pdf');
+  });
+});
 
 describe('خادم الإشعارات', () => {
   it('مفتاح VAPID ثابت، والأصل الغريب مرفوض', async () => {

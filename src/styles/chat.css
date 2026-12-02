@@ -261,3 +261,14 @@ a.c-who:hover { background: var(--surface-2); }
   .c-head { padding-inline: 1rem .65rem; }
   [dir='rtl'] .c-head { padding-inline: 1rem .65rem; }
 }
+
+/* الرسائل الصوتية */
+.c-voice { align-items: center; gap: .5rem; }
+.c-voice-time { flex: 1; display: flex; align-items: center; gap: .5rem; min-height: 44px; margin: 0; padding-inline: .75rem; border-radius: 22px; background: var(--c-in); font-variant-numeric: tabular-nums; }
+.c-rec-dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--red); animation: c-rec 1.2s ease-in-out infinite; }
+@keyframes c-rec { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .c-rec-dot { animation: none; } }
+.c-voice-msg { display: flex; align-items: center; gap: .4rem; min-width: 0; max-inline-size: 100%; margin-block: .15rem .3rem; }
+.c-voice-msg svg { flex: none; color: var(--primary); }
+.c-voice-msg audio { flex: 1; min-width: 0; max-width: 240px; height: 40px; }
+.c-voice-len { flex: none; font-size: .8rem; color: var(--soft); font-variant-numeric: tabular-nums; }

@@ -1,9 +1,10 @@
-import { Check, CheckCheck, ChevronDown, ClipboardList, Clock, FileText, Forward, ListChecks, PlayCircle, Reply } from 'lucide-react';
+import { Check, CheckCheck, ChevronDown, ClipboardList, Clock, FileText, Forward, ListChecks, Mic, PlayCircle, Reply } from 'lucide-react';
 import { useRef, useState, type TouchEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Message } from '../../data/types';
 import { isRef, linkParts, onlyEmoji, reactionsOf } from '../../lib/chat';
 import { formatTime } from '../../lib/dates';
+import { clock, voiceSeconds } from '../../lib/voice';
 import { Avatar } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
@@ -78,7 +79,10 @@ export default function MessageBubble({ m, me, first, last, named, photo, tick, 
             ? <button type="button" className="c-quote" onClick={() => onQuote(m.replyId!)}><bdi>{m.replyTo}</bdi></button>
             : <blockquote className="c-quote"><bdi>{m.replyTo}</bdi></blockquote>)}
           {m.imageUrl && <a className="c-image" href={m.imageUrl} target="_blank" rel="noopener noreferrer"><img src={m.imageUrl} alt={t('image')} loading="lazy" /></a>}
-          {m.fileUrl && <a className="c-file" href={m.fileUrl} target="_blank" rel="noopener noreferrer"><FileText size={22} aria-hidden /><bdi>{m.fileName || t('cFile')}</bdi></a>}
+          {m.fileUrl && voiceSeconds(m.fileName) !== null && (
+            <div className="c-voice-msg"><Mic size={18} aria-hidden /><audio controls preload="none" src={m.fileUrl} aria-label={t('cVoiceMessage')} /><bdi className="c-voice-len">{clock(voiceSeconds(m.fileName)!)}</bdi></div>
+          )}
+          {m.fileUrl && voiceSeconds(m.fileName) === null && <a className="c-file" href={m.fileUrl} target="_blank" rel="noopener noreferrer"><FileText size={22} aria-hidden /><bdi>{m.fileName || t('cFile')}</bdi></a>}
           {shared && <Link className="c-shared" to={shared}><span className="c-shared-icon"><SharedIcon size={20} aria-hidden /></span>
             <span><small>{t(sharedKind)}</small><strong><bdi>{m.refTitle || t('cShared')}</bdi></strong></span></Link>}
           <div className="c-body">

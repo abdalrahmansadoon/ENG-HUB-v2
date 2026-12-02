@@ -21,5 +21,5 @@ export function dayLabel(ms: number, lang: Lang, t: (k: Key) => string) {
 /** سطر مختصر يمثل الرسالة في القائمة والردود والمثبتة. */
 export function summary(m: Message, t: (k: Key) => string) {
   const p = previewOf(m);
-  return p.text || t(p.kind === 'image' ? 'cPhoto' : p.kind === 'file' ? 'cFile' : 'cShared');
+  return p.text || t(p.kind === 'image' ? 'cPhoto' : p.kind === 'file' ? 'cFile' : p.kind === 'voice' ? 'cVoiceMessage' : 'cShared');
 }

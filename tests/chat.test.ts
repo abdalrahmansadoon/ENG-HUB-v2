@@ -79,3 +79,24 @@ describe('chat', () => {
     expect(doc).toMatchObject({ reactions: { a: '👍', b: '❤️' }, text: 't', list: [2] });
   });
 });
+
+import { clock, voiceName, voiceSeconds } from '../src/lib/voice';
+import { previewOf as previewOfVoice } from '../src/lib/chat';
+describe('الرسائل الصوتية', () => {
+  it('اسم الملف يحمل المدة ويُقرأ منها، وغيره ملف عادي', () => {
+    expect(voiceName(12.4, 'audio/webm;codecs=opus')).toBe('voice-12.webm');
+    expect(voiceName(0.2, 'audio/mp4')).toBe('voice-1.mp4');
+    expect(voiceName(9999, 'audio/webm')).toBe('voice-300.webm');
+    expect(voiceSeconds('voice-75.webm')).toBe(75);
+    expect(voiceSeconds('voice-75.pdf')).toBeNull();
+    expect(voiceSeconds('my-voice-75.webm')).toBeNull();
+    expect(voiceSeconds(undefined)).toBeNull();
+    expect(clock(75)).toBe('1:15');
+    expect(clock(5)).toBe('0:05');
+  });
+  it('المعاينة صوتية للتسجيل وملف لغيره', () => {
+    const base = { text: '', imageUrl: '', fileUrl: 'u', refTitle: '' } as never;
+    expect(previewOfVoice({ ...(base as object), fileName: 'voice-3.webm' } as never).kind).toBe('voice');
+    expect(previewOfVoice({ ...(base as object), fileName: 'a.pdf' } as never).kind).toBe('file');
+  });
+});

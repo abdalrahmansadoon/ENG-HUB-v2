@@ -1,4 +1,5 @@
 /** منطق الشات المستقل عن الواجهة. */
+import { voiceSeconds } from './voice';
 import type { Chat, Message } from '../data/types';
 import { toKey } from './dates';
 
@@ -98,9 +99,10 @@ export function linkParts(text: string): { text: string; url?: string }[] {
 /** رسالة من رمز إلى ثلاثة رموز تعبيرية وحدها تُعرض كبيرة. */
 export const onlyEmoji = (text: string) => /^(?:\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?(?:‍\p{Extended_Pictographic}️?)*\s?){1,3}$/u.test(text.trim());
 
-export type PreviewKind = 'text' | 'image' | 'file' | 'ref';
+export type PreviewKind = 'text' | 'image' | 'file' | 'voice' | 'ref';
 export function previewOf(m: Pick<Message, 'text' | 'imageUrl' | 'fileUrl' | 'fileName' | 'refTitle'>): { kind: PreviewKind; text: string } {
   if (m.imageUrl) return { kind: 'image', text: m.text };
+  if (m.fileUrl && voiceSeconds(m.fileName) !== null) return { kind: 'voice', text: m.text };
   if (m.fileUrl) return { kind: 'file', text: m.text || m.fileName || '' };
   if (m.refTitle) return { kind: 'ref', text: m.text || m.refTitle };
   return { kind: 'text', text: m.text };

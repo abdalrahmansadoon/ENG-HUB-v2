@@ -29,9 +29,10 @@ const both = (title: string | [string, string], body: string | [string, string])
 };
 const id = (s: string) => /^[^/]{1,200}$/.test(s) && s !== '.' && s !== '..';
 
-function preview(m: Doc): [string, string] {
+export function preview(m: Doc): [string, string] {
   if (str(m.text)) return [str(m.text), str(m.text)];
   if (str(m.imageUrl)) return ['📷 صورة', '📷 Photo'];
+  if (/^voice-\d{1,3}\.(webm|mp4)$/.test(str(m.fileName))) return ['🎤 رسالة صوتية', '🎤 Voice message'];
   if (str(m.fileUrl)) return [`📎 ${str(m.fileName) || 'ملف'}`, `📎 ${str(m.fileName) || 'File'}`];
   return [`🔗 ${str(m.refTitle)}`, `🔗 ${str(m.refTitle)}`];
 }
