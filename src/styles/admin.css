@@ -38,3 +38,7 @@
 .check.perm { align-items: flex-start; }
 .check.perm span { display: grid; }
 .check.perm small { color: var(--soft); }
+
+.sort-by { display: inline-flex; align-items: center; gap: .4rem; color: var(--soft); font-size: .85rem; }
+.sort-by select { min-height: 44px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--control); color: var(--ink); padding-inline: .6rem; font: inherit; }
+.group-head { flex-wrap: wrap; }

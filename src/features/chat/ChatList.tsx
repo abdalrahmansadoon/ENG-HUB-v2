@@ -2,7 +2,7 @@ import { Archive, ArrowLeft, ArrowRight, BellOff, Check, CheckCheck, Clock, Flag
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../../data/context';
-import { convRoute, readByAll } from '../../lib/chat';
+import { convRoute, readState } from '../../lib/chat';
 import { normalize } from '../../lib/search';
 import { Dialog, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
@@ -74,7 +74,8 @@ function Row({ conv: c, active }: { conv: Conv; active: boolean }) {
   const m = c.last;
   const own = m?.uid === me;
   const draft = active ? null : draftOf(`enghub.draft:${me}:${c.key}`);
-  const read = own && c.chat && readByAll(c.chat, me, m!.createdAt);
+  const state = own && c.chat ? readState(c.chat, me, m!.createdAt) : 'none';
+  const read = state === 'all';
   return (
     <li className="c-row">
       {/* صورة الشخص تفتح حسابه، وبقية السطر تفتح المحادثة. */}
@@ -90,7 +91,7 @@ function Row({ conv: c, active }: { conv: Conv; active: boolean }) {
           <span className="c-item-bottom">
             <span className="c-preview">
               {draft ? <><em>{t('cDraft')}: </em><bdi>{draft}</bdi></> : m ? <>
-                {own && <span className={read ? 'c-tick read' : 'c-tick'} role="img" aria-label={t(m.pending ? 'cSending' : read ? 'cRead' : 'cSent')}>{m.pending ? <Clock size={13} /> : read ? <CheckCheck size={16} /> : <Check size={15} />}</span>}
+                {own && <span className={read ? 'c-tick read' : 'c-tick'} role="img" aria-label={t(m.pending ? 'cSending' : read ? 'cRead' : state === 'some' ? 'cReadSome' : 'cSent')}>{m.pending ? <Clock size={13} /> : state !== 'none' ? <CheckCheck size={16} /> : <Check size={15} />}</span>}
                 {!own && c.type !== 'dm' && <><bdi>{m.name}</bdi>: </>}<bdi>{summary(m, t)}</bdi>
               </> : t('cNoLast')}
             </span>

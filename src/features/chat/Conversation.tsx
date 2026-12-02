@@ -7,7 +7,7 @@ import { useBackend, useCollection, useDoc, useSession, useStore } from '../../d
 import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
 import type { Message, Mute, Profile } from '../../data/types';
-import { canEdit, convRoute, linkParts, readByAll, rowsOf } from '../../lib/chat';
+import { canEdit, convRoute, linkParts, readState, rowsOf } from '../../lib/chat';
 import { errorKey } from '../../lib/i18n';
 import { normalize } from '../../lib/search';
 import { useFeedback } from '../../ui/feedback';
@@ -256,7 +256,7 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
               if (row.type === 'day') return <h2 key={row.id} className="c-day"><span>{dayLabel(row.at, lang, t)}</span></h2>;
               if (row.type === 'unread') return <p key={row.id} className="c-unread"><span>{t('cNewMessages')}</span></p>;
               const m = row.m;
-              const tick = m.uid !== me ? undefined : m.pending ? 'pending' : chat && readByAll(chat, me, m.createdAt) ? 'read' : 'sent';
+              const tick = m.uid !== me ? undefined : m.pending ? 'pending' : !chat ? 'sent' : ({ all: 'read', some: 'some', none: 'sent' } as const)[readState(chat, me, m.createdAt)];
               return <MessageBubble key={m.id} m={m} me={me} first={row.first} last={row.last} named={named} photo={photos.get(m.uid)} tick={tick} flash={flash === m.id}
                 onMenu={(anchor) => setMenu({ id: m.id, anchor })} onQuote={setTarget}
                 onReply={blocked ? undefined : () => { setEditing(null); setReply(m); }}

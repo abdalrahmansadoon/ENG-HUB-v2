@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Message } from '../src/data/types';
-import { canEdit, dmId, isRef, linkParts, onlyEmoji, partnerFromId, reactionsOf, readByAll, rowsOf, sortConversations, unreadCount } from '../src/lib/chat';
+import { canEdit, dmId, isRef, linkParts, onlyEmoji, partnerFromId, reactionsOf, readByAll, readState, rowsOf, sortConversations, unreadCount } from '../src/lib/chat';
 import { createLocalStore } from '../src/data/localStore';
 
 const at = (day: number, minute: number) => new Date(2026, 10, day, 10, minute).getTime();
@@ -41,6 +41,7 @@ describe('chat', () => {
     expect(readByAll(chat, 'me', 10)).toBe(false);
     expect(readByAll({ ...chat, reads: { a: 10, b: 12 } }, 'me', 10)).toBe(true);
     expect(readByAll({ members: ['me'], reads: {} }, 'me', 1)).toBe(false);
+    expect([readState(chat, 'me', 10), readState(chat, 'me', 11), readState({ ...chat, reads: { a: 10, b: 10 } }, 'me', 10)]).toEqual(['some', 'none', 'all']);
   });
   it('يلخص التفاعلات ويتجاهل المزال وغير المسموح', () => {
     const r = reactionsOf({ a: '👍', me: '❤️', b: '❤️', c: '', d: 'x' }, 'me');

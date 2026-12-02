@@ -60,6 +60,13 @@ export const readByAll = (chat: Pick<Chat, 'members' | 'reads'>, me: string, at:
   return others.length > 0 && others.every((m) => (chat.reads?.[m] ?? 0) >= at);
 };
 
+/** حالة القراءة: all = الجميع، some = بعضهم (المجموعات)، none = لم يقرأ أحد. */
+export const readState = (chat: Pick<Chat, 'members' | 'reads'>, me: string, at: number): 'all' | 'some' | 'none' => {
+  const others = chat.members.filter((m) => m !== me);
+  const n = others.filter((m) => (chat.reads?.[m] ?? 0) >= at).length;
+  return !others.length || !n ? 'none' : n === others.length ? 'all' : 'some';
+};
+
 export function reactionsOf(reactions: Record<string, string> | undefined, me: string) {
   const found = new Map<string, { emoji: string; count: number; mine: boolean; uids: string[] }>();
   for (const [uid, emoji] of Object.entries(reactions ?? {})) {

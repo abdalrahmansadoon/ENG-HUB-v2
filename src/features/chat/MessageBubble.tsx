@@ -9,7 +9,7 @@ import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
 import { PersonButton } from '../people/Person';
 
-export type Tick = 'pending' | 'sent' | 'read';
+export type Tick = 'pending' | 'sent' | 'some' | 'read';
 
 interface Props {
   m: Message; me: string; first: boolean; last: boolean;
@@ -86,8 +86,8 @@ export default function MessageBubble({ m, me, first, last, named, photo, tick, 
             <span className="c-meta">
               {m.editedAt && <span>{t('cEdited')}</span>}
               <time dateTime={new Date(m.createdAt).toISOString()}>{formatTime(m.createdAt, lang)}</time>
-              {tick && <span className={`c-tick ${tick}`} role="img" aria-label={t(tick === 'pending' ? 'cSending' : tick === 'read' ? 'cRead' : 'cSent')}>
-                {tick === 'pending' ? <Clock size={13} /> : tick === 'read' ? <CheckCheck size={16} /> : <Check size={15} />}</span>}
+              {tick && <span className={`c-tick ${tick}`} role="img" aria-label={t(tick === 'pending' ? 'cSending' : tick === 'read' ? 'cRead' : tick === 'some' ? 'cReadSome' : 'cSent')}>
+                {tick === 'pending' ? <Clock size={13} /> : tick === 'read' || tick === 'some' ? <CheckCheck size={16} /> : <Check size={15} />}</span>}
             </span>
           </div>
           <button type="button" className="c-more" aria-label={`${t('cOptions')}: ${own ? t('cYou') : m.name}`} aria-haspopup="dialog" onClick={open}><ChevronDown size={16} aria-hidden /></button>

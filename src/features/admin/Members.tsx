@@ -29,11 +29,14 @@ export default function Members({ directory }: { directory: Directory }) {
   const actions = useMemberActions();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
+  const [sort, setSort] = useState<'status' | 'name' | 'new'>('status');
   const [editing, setEditing] = useState('');
   const filter = filters.find((x) => x === params.get('show')) ?? 'all';
   if (directory.loading || directory.error) return <Status loading={directory.loading} error={directory.error} />;
   const needle = normalize(search);
-  const shown = directory.entries.filter((x) => matches(x, filter) && (!needle || normalize(`${x.name} ${x.email}`).includes(needle)));
+  const found = directory.entries.filter((x) => matches(x, filter) && (!needle || normalize(`${x.name} ${x.email}`).includes(needle)));
+  // الافتراضي: المنتظرون أولاً (ترتيب الدليل). الاسم أو الأحدث بطلب المشرف.
+  const shown = sort === 'name' ? [...found].sort((a, b) => a.name.localeCompare(b.name, lang)) : sort === 'new' ? [...found].sort((a, b) => b.at - a.at) : found;
   const selected = directory.entries.find((x) => x.id === editing);
   const exportCsv = () => downloadCsv(t('tabMembers'), [
     [t('name'), t('email'), t('status'), t('permissions')],
@@ -52,6 +55,11 @@ export default function Members({ directory }: { directory: Directory }) {
       </div>
       <div className="group-head">
         <span role="status">{t('found')}: <bdi>{shown.length}</bdi></span>
+        <label className="sort-by">{t('sortBy')}
+          <select value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+            <option value="status">{t('sortStatus')}</option><option value="name">{t('sortName')}</option><option value="new">{t('sortNew')}</option>
+          </select>
+        </label>
         {shown.length > 0 && <button type="button" className="btn small" onClick={exportCsv}><Download size={16} aria-hidden />{t('exportCsv')}</button>}
       </div>
       {!shown.length && <Empty title={t(filter === 'pending' && !needle ? 'noRequests' : 'noMatches')} />}
@@ -68,7 +76,7 @@ export default function Members({ directory }: { directory: Directory }) {
               <span className="meta">
                 <span className={tagClass[x.status]}>{t(statusKeys[x.status])}</span>
                 {x.email && <PersonButton uid={x.id} name={x.name}><bdi dir="ltr">{x.email}</bdi></PersonButton>}
-                {x.status === 'pending' && x.at > 0 && <span>{formatShort(x.at, lang)}</span>}
+                {x.at > 0 && <span>{t(x.status === 'pending' ? 'askedAt' : 'decidedAt')} <bdi>{formatShort(x.at, lang)}</bdi></span>}
               </span>
               {x.staff && <span className="meta perms"><ShieldCheck size={14} aria-hidden />{x.staff.perms.map((p) => <span key={p} className="tag accepted">{t(permKeys[p])}</span>)}</span>}
             </span>
