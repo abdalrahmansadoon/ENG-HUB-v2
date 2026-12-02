@@ -4,7 +4,7 @@ export interface YTPlayer {
   playVideo(): void; pauseVideo(): void; setPlaybackRate(r: number): void; mute(): void; unMute(): void; isMuted(): boolean;
   setVolume(v: number): void; getVolume(): number; getVideoLoadedFraction(): number; getPlayerState(): number;
 }
-export interface YTApi { Player: new (el: HTMLIFrameElement, options: { events: { onStateChange(e: { data: number }): void; onReady?(): void } }) => YTPlayer }
+export interface YTApi { Player: new (el: HTMLIFrameElement, options: { events: { onStateChange(e: { data: number }): void; onReady?(): void; onError?(e: { data: number }): void } }) => YTPlayer }
 type Host = Window & { YT?: Partial<YTApi>; onYouTubeIframeAPIReady?: () => void };
 
 let loading: Promise<YTApi> | null = null;

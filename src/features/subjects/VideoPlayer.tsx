@@ -61,7 +61,9 @@ function YouTubePlayer({ media, title, resume, autoPlay, events, onPrev, onNext,
   live.current = events;
   const yt = useRef<YTPlayer | null>(null);
   const [state, setState] = useState(blank);
-  const ready = resume !== null;
+  // إن تعذر التحكم (المكتبة محجوبة أو الفيديو لا يسمح بالتضمين المخصص) يعود مشغل يوتيوب الأصلي بدل شاشة ميتة.
+  const [native, setNative] = useState(false);
+  const ready = resume !== null && !native;
   // موضع البداية يثبت عند إنشاء الإطار: تحديثه لاحقاً يعيد تحميل الفيديو.
   const start = useRef(0);
   if (ready && !box.current?.firstChild) start.current = resume;
@@ -82,6 +84,8 @@ function YouTubePlayer({ media, title, resume, autoPlay, events, onPrev, onNext,
     let timer = 0;
     let poll = 0;
     let gone = false;
+    let alive = false;
+    const giveUp = window.setTimeout(() => { if (!alive && !gone) setNative(true); }, 8000);
     const read = (ended = false) => {
       if (!player?.getDuration) return;
       setState({ playing: player.getPlayerState() === 1, ended, time: player.getCurrentTime(), duration: player.getDuration(), buffered: player.getVideoLoadedFraction(),
@@ -91,7 +95,8 @@ function YouTubePlayer({ media, title, resume, autoPlay, events, onPrev, onNext,
     loadYouTube().then((api) => {
       if (gone) return;
       player = new api.Player(frame, { events: {
-        onReady: () => { yt.current = player; const saved = loadPlayer(); player!.setVolume(saved.volume * 100); if (saved.muted) player!.mute(); player!.setPlaybackRate(saved.rate); read(); poll = window.setInterval(() => read(), 250); },
+        onError: () => { if (!gone) setNative(true); },
+        onReady: () => { alive = true; clearTimeout(giveUp); yt.current = player; const saved = loadPlayer(); player!.setVolume(saved.volume * 100); if (saved.muted) player!.mute(); player!.setPlaybackRate(saved.rate); read(); poll = window.setInterval(() => read(), 250); },
         onStateChange: ({ data }) => {
           clearInterval(timer); read(data === 0);
           if (data === 1) { live.current.onPlay(); sample(); timer = window.setInterval(sample, 1000); return; }
@@ -102,9 +107,9 @@ function YouTubePlayer({ media, title, resume, autoPlay, events, onPrev, onNext,
           if (data === 0) live.current.onEnded();
         },
       } });
-    }).catch((e) => console.error(e));
+    }).catch((e) => { console.error(e); if (!gone) setNative(true); });
     return () => {
-      gone = true; clearInterval(timer); clearInterval(poll); yt.current = null;
+      gone = true; clearTimeout(giveUp); clearInterval(timer); clearInterval(poll); yt.current = null;
       try { player?.destroy(); } catch { /* أُزيل الإطار بالفعل */ }
       host.replaceChildren();
     };
@@ -117,6 +122,7 @@ function YouTubePlayer({ media, title, resume, autoPlay, events, onPrev, onNext,
     setVolume: (v) => { yt.current?.setVolume(v * 100); savePlayer({ volume: v }); },
     setMuted: (m) => { if (m) yt.current?.mute(); else yt.current?.unMute(); savePlayer({ muted: m }); },
   };
+  if (native) return <div className="player"><iframe src={`${media.src}?rel=0&playsinline=1${start.current ? `&start=${start.current}` : ''}`} title={title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>;
   return <PlayerShell api={api} onTheater={onTheater} onPrev={onPrev} onNext={onNext} className="pl-yt"><div className="pl-yt-host" ref={box} /></PlayerShell>;
 }
 

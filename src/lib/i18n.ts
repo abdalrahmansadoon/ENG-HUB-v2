@@ -331,6 +331,7 @@ const dict = {
   captionsLink: ['رابط ملف الترجمة VTT', 'Captions file link (VTT)'],
   viewFailed: ['تعذّر عرض الملف هنا. افتحه من الزر أعلاه.', 'This file cannot be shown here. Open it with the button above.'],
   viewZoom: ['التكبير', 'Zoom'], viewZoomIn: ['تكبير', 'Zoom in'], viewZoomOut: ['تصغير', 'Zoom out'], viewZoomReset: ['الحجم الأصلي', 'Reset size'],
+  viewFind: ['بحث في الملف', 'Search in file'], viewNoHits: ['لا نتائج', 'No results'], viewFindPrev: ['النتيجة السابقة', 'Previous result'], viewFindNext: ['النتيجة التالية', 'Next result'],
   viewPage: ['صفحة', 'Page'], viewPages: ['صفحات الملف', 'File pages'],
   viewOffice: ['يُعرض المستند عبر عارض مايكروسوفت. إن لم يظهر فنزّله.', 'Shown with Microsoft’s viewer. If it does not appear, download it.'],
   viewPdfBlocked: ['مصدر هذا الملف لا يسمح بعرضه هنا. افتحه أو نزّله.', 'The source of this file does not allow viewing it here. Open or download it.'],
