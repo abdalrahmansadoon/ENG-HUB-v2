@@ -2,6 +2,8 @@
 export const serviceWorkerSource = (version: string, files: string[]) => `
 const PREFIX = 'enghub2-';
 const CACHE = PREFIX + '${version}';
+const MEDIA = PREFIX + 'media';
+const MEDIA_MAX = 150;
 const FILES = ${JSON.stringify(files)};
 
 self.addEventListener('install', (event) => {
@@ -9,13 +11,30 @@ self.addEventListener('install', (event) => {
 });
 self.addEventListener('activate', (event) => {
   event.waitUntil(caches.keys()
-    .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE).map((k) => caches.delete(k))))
+    .then((keys) => Promise.all(keys.filter((k) => k.startsWith(PREFIX) && k !== CACHE && k !== MEDIA).map((k) => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('message', (event) => { if (event.data === 'skip') self.skipWaiting(); });
 self.addEventListener('fetch', (event) => {
   const request = event.request;
-  if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
+  const url = new URL(request.url);
+  // الصور من Cloudinary: من الذاكرة أولاً ثم الشبكة، وتُحفظ عند أول عرض (حد أقصى فنحذف الأقدم).
+  if (request.method === 'GET' && url.hostname === 'res.cloudinary.com' && request.destination === 'image') {
+    event.respondWith(caches.open(MEDIA).then(async (cache) => {
+      const hit = await cache.match(request);
+      if (hit) return hit;
+      // طلب CORS لا يُحسب معتماً (opaque) فلا يستهلك حصة التخزين بمساحة وهمية كبيرة.
+      const response = await fetch(request.url, { mode: 'cors' }).catch(() => fetch(request));
+      if (response.ok && response.type === 'cors') {
+        await cache.put(request, response.clone());
+        const keys = await cache.keys();
+        if (keys.length > MEDIA_MAX) await cache.delete(keys[0]);
+      }
+      return response;
+    }));
+    return;
+  }
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (!request.url.startsWith(self.registration.scope)) return;
   // الصفحة من الشبكة أولاً لتصل النسخة الأحدث، ومن الذاكرة عند انقطاع الاتصال.
   if (request.mode === 'navigate') {

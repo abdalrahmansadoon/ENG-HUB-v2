@@ -17,7 +17,7 @@ export type Doc = Data & { id: string };
 export interface Store {
   watch(path: string, options: QueryOptions, next: (docs: Doc[]) => void, error: (e: Error) => void): () => void;
   watchDoc(path: string, next: (doc: Doc | null) => void, error: (e: Error) => void): () => void;
-  list(path: string): Promise<Doc[]>;
+  list(path: string, options?: QueryOptions): Promise<Doc[]>;
   newId(): string;
   add(path: string, data: Data): Promise<string>;
   set(path: string, data: Data): Promise<void>;

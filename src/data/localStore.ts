@@ -52,7 +52,7 @@ export function createLocalStore(seed: () => Record<string, Data>, persistence?:
   return {
     watch: (path, options, next) => subscribe(() => next(run(path, options))),
     watchDoc: (path, next) => subscribe(() => next(db[path] ? { ...db[path], id: path.split('/').pop()! } : null)),
-    list: async (path) => children(path),
+    list: async (path, options = {}) => run(path, options),
     newId,
     add: async (path, data) => { const id = newId(); db[`${path}/${id}`] = stamp(data); commit(); return id; },
     set: async (path, data) => { db[path] = stamp(data); commit(); },

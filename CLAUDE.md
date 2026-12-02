@@ -84,7 +84,7 @@ React 19, TypeScript 5.9 (strict), Vite 8, React Router 7 (`HashRouter`, `base: 
 - Fonts are bundled from `@fontsource` (imported in `src/main.tsx`).
 - User uploads go to Cloudinary (`src/lib/cloudinary.ts`, folder `eng-hub`, size limits in `limitsMB`). No image transformations are applied apart from `fl_attachment` for downloads (`src/lib/files.ts`).
 - Images in lists use `loading="lazy"`. Check external URLs with `safeUrl()` (`src/lib/video.ts`).
-- `sw.template.ts` generates `sw.js` at build time. It caches this site's files only, never Firebase or Cloudinary requests.
+- `sw.template.ts` generates `sw.js` at build time. It caches this site's files, plus Cloudinary *images* only (`enghub2-media`, CORS responses, capped); never Firebase requests. `src/lib/offline.ts` prefetches the member's data into Firestore's persistent cache (daily, skipped on Save-Data).
 
 ## 5. Icons
 

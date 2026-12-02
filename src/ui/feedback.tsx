@@ -36,6 +36,12 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   }, [note]);
 
   const toast = useCallback((key: Key, bad = false) => setNote({ key, bad, n: Date.now() }), []);
+  // كتابة عُدّت محفوظة (دون اتصال) ثم رفضها الخادم: لا نتركها صامتة.
+  useEffect(() => {
+    const rejected = (e: Event) => { console.error((e as CustomEvent).detail); toast(errorKey((e as CustomEvent).detail), true); };
+    addEventListener('enghub:write-rejected', rejected);
+    return () => removeEventListener('enghub:write-rejected', rejected);
+  }, [toast]);
   const confirm = useCallback((key: Key) => new Promise<boolean>((resolve) => { answer.current = resolve; setQuestion(key); }), []);
   const run = useCallback(async (task: () => Promise<unknown>, success?: Key) => {
     const fail = (e: unknown) => { console.error(e); toast(errorKey(e), true); };

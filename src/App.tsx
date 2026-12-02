@@ -9,6 +9,7 @@ import AuthPage from './features/AuthPage';
 import HomePage from './features/home/HomePage';
 import { ChatProvider } from './features/chat/ChatProvider';
 import { InboxProvider } from './features/inbox/inbox';
+import { OfflineSync } from './features/OfflineData';
 import { PushSync } from './features/inbox/PushSync';
 import { PersonProvider } from './features/people/Person';
 import JoinPage from './features/JoinPage';
@@ -99,7 +100,7 @@ function SignedIn({ user }: { user: AuthUser }) {
     <SessionContext.Provider value={session}>
       <HashRouter>
         <Routes>
-          <Route element={<ResponsesProvider><PomodoroProvider><InboxProvider><ChatProvider><PersonProvider><PushSync /><Layout /></PersonProvider></ChatProvider></InboxProvider></PomodoroProvider></ResponsesProvider>}>
+          <Route element={<ResponsesProvider><PomodoroProvider><InboxProvider><ChatProvider><PersonProvider><PushSync /><OfflineSync /><Layout /></PersonProvider></ChatProvider></InboxProvider></PomodoroProvider></ResponsesProvider>}>
             <Route index element={<HomePage />} />
             <Route path="admin" element={<AdminPage />} />
             <Route path="tasks" element={<TasksPage />} />

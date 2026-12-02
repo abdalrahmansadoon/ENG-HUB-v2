@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { useBackend, useSession } from '../data/context';
 import { useFeedback } from '../ui/feedback';
 import { DeviceAlerts } from './inbox/DeviceAlerts';
+import { OfflineData } from './OfflineData';
 import { Avatar, Field, Form } from '../ui/kit';
 import { usePrefs, type Theme } from '../ui/prefs';
 import type { Lang } from '../lib/i18n';
@@ -43,6 +44,10 @@ export default function ProfilePage() {
         <h2>{t('notifications')}</h2>
         <DeviceAlerts />
         <Link className="text-btn" to="/notifications">{t('notificationSettings')}</Link>
+      </section>
+      <section className="card pad">
+        <h2>{t('offlineTitle')}</h2>
+        <OfflineData />
       </section>
       <section className="card pad">
         <h2>{t('app')}</h2>
