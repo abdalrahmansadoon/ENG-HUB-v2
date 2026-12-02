@@ -1,4 +1,4 @@
-import { Archive, ArrowLeft, ArrowRight, BellOff, Check, CheckCheck, Clock, Flag, Lock, MessageSquarePlus, PanelLeftClose, PanelRightClose, Pin, Search } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Bell, BellOff, CheckCheck as ReadAll, UserRound, PinOff, Check, CheckCheck, Clock, Flag, Lock, MessageSquarePlus, PanelLeftClose, PanelRightClose, Pin, Search } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../../data/context';
@@ -6,7 +6,7 @@ import { convRoute, readState } from '../../lib/chat';
 import { normalize } from '../../lib/search';
 import { Dialog, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
-import { PersonButton } from '../people/Person';
+import { PersonButton, useOpenPerson } from '../people/Person';
 import { useChat, type Conv } from './ChatProvider';
 import ChatReports, { useChatReports } from './ChatReports';
 import ConvAvatar from './ConvAvatar';
@@ -74,10 +74,13 @@ function Row({ conv: c, active }: { conv: Conv; active: boolean }) {
   const m = c.last;
   const own = m?.uid === me;
   const draft = active ? null : draftOf(`enghub.draft:${me}:${c.key}`);
+  const { setFlag, markRead } = useChat();
+  const openPerson = useOpenPerson();
+  const [menu, setMenu] = useState(false);
   const state = own && c.chat ? readState(c.chat, me, m!.createdAt) : 'none';
   const read = state === 'all';
   return (
-    <li className="c-row">
+    <li className="c-row" onContextMenu={(e) => { e.preventDefault(); setMenu(true); }}>
       {/* صورة الشخص تفتح حسابه، وبقية السطر تفتح المحادثة. */}
       {c.type === 'dm' && c.partner && <PersonButton uid={c.partner} name={c.title} className="c-row-person"><ConvAvatar conv={c} /></PersonButton>}
       <Link to={convRoute(c.kind, c.id)} className={['c-item', c.type === 'dm' && 'has-person', c.unread > 0 && 'unread'].filter(Boolean).join(' ')} aria-current={active ? 'page' : undefined}>
@@ -101,6 +104,15 @@ function Row({ conv: c, active }: { conv: Conv; active: boolean }) {
           </span>
         </span>
       </Link>
+      {menu && <Dialog title={c.title} onClose={() => setMenu(false)} className="c-info">
+        <div className="c-quick">{[
+          ...(c.unread > 0 && m ? [{ id: 'read', label: t('cMarkRead'), Icon: ReadAll, run: () => markRead(c, m.createdAt) }] : []),
+          ...(c.type === 'dm' && c.partner ? [{ id: 'who', label: t('cOpenProfile'), Icon: UserRound, run: () => openPerson({ uid: c.partner!, name: c.title }) }] : []),
+          { id: 'pin', label: t(c.pinned ? 'cUnpinChat' : 'cPinChat'), Icon: c.pinned ? PinOff : Pin, run: () => setFlag(c.key, 'pinned', !c.pinned) },
+          { id: 'mute', label: t(c.muted ? 'cUnmute' : 'cMute'), Icon: c.muted ? Bell : BellOff, run: () => setFlag(c.key, 'muted', !c.muted) },
+          { id: 'archive', label: t(c.archived ? 'cUnarchive' : 'cArchive'), Icon: c.archived ? ArchiveRestore : Archive, run: () => setFlag(c.key, 'archived', !c.archived) },
+        ].map(({ id, label, Icon, run }) => <button key={id} type="button" onClick={() => { setMenu(false); run(); }}><Icon size={20} aria-hidden /><span>{label}</span></button>)}</div>
+      </Dialog>}
     </li>
   );
 }

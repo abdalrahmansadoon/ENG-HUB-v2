@@ -31,6 +31,8 @@ export function PersonProvider({ children }: { children: ReactNode }) {
   );
 }
 
+export const useOpenPerson = () => useContext(PersonContext);
+
 export function PersonButton({ uid, name, className, children }: Person & { className?: string; children: ReactNode }) {
   const open = useContext(PersonContext);
   const { t } = usePrefs();

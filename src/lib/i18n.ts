@@ -572,6 +572,8 @@ const dict = {
   cChosen: ['المختارون', 'Selected'],
   cNeedOnline: ['إنشاء المحادثة يحتاج إلى اتصال.', 'You need a connection to start a chat.'],
   cMute: ['كتم الإشعار', 'Mute'],
+  cMarkRead: ['تحديد كمقروءة', 'Mark as read'],
+  cOpenProfile: ['فتح الحساب', 'Open profile'],
   cUnmute: ['إلغاء الكتم', 'Unmute'],
   cArchive: ['أرشفة', 'Archive'],
   cUnarchive: ['إلغاء الأرشفة', 'Unarchive'],
