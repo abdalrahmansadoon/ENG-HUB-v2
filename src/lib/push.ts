@@ -7,9 +7,10 @@ import type { Backend, Data } from '../data/store';
 import { pushUrl } from './config';
 import type { Lang } from './i18n';
 import type { NoticeKind } from './notifications';
+import type { Reminder } from './reminders';
 
 export type PushStatus = 'unsupported' | 'blocked' | 'ask' | 'off' | 'pending' | 'on' | 'error';
-export interface PushPrefs { off: string[]; muted: string[]; quietFrom: string; quietTo: string; lang: Lang }
+export interface PushPrefs { off: string[]; muted: string[]; quietFrom: string; quietTo: string; lang: Lang; reminders?: Reminder[] }
 interface Context { uid: string; token(): Promise<string>; prefs: PushPrefs }
 
 const OFF = 'enghub.push.off';
@@ -48,13 +49,13 @@ export const usePushStatus = () => useSyncExternalStore(subscribe, pushStatus, (
 const covered: NoticeKind[] = ['newTask', 'accepted', 'rejected', 'again', 'newItem', 'newQuiz', 'announcement'];
 export const pushCovers = (kind: NoticeKind) => pushStatus() === 'on' && covered.includes(kind);
 
-async function call(route: string, token: string, body: Data): Promise<{ more?: boolean }> {
+async function call(route: string, token: string, body: Data): Promise<{ more?: boolean; devices?: number }> {
   // keepalive: يكتمل الطلب ولو أُغلقت الصفحة بعد الإرسال مباشرة.
   const response = await fetch(`${pushUrl}${route}`, {
     method: 'POST', keepalive: true, headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body),
   });
   if (!response.ok) throw Object.assign(new Error(`push ${response.status}`), { status: response.status });
-  return response.json() as Promise<{ more?: boolean }>;
+  return response.json() as Promise<{ more?: boolean; devices?: number }>;
 }
 
 const wait = (ms: number) => new Promise<undefined>((resolve) => setTimeout(resolve, ms));
@@ -104,6 +105,22 @@ export function configurePush(next: Context) {
   if (!pushReady()) return;
   context = next;
   void syncPush();
+}
+
+/**
+ * يطلب من الخادم إشعاراً تجريبياً بعد ثوانٍ، ليغلق التطبيق قبل وصوله.
+ * 'old' = خادم لا يعرف هذا الطلب بعد، و'slow' = طلب متكرر، و'none' = لا جهاز مسجل.
+ */
+export async function testPush(delay = 10): Promise<'sent' | 'old' | 'slow' | 'none' | 'offline'> {
+  if (!context) return 'none';
+  try {
+    await syncPush(true);
+    const { devices } = await call('/test', await context.token(), { delay });
+    return devices ? 'sent' : 'none';
+  } catch (error) {
+    const status = (error as { status?: number }).status;
+    return status === 404 ? 'old' : status === 429 ? 'slow' : 'offline';
+  }
 }
 
 /** من زر يضغطه المستخدم: المتصفحات لا تطلب الإذن دون ذلك. */

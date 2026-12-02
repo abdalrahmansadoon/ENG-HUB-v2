@@ -10,9 +10,9 @@ export function PushSync() {
   const { auth } = useBackend();
   const { user } = useSession();
   const { lang } = usePrefs();
-  const { state, ready } = useInbox();
+  const { state, ready, reminders } = useInbox();
   const { muted } = useChat();
-  const prefs = ready && muted ? JSON.stringify({ off: state.off, muted: [...muted].sort(), quietFrom: state.quietFrom, quietTo: state.quietTo, lang }) : null;
+  const prefs = ready && muted ? JSON.stringify({ off: state.off, muted: [...muted].sort(), quietFrom: state.quietFrom, quietTo: state.quietTo, lang, reminders: reminders.map(({ id, at, to, text }) => ({ id, at, to, text })) }) : null;
   // لا نرسل كل ضغطة أثناء ضبط الأوقات.
   const [settled, setSettled] = useState<string | null>(null);
   useEffect(() => {

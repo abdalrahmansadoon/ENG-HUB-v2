@@ -3,7 +3,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { b64u, unb64u } from '../push-worker/src/crypto';
-import { BATCH, handle, quiet, type Database, type Env } from '../push-worker/src/index';
+import { BATCH, handle, quiet, remind, type Database, type Env } from '../push-worker/src/index';
 
 const ORIGIN = 'https://app.test';
 const PROJECT = 'demo-project';
@@ -228,5 +228,70 @@ describe('خادم الإشعارات', () => {
     docs['items/i3'] = { title: 'z', subjectId: 's', createdAt: NOW };
     await call('/notify', 'boss', { path: 'items/i3' });
     expect(pushes).toHaveLength(0);
+  });
+});
+
+const line = (at: number, id = 't1:due:eve', title = 'تذكير') => ({ id, at, to: '/tasks/t1', text: { ar: { title, body: 'شيت 3' }, en: { title: 'Reminder', body: 'Sheet 3' } } });
+
+describe('تذكيرات المواعيد والإشعار التجريبي', () => {
+  it('التذكير يصل عند موعده مرة واحدة ولو لم يفتح صاحبه التطبيق', async () => {
+    const d = await device('fcm.googleapis.com', 'sara'); await register('sara', d, { lang: 'en', reminders: [line(NOW + 60_000)] });
+    expect(await remind(env, NOW)).toBe(0);
+    expect(await remind(env, NOW + 61_000)).toBe(1);
+    expect(await d.open(pushes[0].body)).toEqual({ title: 'Reminder', body: 'Sheet 3', to: '/tasks/t1', tag: 'rem:t1:due:eve', lang: 'en' });
+    expect(await remind(env, NOW + 120_000)).toBe(0);
+    expect(pushes).toHaveLength(1);
+    // إعادة التسجيل بالقائمة نفسها لا تعيد إرسال ما أُرسل.
+    await register('sara', d, { reminders: [line(NOW + 60_000)] });
+    expect(await remind(env, NOW + 180_000)).toBe(0);
+  });
+
+  it('القائمة الجديدة تستبدل القديمة، وتحترم الأقسام الموقوفة وساعات الهدوء', async () => {
+    const a = await device('fcm.googleapis.com', 'a'), b = await device('fcm.googleapis.com', 'b'), c = await device('fcm.googleapis.com', 'c');
+    await register('a', a, { reminders: [line(NOW + 1000, 'x')] });
+    await register('a', a, { reminders: [line(NOW + 1000, 'y')] });
+    await register('b', b, { off: ['deadlines'], reminders: [line(NOW + 1000)] });
+    // 12:00 في القاهرة داخل ساعات الهدوء، ثم تنتهي الساعات فيصل.
+    await register('c', c, { quietFrom: '11:00', quietTo: '13:00', tz: 'Africa/Cairo', reminders: [line(NOW - 1000)] });
+    await remind(env, NOW + 2000);
+    expect(pushes.map((p) => p.url)).toEqual([a.subscription.endpoint]);
+    expect((await a.open(pushes[0].body)).tag).toBe('rem:y');
+    pushes = [];
+    await remind(env, NOW + 3 * 3600_000);
+    expect(pushes.map((p) => p.url)).toEqual([c.subscription.endpoint]);
+  });
+
+  it('يرفض التذكيرات الفاسدة، ويفوت ما مضى عليه يوم', async () => {
+    const d = await device('fcm.googleapis.com', 'sara');
+    await register('sara', d, { reminders: [line(NOW + 1000, 'bad id'), { ...line(NOW + 1000, 'ok1'), to: 'https://evil.test' }, line(NOW - 3 * 86_400_000, 'old'), line(NOW + 1000, 'ok2')] });
+    await remind(env, NOW + 2000);
+    expect(pushes).toHaveLength(1);
+    expect((await d.open(pushes[0].body)).tag).toBe('rem:ok2');
+    pushes = [];
+    await register('sara', d, { reminders: [line(NOW + 1000, 'late')] });
+    await remind(env, NOW + 2 * 86_400_000);
+    expect(pushes).toHaveLength(0);
+  });
+
+  it('الإشعار التجريبي يصل أجهزة صاحبه وحده، ومرة كل عشرين ثانية', async () => {
+    const mine = await device('fcm.googleapis.com', 'mine'), other = await device('fcm.googleapis.com', 'other');
+    await register('sara', mine); await register('omar', other);
+    expect((await call('/test', 'sara', {})).body).toMatchObject({ devices: 1, sent: 1 });
+    expect(pushes.map((p) => p.url)).toEqual([mine.subscription.endpoint]);
+    expect((await mine.open(pushes[0].body)).to).toBe('/notifications');
+    expect((await call('/test', 'sara', {})).status).toBe(429);
+    expect((await call('/test', null, {})).status).toBe(401);
+  });
+
+  it('الإشعار التجريبي بمهلة يعيد الرد فوراً ويرسل لاحقاً', async () => {
+    const mine = await device('fcm.googleapis.com', 'mine'); await register('sara', mine);
+    const work: Promise<unknown>[] = [];
+    vi.useFakeTimers();
+    const response = await handle(new Request('https://push.test/test', { method: 'POST', headers: { origin: ORIGIN, authorization: `Bearer ${await token('sara')}` }, body: JSON.stringify({ delay: 5 }) }), env, NOW, (w) => work.push(w));
+    expect(await response.json()).toEqual({ devices: 1 });
+    expect(pushes).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(5000); vi.useRealTimers();
+    await Promise.all(work);
+    expect(pushes).toHaveLength(1);
   });
 });

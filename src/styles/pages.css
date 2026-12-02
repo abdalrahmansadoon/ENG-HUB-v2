@@ -208,3 +208,7 @@ label.answer:hover { border-color: var(--control); }
   .card { break-inside: avoid; }
   .table-card tr { break-inside: avoid; }
 }
+
+.push-help { margin-top: .6rem; font-size: .9rem; color: var(--soft); }
+.push-help summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--ink); }
+.push-help ul { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: .4rem; }

@@ -5,6 +5,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
+  // كل دقيقة: يرسل تذكيرات المواعيد التي حان وقتها ولو كان التطبيق مغلقاً
+  "triggers": { "crons": ["* * * * *"] },
   "vars": {
     "FIREBASE_PROJECT": "eng-hub-5c30a",
     "APP_ORIGIN": "https://abdalrahmansadoon.github.io"

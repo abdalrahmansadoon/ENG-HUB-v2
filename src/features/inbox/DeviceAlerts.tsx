@@ -1,6 +1,6 @@
 import { BellRing, X } from 'lucide-react';
 import { useState } from 'react';
-import { disablePush, enablePush, pushConfigured, usePushStatus } from '../../lib/push';
+import { disablePush, enablePush, pushConfigured, testPush, usePushStatus } from '../../lib/push';
 import { isIos, isStandalone } from '../../lib/pwa';
 import { useFeedback } from '../../ui/feedback';
 import { usePrefs } from '../../ui/prefs';
@@ -8,8 +8,9 @@ import { usePrefs } from '../../ui/prefs';
 /** حالة تنبيهات هذا الجهاز وزر تفعيلها، في الملف الشخصي وإعدادات الإشعارات. */
 export function DeviceAlerts() {
   const { t } = usePrefs();
-  const { run } = useFeedback();
+  const { run, toast } = useFeedback();
   const push = usePushStatus();
+  const [testing, setTesting] = useState(false);
   const supported = typeof Notification !== 'undefined';
   const [permission, setPermission] = useState(supported ? Notification.permission : 'denied');
   const ask = <button type="button" className="btn tonal" onClick={() => run(enablePush)}><BellRing size={18} aria-hidden />{t('enableNotifications')}</button>;
@@ -21,7 +22,19 @@ export function DeviceAlerts() {
         <p className="muted" role="status">{t(({ blocked: 'notificationsBlocked', ask: 'pushScope', off: 'pushOffNote', pending: 'pushPending', on: 'pushOn', error: 'pushError', unsupported: 'notificationsNone' } as const)[push])}</p>
         {(push === 'ask' || push === 'off') && ask}
         {push === 'error' && <button type="button" className="btn tonal" onClick={() => run(enablePush)}>{t('retry')}</button>}
-        {push === 'on' && <button type="button" className="btn" onClick={() => run(disablePush)}>{t('pushTurnOff')}</button>}
+        {push === 'on' && <div className="actions">
+          <button type="button" className="btn tonal" disabled={testing} onClick={async () => {
+            setTesting(true);
+            const result = await testPush();
+            setTesting(false);
+            toast(({ sent: 'pushTestSent', old: 'pushTestOld', slow: 'pushTestSlow', none: 'pushTestNone', offline: 'pushTestOffline' } as const)[result], result !== 'sent');
+          }}><BellRing size={18} aria-hidden />{t('pushTest')}</button>
+          <button type="button" className="btn" onClick={() => run(disablePush)}>{t('pushTurnOff')}</button>
+        </div>}
+        {(push === 'on' || push === 'error') && <details className="push-help">
+          <summary>{t('pushHelp')}</summary>
+          <ul>{(['pushHelp1', 'pushHelp2', 'pushHelp3', 'pushHelp4'] as const).map((k) => <li key={k}>{t(k)}</li>)}</ul>
+        </details>}
       </div>
     );
   }

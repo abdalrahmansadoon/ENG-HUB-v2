@@ -34,6 +34,8 @@ function schema(db: Database) {
       db.prepare('CREATE INDEX IF NOT EXISTS subs_uid ON subs (uid)'),
       db.prepare('CREATE TABLE IF NOT EXISTS sent (id TEXT PRIMARY KEY, cursor TEXT NOT NULL, done INTEGER NOT NULL, author TEXT NOT NULL, at INTEGER NOT NULL)'),
       db.prepare('CREATE TABLE IF NOT EXISTS vapid (id INTEGER PRIMARY KEY, jwk TEXT NOT NULL, public TEXT NOT NULL)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS reminders (uid TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, text TEXT NOT NULL, dest TEXT NOT NULL, PRIMARY KEY (uid, id))'),
+      db.prepare('CREATE INDEX IF NOT EXISTS reminders_at ON reminders (at)'),
     ]).catch((e) => { ready.delete(db); throw e; });
     ready.set(db, done);
   }
@@ -99,18 +101,26 @@ async function deliver(env: Env, notice: Notice, now: number) {
     .bind(results.at(-1)?.endpoint ?? row.cursor, more ? 0 : 1, notice.key, row.cursor).run();
   if (!claim.meta.changes) return { more: true, sent: 0 };
 
+  const sent = await sendAll(env, results.filter((s) => !quiet(s.quiet_from, s.quiet_to, s.tz, now)), notice.text, notice.to, notice.tag, notice.category === 'chat' ? 'high' : 'normal', now);
+  return { more, sent };
+}
+
+/** يرسل إشعاراً واحداً إلى أجهزة، ويحذف ما انتهى اشتراكه. يعيد عدد ما قبلته خدمة الدفع. */
+async function sendAll(env: Env, subs: Sub[], text: Notice['text'], to: string, tag: string, urgency: 'high' | 'normal', now: number) {
+  const db = env.DB;
+  if (!subs.length) return 0;
   const keys = await vapid(db);
   let sent = 0;
-  await Promise.all(results.filter((s) => !quiet(s.quiet_from, s.quiet_to, s.tz, now)).map(async (s) => {
+  await Promise.all(subs.map(async (s) => {
     try {
       const lang: Lang = s.lang === 'en' ? 'en' : 'ar';
-      const payload = JSON.stringify({ ...notice.text[lang], to: notice.to, tag: notice.tag, lang });
+      const payload = JSON.stringify({ ...text[lang], to, tag, lang });
       const response = await fetch(s.endpoint, {
         method: 'POST',
         headers: {
           authorization: await vapidHeader(s.endpoint, env.APP_ORIGIN, keys, now),
           'content-encoding': 'aes128gcm', 'content-type': 'application/octet-stream',
-          ttl: String(86_400), urgency: notice.category === 'chat' ? 'high' : 'normal',
+          ttl: String(86_400), urgency,
         },
         body: await encrypt(payload, s.p256dh, s.auth),
       });
@@ -120,10 +130,56 @@ async function deliver(env: Env, notice: Notice, now: number) {
       else console.warn('push', response.status, new URL(s.endpoint).hostname);
     } catch (error) { console.warn('push', String(error)); }
   }));
-  return { more, sent };
+  return sent;
 }
 
-export async function handle(request: Request, env: Env, now = Date.now()): Promise<Response> {
+const SUB_COLUMNS = 'endpoint, p256dh, auth, quiet_from, quiet_to, tz, lang';
+const MAX_REMINDERS = 30;
+/** أقصى ما تبقى فيه التذكيرات المعلقة: بعده يفوت وقتها. */
+const GRACE = DAY;
+
+interface Reminder { id: string; at: number; text: Notice['text']; to: string }
+function reminders(v: unknown, now: number): Reminder[] {
+  if (!Array.isArray(v)) return [];
+  const line = (x: unknown) => { const o = x as { title?: unknown; body?: unknown }; return typeof o?.title === 'string' && typeof o?.body === 'string' && o.title.length <= 100 && o.body.length <= 200 ? { title: o.title, body: o.body } : null; };
+  const out: Reminder[] = [];
+  for (const r of v.slice(0, MAX_REMINDERS)) {
+    const { id, at, text, to } = (r ?? {}) as { id?: unknown; at?: unknown; text?: { ar?: unknown; en?: unknown }; to?: unknown };
+    const ar = line(text?.ar), en = line(text?.en);
+    if (typeof id !== 'string' || !/^[\w:.-]{1,120}$/.test(id) || typeof at !== 'number' || !Number.isFinite(at)) continue;
+    if (at < now - GRACE || at > now + 31 * DAY || !ar || !en || typeof to !== 'string' || !/^\/[\w/.-]{0,200}$/.test(to)) continue;
+    out.push({ id, at: Math.round(at), text: { ar, en }, to });
+  }
+  return out;
+}
+
+/** تذكيرات المواعيد: يستدعيها المؤقت كل دقيقة، فتصل ولو لم يُفتح التطبيق منذ أيام. */
+export async function remind(env: Env, now = Date.now()) {
+  await schema(env.DB);
+  const db = env.DB;
+  await db.prepare('DELETE FROM reminders WHERE at < ?').bind(now - GRACE).run();
+  const { results } = await db.prepare('SELECT uid, id, text, dest FROM reminders WHERE at <= ? ORDER BY at LIMIT 50').bind(now).all<{ uid: string; id: string; text: string; dest: string }>();
+  let sent = 0;
+  for (const r of results) {
+    if (sent >= BATCH) break;
+    const drop = () => db.prepare('DELETE FROM reminders WHERE uid = ? AND id = ?').bind(r.uid, r.id).run();
+    const { results: subs } = await db.prepare(
+      `SELECT ${SUB_COLUMNS} FROM subs WHERE uid = ? AND updated > ? AND NOT EXISTS (SELECT 1 FROM json_each(subs.off) WHERE value = 'deadlines')`,
+    ).bind(r.uid, now - EXPIRY).all<Sub>();
+    if (!subs.length) { await drop(); continue; }
+    const awake = subs.filter((s) => !quiet(s.quiet_from, s.quiet_to, s.tz, now));
+    // ساعات الهدوء: يبقى التذكير حتى تنتهي، أو يفوت بعد يوم.
+    if (!awake.length) continue;
+    const claim = await db.prepare("INSERT OR IGNORE INTO sent (id, cursor, done, author, at) VALUES (?, '', 1, ?, ?)").bind(`rem:${r.uid}:${r.id}`, r.uid, now).run();
+    await drop();
+    if (!claim.meta.changes) continue;
+    await sendAll(env, awake, JSON.parse(r.text) as Notice['text'], r.dest, `rem:${r.id}`, 'normal', now);
+    sent++;
+  }
+  return sent;
+}
+
+export async function handle(request: Request, env: Env, now = Date.now(), defer: (work: Promise<unknown>) => void = () => {}): Promise<Response> {
   const cors = {
     'access-control-allow-origin': env.APP_ORIGIN, 'access-control-allow-headers': 'authorization, content-type',
     'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-max-age': '86400', vary: 'origin',
@@ -161,10 +217,31 @@ export async function handle(request: Request, env: Env, now = Date.now()): Prom
        ON CONFLICT(endpoint) DO UPDATE SET uid = ?2, p256dh = ?3, auth = ?4, off = ?5, muted = ?6, quiet_from = ?7, quiet_to = ?8, tz = ?9, lang = ?10, updated = ?11`,
     ).bind(sub.endpoint, uid, sub.keys.p256dh, sub.keys.auth, JSON.stringify(strings(body.off, 10).filter((c) => CATEGORIES.includes(c))),
       JSON.stringify(strings(body.muted, 300)), clock(body.quietFrom), clock(body.quietTo), zone(body.tz), body.lang === 'en' ? 'en' : 'ar', now).run();
+    // التذكيرات تُستبدل كلها: ما حُذف من مهام العضو لا يصله.
+    if (Array.isArray(body.reminders)) {
+      const list = reminders(body.reminders, now);
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM reminders WHERE uid = ?').bind(uid),
+        ...list.map((r) => env.DB.prepare('INSERT OR REPLACE INTO reminders (uid, id, at, text, dest) VALUES (?, ?, ?, ?, ?)').bind(uid, r.id, r.at, JSON.stringify(r.text), r.to)),
+      ]);
+    }
     await env.DB.prepare('DELETE FROM subs WHERE uid = ?1 AND endpoint NOT IN (SELECT endpoint FROM subs WHERE uid = ?1 ORDER BY updated DESC LIMIT ?2)').bind(uid, DEVICES).run();
     // سجل ما أُرسل يُنظف بعد شهر. الاختبارات تبقى: تعديلها لاحقاً لا يعلنها من جديد.
     await env.DB.prepare("DELETE FROM sent WHERE at < ? AND id NOT LIKE 'quizzes/%'").bind(now - EXPIRY).run();
     return reply({ ok: true });
+  }
+
+  if (route === '/test') {
+    // إشعار تجريبي لأجهزة صاحب الطلب، بعد مهلة ليغلق التطبيق ويرى أنه يصل وهو مغلق.
+    const first = await env.DB.prepare("INSERT OR IGNORE INTO sent (id, cursor, done, author, at) VALUES (?, '', 1, ?, ?)").bind(`test:${uid}:${Math.floor(now / 20_000)}`, uid, now).run();
+    if (!first.meta.changes) return reply({ error: 'slow-down' }, 429);
+    const { results } = await env.DB.prepare(`SELECT ${SUB_COLUMNS} FROM subs WHERE uid = ? AND updated > ?`).bind(uid, now - EXPIRY).all<Sub>();
+    const wait = Math.min(15, Math.max(0, Number(body.delay) || 0)) * 1000;
+    const text = { ar: { title: 'إشعار تجريبي', body: 'وصلك هذا والتطبيق مغلق. الإشعارات تعمل على هذا الجهاز.' }, en: { title: 'Test notification', body: 'This reached you while the app was closed. Notifications work on this device.' } };
+    const send = async () => { if (wait) await new Promise((r) => setTimeout(r, wait)); return sendAll(env, results, text, '/notifications', 'test', 'high', Date.now()); };
+    if (!wait) return reply({ devices: results.length, sent: await send() });
+    defer(send());
+    return reply({ devices: results.length });
   }
 
   if (route === '/unregister') {
@@ -189,12 +266,15 @@ export async function handle(request: Request, env: Env, now = Date.now()): Prom
 
 export default {
   async fetch(request: Request, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }) {
-    const done = handle(request, env).catch((error) => {
+    const done = handle(request, env, Date.now(), (work) => ctx.waitUntil(work.catch((e) => console.error(e)))).catch((error) => {
       console.error(error);
       return new Response('{"error":"server"}', { status: 500, headers: { 'access-control-allow-origin': env.APP_ORIGIN, 'content-type': 'application/json' } });
     });
     // يكتمل الإرسال ولو أغلق المرسل صفحته قبل وصول الرد.
     ctx.waitUntil(done);
     return done;
+  },
+  async scheduled(_event: unknown, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }) {
+    ctx.waitUntil(remind(env).catch((error) => console.error(error)));
   },
 };

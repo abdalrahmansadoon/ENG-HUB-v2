@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
 import type { Item, Report } from '../../data/types';
 import { clockKey, today } from '../../lib/dates';
+import { remindersFor, type Reminder } from '../../lib/reminders';
 import type { Key } from '../../lib/i18n';
 import * as lib from '../../lib/notifications';
 import type { InboxState, Notice, NoticeKind } from '../../lib/notifications';
@@ -23,6 +24,8 @@ interface Value {
   notices: Notice[]; state: InboxState; unread: number; loading: boolean; error: Error | null;
   /** إعدادات العضو وصلت من قاعدة البيانات */
   ready: boolean;
+  /** تذكيرات مواعيد مهامي، يسجلها الجهاز عند خادم الإشعارات */
+  reminders: Reminder[];
   save(next: InboxState): void;
 }
 const Context = createContext<Value | null>(null);
@@ -91,6 +94,8 @@ export function InboxProvider({ children }: { children: ReactNode }) {
     seen.current = new Set([...(seen.current ?? []), ...all.map((n) => n.id)]);
   }, [all, loading, settings.state, since, t]);
 
-  const value: Value = { notices, state: settings.state, ready: !settings.loading, unread, loading, error: tasks.error ?? items.error ?? quizzes.error ?? announcements.error, save: settings.save };
+  // يتغير فقط حين تتغير المهام أو الردود أو اليوم، لا في كل رسم.
+  const reminders = useMemo(() => remindersFor({ uid: user.uid, today: now, now: Date.now(), tasks: tasks.data, responses: byTask }), [user.uid, now, tasks.data, byTask]);
+  const value: Value = { notices, state: settings.state, ready: !settings.loading, reminders, unread, loading, error: tasks.error ?? items.error ?? quizzes.error ?? announcements.error, save: settings.save };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
