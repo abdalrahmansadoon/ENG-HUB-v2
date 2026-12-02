@@ -1,9 +1,10 @@
 /* الهيكل: على الهاتف شريط علوي وشريط تنقل سفلي، وعلى الكمبيوتر عمود جانبي بلون سطح القص. */
 .mat {
   background-color: var(--mat); color: var(--on-mat);
-  background-image: linear-gradient(var(--mat-line-strong) 1px, transparent 1px), linear-gradient(90deg, var(--mat-line-strong) 1px, transparent 1px),
+  /* إضاءة ناعمة من الزاوية تكسر رتابة السطح، والشبكة خافتة فلا تتعب العين. */
+  background-image: radial-gradient(120% 90% at 90% 0%, rgb(255 255 255 / .06), transparent 60%), linear-gradient(var(--mat-line-strong) 1px, transparent 1px), linear-gradient(90deg, var(--mat-line-strong) 1px, transparent 1px),
     linear-gradient(var(--mat-line) 1px, transparent 1px), linear-gradient(90deg, var(--mat-line) 1px, transparent 1px);
-  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px; background-position: -1px -1px;
+  background-size: auto, 120px 120px, 120px 120px, 24px 24px, 24px 24px; background-position: 0 0, -1px -1px, -1px -1px, -1px -1px, -1px -1px;
 }
 .mat :focus-visible { outline-color: var(--signal); }
 .skip { position: fixed; z-index: 30; top: .5rem; inset-inline-start: .5rem; translate: 0 -200%; }

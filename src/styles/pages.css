@@ -212,3 +212,27 @@ label.answer:hover { border-color: var(--control); }
 .push-help { margin-top: .6rem; font-size: .9rem; color: var(--soft); }
 .push-help summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; color: var(--ink); }
 .push-help ul { margin: 0; padding-inline-start: 1.2rem; display: grid; gap: .4rem; }
+
+/* الملف الشخصي */
+.prof-hero { display: flex; align-items: center; gap: 1.25rem; padding: 1.5rem 1.25rem; border-radius: var(--radius-l); }
+.prof-photo { position: relative; flex: none; }
+.prof-photo .avatar.large { width: 96px; height: 96px; font-size: 2.25rem; border: 3px solid var(--signal); }
+.prof-camera { position: absolute; inset-block-end: -4px; inset-inline-end: -4px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--signal); color: var(--on-signal); border: 3px solid var(--mat); cursor: pointer; }
+.prof-camera:has(input:focus-visible) { outline: 3px solid var(--on-mat); outline-offset: 2px; }
+.prof-camera:has(input:disabled) { opacity: .6; cursor: progress; }
+.prof-camera input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; cursor: pointer; }
+.prof-id { min-width: 0; display: grid; gap: .3rem; }
+.prof-id h1 { font-size: 1.6rem; overflow-wrap: anywhere; }
+.prof-mail { color: var(--on-mat-soft); overflow-wrap: anywhere; text-align: start; }
+.prof-tags { display: flex; flex-wrap: wrap; gap: .4rem; }
+.prof-tags .tag { display: inline-flex; align-items: center; gap: .25rem; }
+.prof-up { color: var(--on-mat-soft); font-size: .85rem; }
+.prof-links { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: 1rem; }
+.prof-section { display: grid; gap: .9rem; }
+.prof-section h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.05rem; }
+.prof-section h2 svg { color: var(--primary); }
+.prof-facts { display: grid; gap: .5rem; margin: 0; }
+.prof-facts div { display: grid; gap: .1rem; }
+.prof-facts dt { color: var(--soft); font-size: .8rem; }
+.prof-facts dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .prof-hero { flex-direction: column; text-align: center; } .prof-id { justify-items: center; } .prof-tags { justify-content: center; } }

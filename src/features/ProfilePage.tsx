@@ -1,61 +1,96 @@
-import { Download, LogOut } from 'lucide-react';
-import { useState } from 'react';
+import { BadgeCheck, Bell, Camera, ChartColumn, CloudDownload, Download, KeyRound, LogOut, NotebookPen, Palette, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useBackend, useSession } from '../data/context';
-import { useFeedback } from '../ui/feedback';
-import { DeviceAlerts } from './inbox/DeviceAlerts';
-import { OfflineData } from './OfflineData';
-import { Avatar, Field, Form } from '../ui/kit';
-import { usePrefs, type Theme } from '../ui/prefs';
+import { upload, uploadsReady } from '../lib/cloudinary';
 import type { Lang } from '../lib/i18n';
 import { install, isIos, isStandalone, offersApk, useCanInstall } from '../lib/pwa';
 import { ApkLink } from '../ui/ApkLink';
+import { useFeedback } from '../ui/feedback';
+import { Avatar, Field, Form } from '../ui/kit';
+import { usePrefs, type Theme } from '../ui/prefs';
+import { memberTone } from '../ui/tone';
+import { DeviceAlerts } from './inbox/DeviceAlerts';
+import { OfflineData } from './OfflineData';
+
+/** بطاقة قسم بعنوان وأيقونة، فتُقرأ الصفحة أقساماً لا قائمة طويلة. */
+function Section({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
+  return <section className="card pad prof-section"><h2>{icon}{title}</h2>{children}</section>;
+}
 
 export default function ProfilePage() {
   const { auth, store, demo } = useBackend();
-  const { user, name, photoURL, isAdmin, staff } = useSession();
+  const { user, name, photoURL, isAdmin, staff, can } = useSession();
   const { t, lang, setLang, theme, setTheme } = usePrefs();
-  const { run } = useFeedback();
+  const { run, toast } = useFeedback();
   const [value, setValue] = useState(name);
+  const [progress, setProgress] = useState<number | null>(null);
   const canInstall = useCanInstall();
+  const canPhoto = !demo && uploadsReady;
+  // الصورة تُرفع إلى Cloudinary ثم يُكتب رابطها في الملف الشخصي (القواعد تقبل Cloudinary وGoogle فقط).
+  const changePhoto = async (file: File) => {
+    setProgress(0);
+    await run(async () => { const url = await upload(file, setProgress, 'image'); await store.set(`profiles/${user.uid}`, { name, photoURL: url }); }, 'saved');
+    setProgress(null);
+  };
+  const shortcuts: [string, string, ReactNode][] = [['/stats', t('stats'), <ChartColumn size={18} aria-hidden />], ['/notes', t('notes'), <NotebookPen size={18} aria-hidden />], ['/notifications', t('notifications'), <Bell size={18} aria-hidden />]];
   return (
     <>
-      <header className="person mat">
-        <Avatar name={name} url={photoURL} size="large" />
-        <h1><bdi>{name}</bdi></h1>
-        <p className="muted" dir="ltr">{user.email}</p>
-        {(isAdmin || staff) && <span className="tag accepted">{t(isAdmin ? 'admin' : 'helper')}</span>}
+      <header className="prof-hero mat">
+        <div className="prof-photo">
+          <Avatar name={name} url={photoURL} size="large" tone={memberTone(user.uid)} />
+          {canPhoto && (
+            <label className="prof-camera" title={t('photoChange')}>
+              <Camera size={18} aria-hidden /><span className="sr">{t('photoChange')}</span>
+              <input type="file" accept="image/*" disabled={progress !== null} onChange={(e) => { const f = e.currentTarget.files?.[0]; e.currentTarget.value = ''; if (f) void changePhoto(f); }} />
+            </label>
+          )}
+        </div>
+        <div className="prof-id">
+          <h1><bdi>{name}</bdi></h1>
+          <p className="prof-mail" dir="ltr">{user.email}</p>
+          <div className="prof-tags">
+            {(isAdmin || staff) && <span className="tag accepted"><ShieldCheck size={13} aria-hidden /> {t(isAdmin ? 'admin' : 'helper')}</span>}
+            <span className={user.emailVerified ? 'tag done' : 'tag day-tag'}>{user.emailVerified && <BadgeCheck size={13} aria-hidden />} {t(user.emailVerified ? 'emailVerified' : 'emailNotVerified')}</span>
+          </div>
+          {progress !== null && <p role="status" className="prof-up">{t('uploading')} <bdi>{progress}%</bdi></p>}
+        </div>
       </header>
+      <nav className="prof-links" aria-label={t('profileShortcuts')}>
+        {shortcuts.map(([to, label, icon]) => <Link key={to} to={to} className="btn tonal">{icon}{label}</Link>)}
+        {can('members') && <Link to="/admin" className="btn tonal"><ShieldCheck size={18} aria-hidden />{t('adminPage')}</Link>}
+      </nav>
       {!user.emailVerified && <div className="notice"><p>{t('verifyNote')}</p><button className="btn small" onClick={() => run(() => auth.verifyEmail(), 'sent')}>{t('sendVerify')}</button></div>}
       <div className="profile-grid">
-      <section className="card pad">
-        <Form submitLabel={t('save')} disabled={!value.trim() || value.trim() === name}
-          onSubmit={() => run(() => store.set(`profiles/${user.uid}`, { name: value.trim(), photoURL }), 'saved')}>
-          <Field label={t('name')}><input required maxLength={60} value={value} onChange={(e) => setValue(e.target.value)} /></Field>
-        </Form>
-      </section>
-      <section className="card pad">
-        <div className="two">
-          <Field label={t('language')}><select value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="ar">العربية</option><option value="en">English</option></select></Field>
-          <Field label={t('theme')}><select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}><option value="system">{t('themeSystem')}</option><option value="light">{t('themeLight')}</option><option value="dark">{t('themeDark')}</option></select></Field>
-        </div>
-      </section>
-      <section className="card pad">
-        <h2>{t('notifications')}</h2>
-        <DeviceAlerts />
-        <Link className="text-btn" to="/notifications">{t('notificationSettings')}</Link>
-      </section>
-      <section className="card pad">
-        <h2>{t('offlineTitle')}</h2>
-        <OfflineData />
-      </section>
-      <section className="card pad">
-        <h2>{t('app')}</h2>
-        {isStandalone() ? <p className="muted">{t('installed')}</p>
-          : canInstall ? <button className="btn tonal" onClick={() => run(install)}><Download size={18} aria-hidden />{t('install')}</button>
-          : <p className="muted">{t(isIos() ? 'installIos' : 'installMenu')}</p>}
-        {offersApk() && <><ApkLink /><p className="muted">{t('apkNote')}</p></>}
-      </section>
+        <Section icon={<UserRound size={20} aria-hidden />} title={t('profileAccount')}>
+          <Form submitLabel={t('save')} disabled={!value.trim() || value.trim() === name}
+            onSubmit={() => run(() => store.set(`profiles/${user.uid}`, { name: value.trim(), photoURL }), 'saved')}>
+            <Field label={t('name')}><input required maxLength={60} value={value} onChange={(e) => setValue(e.target.value)} /></Field>
+          </Form>
+          <dl className="prof-facts">
+            <div><dt>{t('email')}</dt><dd dir="ltr">{user.email}</dd></div>
+          </dl>
+          {!demo && <button type="button" className="btn tonal" onClick={() => run(async () => { await auth.resetPassword(user.email); toast('resetSent'); })}><KeyRound size={18} aria-hidden />{t('profilePassword')}</button>}
+        </Section>
+        <Section icon={<Palette size={20} aria-hidden />} title={t('profileLook')}>
+          <div className="two">
+            <Field label={t('language')}><select value={lang} onChange={(e) => setLang(e.target.value as Lang)}><option value="ar">العربية</option><option value="en">English</option></select></Field>
+            <Field label={t('theme')}><select value={theme} onChange={(e) => setTheme(e.target.value as Theme)}><option value="system">{t('themeSystem')}</option><option value="light">{t('themeLight')}</option><option value="dark">{t('themeDark')}</option></select></Field>
+          </div>
+        </Section>
+        <Section icon={<Bell size={20} aria-hidden />} title={t('notifications')}>
+          <DeviceAlerts />
+          <Link className="text-btn" to="/notifications">{t('notificationSettings')}</Link>
+        </Section>
+        <Section icon={<CloudDownload size={20} aria-hidden />} title={t('offlineTitle')}>
+          <OfflineData />
+        </Section>
+        <Section icon={<Smartphone size={20} aria-hidden />} title={t('app')}>
+          {isStandalone() ? <p className="muted">{t('installed')}</p>
+            : canInstall ? <button className="btn tonal" onClick={() => run(install)}><Download size={18} aria-hidden />{t('install')}</button>
+            : <p className="muted">{t(isIos() ? 'installIos' : 'installMenu')}</p>}
+          {offersApk() && <><ApkLink /><p className="muted">{t('apkNote')}</p></>}
+        </Section>
       </div>
       {demo && <button className="btn block" onClick={() => run(() => auth.signIn(isAdmin ? 'student@demo.local' : 'admin@demo.local', ''))}>{t(isAdmin ? 'asStudent' : 'asAdmin')}</button>}
       <button className="btn danger block" onClick={() => run(() => auth.signOut())}><LogOut size={18} className="flip" aria-hidden />{t('signOut')}</button>
