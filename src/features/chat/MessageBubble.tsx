@@ -2,7 +2,7 @@ import { Check, CheckCheck, ChevronDown, ClipboardList, Clock, FileText, Forward
 import { useRef, useState, type TouchEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Message } from '../../data/types';
-import { isRef, linkParts, onlyEmoji, reactionsOf } from '../../lib/chat';
+import { isRef, richParts, onlyEmoji, reactionsOf } from '../../lib/chat';
 import { formatTime } from '../../lib/dates';
 import { clock, voiceSeconds } from '../../lib/voice';
 import { Avatar } from '../../ui/kit';
@@ -87,7 +87,7 @@ export default function MessageBubble({ m, me, first, last, named, photo, tick, 
           {shared && <Link className="c-shared" to={shared}><span className="c-shared-icon"><SharedIcon size={20} aria-hidden /></span>
             <span><small>{t(sharedKind)}</small><strong><bdi>{m.refTitle || t('cShared')}</bdi></strong></span></Link>}
           <div className="c-body">
-            {m.text && <p className="c-text" dir="auto">{linkParts(m.text).map((p, i) => (p.url ? <a key={i} href={p.url} target="_blank" rel="noopener noreferrer" dir="ltr">{p.text}</a> : p.text))}</p>}
+            {m.text && <p className="c-text" dir="auto">{richParts(m.text).map((p, i) => p.url ? <a key={i} href={p.url} target="_blank" rel="noopener noreferrer" dir="ltr">{p.text}</a> : p.kind === 'b' ? <strong key={i}>{p.text}</strong> : p.kind === 'i' ? <em key={i}>{p.text}</em> : p.kind === 's' ? <s key={i}>{p.text}</s> : p.kind === 'code' ? <code key={i} dir="ltr">{p.text}</code> : p.kind === 'mention' ? <span key={i} className="c-mention">{p.text}</span> : p.text)}</p>}
             <span className="c-meta">
               {m.editedAt && <span>{t('cEdited')}</span>}
               <time dateTime={new Date(m.createdAt).toISOString()}>{formatTime(m.createdAt, lang)}</time>

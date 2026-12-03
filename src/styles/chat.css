@@ -272,3 +272,12 @@ a.c-who:hover { background: var(--surface-2); }
 .c-voice-msg svg { flex: none; color: var(--primary); }
 .c-voice-msg audio { flex: 1; min-width: 0; max-width: 240px; height: 40px; }
 .c-voice-len { flex: none; font-size: .8rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+.c-text code { padding: .05rem .35rem; border-radius: 6px; background: rgb(0 0 0 / .1); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9em; unicode-bidi: isolate; }
+.c-text s { opacity: .75; }
+
+.c-composer.is-drop { outline: 2px dashed var(--primary); outline-offset: -4px; background: var(--primary-soft); }
+
+.c-mention { font-weight: 700; color: var(--c-link); }
+.c-mentions { list-style: none; margin: 0 .5rem .25rem; padding: .25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); box-shadow: var(--shadow); }
+.c-mentions button { display: block; width: 100%; min-height: 44px; padding-inline: .8rem; border: 0; border-radius: var(--radius-s); background: none; color: var(--ink); text-align: start; cursor: pointer; }
+.c-mentions button:hover, .c-mentions button:focus-visible { background: var(--primary-soft); color: var(--on-primary-soft); }

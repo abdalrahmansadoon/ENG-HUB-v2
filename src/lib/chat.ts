@@ -96,6 +96,36 @@ export function linkParts(text: string): { text: string; url?: string }[] {
   return parts;
 }
 
+export type Rich = { text: string; kind: 'text' | 'url' | 'b' | 'i' | 's' | 'code' | 'mention'; url?: string };
+/** أول كلمة من الاسم: هي ما يُكتب بعد @ */
+export const mentionOf = (name: string) => name.trim().split(/\s+/)[0] ?? '';
+const marks: Record<string, Rich['kind']> = { '*': 'b', _: 'i', '~': 's', '`': 'code' };
+/** تنسيق الرسالة: *عريض* _مائل_ ~مشطوب~ `كود` والروابط. العلامة تلتصق بالنص ولا تعمل وسط كلمة. */
+export function richParts(text: string): Rich[] {
+  const out: Rich[] = [];
+  for (const part of linkParts(text)) {
+    if (part.url) { out.push({ text: part.text, kind: 'url', url: part.url }); continue; }
+    let from = 0;
+    // الإشارة @الاسم تُبرز، والبقية تنسيق عادي.
+    const split = part.text.split(/((?:^|(?<=\s))@[\p{L}\p{N}]+)/u);
+    if (split.length > 1) {
+      for (const bit of split) {
+        if (!bit) continue;
+        if (bit.startsWith('@')) out.push({ text: bit, kind: 'mention' }); else out.push(...richParts(bit).map((r) => r));
+      }
+      continue;
+    }
+    for (const m of part.text.matchAll(/(^|[\s(])([*_~`])(?=\S)([^\n]+?)(?<=\S)\2(?=$|[\s.,!?؟،:؛)])/gu)) {
+      const start = m.index + m[1].length;
+      if (start > from) out.push({ text: part.text.slice(from, start), kind: 'text' });
+      out.push({ text: m[3], kind: marks[m[2]] });
+      from = start + m[3].length + 2;
+    }
+    if (from < part.text.length) out.push({ text: part.text.slice(from), kind: 'text' });
+  }
+  return out;
+}
+
 /** رسالة من رمز إلى ثلاثة رموز تعبيرية وحدها تُعرض كبيرة. */
 export const onlyEmoji = (text: string) => /^(?:\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier})?(?:‍\p{Extended_Pictographic}️?)*\s?){1,3}$/u.test(text.trim());
 

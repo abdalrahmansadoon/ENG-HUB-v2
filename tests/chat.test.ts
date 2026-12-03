@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Message } from '../src/data/types';
-import { canEdit, dmId, isRef, linkParts, onlyEmoji, partnerFromId, reactionsOf, readByAll, readState, rowsOf, sortConversations, unreadCount } from '../src/lib/chat';
+import { canEdit, dmId, isRef, linkParts, richParts, onlyEmoji, partnerFromId, reactionsOf, readByAll, readState, rowsOf, sortConversations, unreadCount } from '../src/lib/chat';
 import { createLocalStore } from '../src/data/localStore';
 
 const at = (day: number, minute: number) => new Date(2026, 10, day, 10, minute).getTime();
@@ -117,5 +117,25 @@ describe('عارض الملفات: نوع العرض من الرابط', () => {
     expect(viewKind('javascript:alert(1)')).toBe('other');
     expect(previewUrl('https://drive.google.com/file/d/abc123/view')).toBe('https://drive.google.com/file/d/abc123/preview');
     expect(previewUrl('https://example.com/a.pdf')).toBe('');
+  });
+});
+
+describe('richParts', () => {
+  const kinds = (t: string) => richParts(t).map((p) => `${p.kind}:${p.text}`);
+  it('عريض ومائل ومشطوب وكود', () => {
+    expect(kinds('هذا *مهم* جداً')).toEqual(['text:هذا ', 'b:مهم', 'text: جداً']);
+    expect(kinds('_a_ ~b~ `c`')).toEqual(['i:a', 'text: ', 's:b', 'text: ', 'code:c']);
+  });
+  it('لا يعمل وسط كلمة أو مع فراغ داخلي ولا يمس الروابط', () => {
+    expect(kinds('snake_case_name')).toEqual(['text:snake_case_name']);
+    expect(kinds('2 * 3 * 4')).toEqual(['text:2 * 3 * 4']);
+    expect(kinds('https://x.com/a_b_c ok')[0]).toBe('url:https://x.com/a_b_c');
+  });
+});
+
+describe('richParts mentions', () => {
+  it('يبرز @الاسم دون كسر التنسيق', () => {
+    expect(richParts('مرحبا @أحمد *شكرا*').map((p) => `${p.kind}:${p.text}`)).toEqual(['text:مرحبا ', 'mention:@أحمد', 'text: ', 'b:شكرا']);
+    expect(richParts('mail a@b.com').some((p) => p.kind === 'mention')).toBe(false);
   });
 });

@@ -270,6 +270,7 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
 
       {blocked ? <p className="c-blocked"><Lock size={16} aria-hidden />{t(blocked)}</p> : (
         <Composer draftKey={`enghub.draft:${me}:${conv.key}`} canAttach={!demo && rules7}
+          people={conv.type === 'dm' ? [] : profiles.data.filter((p) => p.id !== me && (!chat || chat.members.includes(p.id))).map((p) => ({ id: p.id, name: p.name }))}
           reply={reply && { name: reply.name, text: quoteOf(reply) }}
           editing={editing && { id: editing.id, text: editing.text, media: !!(editing.imageUrl || editing.fileUrl) }}
           onCancelReply={() => setReply(null)} onCancelEdit={() => setEditing(null)}
