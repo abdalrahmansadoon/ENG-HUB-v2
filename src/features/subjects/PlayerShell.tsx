@@ -1,5 +1,5 @@
 // واجهة المشغل الخاصة بالتطبيق: تعمل فوق <video> أو مصدر آخر عبر PlayerApi، فيبدو الكل مشغلاً واحداً.
-import { AlertTriangle, Captions, Check, ChevronLeft, ChevronRight, ExternalLink, FastForward, Gauge, Maximize, Minimize, Minus, Pause, PictureInPicture2, Play, Plus, Repeat, RotateCcw, RotateCw, Settings, SkipBack, SkipForward, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, Captions, Check, Moon, ChevronLeft, ChevronRight, ExternalLink, FastForward, Gauge, Maximize, Minimize, Pause, PictureInPicture2, Play, Repeat, RotateCcw, RotateCw, Settings, SkipBack, SkipForward, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { rateMin, rateMax, rates } from '../../lib/playerPrefs';
@@ -22,7 +22,7 @@ export interface PlayerApi {
   rateRange?: [number, number];
 }
 
-type Page = 'main' | 'speed' | 'quality';
+type Page = 'main' | 'speed' | 'quality' | 'sleep';
 const IDLE = 3000, HOLD_MS = 420, DOUBLE_MS = 320, CHAIN_MS = 800;
 const clamp = (v: number, a: number, b: number) => Math.min(Math.max(v, a), b);
 const rateText = (r: number) => `${Math.round(r * 100) / 100}×`;
@@ -77,7 +77,42 @@ export default function PlayerShell({ api, children, onTheater, onPrev, onNext, 
   useEffect(() => { if (!flash) return; const id = window.setTimeout(() => setFlash(null), 700); return () => clearTimeout(id); }, [flash]);
 
   // القائمة: الإغلاق بـ Esc، والتركيز يدخلها ثم يعود إلى الزر
-  const closeMenu = () => { setMenu(null); gear.current?.focus(); };
+  const closedAt = useRef(0);
+  const [pos, setPos] = useState<React.CSSProperties>();
+  const [sleep, setSleep] = useState(0);
+  const closeMenu = () => { closedAt.current = Date.now(); setMenu(null); gear.current?.focus(); };
+  // القائمة تظهر فوق زر الإعدادات مباشرة. النقر على الزر وهي مفتوحة يغلقها فقط.
+  const openMenu = () => {
+    if (menu) { closeMenu(); return; }
+    if (Date.now() - closedAt.current < 350) return;
+    const r = gear.current?.getBoundingClientRect();
+    if (r) setPos({ '--mr': `${Math.max(innerWidth - r.right - 4, 8)}px`, '--mb': `${innerHeight - r.top + 8}px` } as React.CSSProperties);
+    setMenu('main');
+  };
+  // مؤقت النوم: يوقف الفيديو بعد المدة المختارة
+  useEffect(() => { if (!sleep) return; const id = window.setTimeout(() => { apiRef.current.pause(); setSleep(0); }, sleep * 60000); return () => clearTimeout(id); }, [sleep]);
+  // إبقاء الشاشة مضاءة أثناء التشغيل
+  useEffect(() => {
+    if (!api.playing) return;
+    let lock: WakeLockSentinel | undefined, gone = false;
+    const get = () => { navigator.wakeLock?.request('screen').then((l) => { if (gone) void l.release(); else lock = l; }).catch(() => {}); };
+    const vis = () => { if (document.visibilityState === 'visible') get(); };
+    get(); document.addEventListener('visibilitychange', vis);
+    return () => { gone = true; document.removeEventListener('visibilitychange', vis); void lock?.release(); };
+  }, [api.playing]);
+  // أزرار الإشعار وشاشة القفل في الهاتف
+  const nav = useRef({ onPrev, onNext }); nav.current = { onPrev, onNext };
+  useEffect(() => {
+    const ms = navigator.mediaSession; if (!ms) return;
+    const set = (a: MediaSessionAction, f: MediaSessionActionHandler | null) => { try { ms.setActionHandler(a, f); } catch { /* غير مدعوم */ } };
+    try { ms.metadata = new MediaMetadata({ title: title ?? '', artist: 'ENG HUB' }); } catch { /* غير مدعوم */ }
+    set('play', () => apiRef.current.play()); set('pause', () => apiRef.current.pause());
+    set('seekbackward', () => jump(-10)); set('seekforward', () => jump(10));
+    set('seekto', (d) => { if (d.seekTime != null) apiRef.current.seek(d.seekTime); });
+    set('previoustrack', onPrev ? () => nav.current.onPrev?.() : null); set('nexttrack', onNext ? () => nav.current.onNext?.() : null);
+    return () => { (['play', 'pause', 'seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack'] as MediaSessionAction[]).forEach((a) => set(a, null)); };
+  }, [title, !!onPrev, !!onNext]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (navigator.mediaSession) navigator.mediaSession.playbackState = api.playing ? 'playing' : 'paused'; }, [api.playing]);
   useEffect(() => { if (menu) menuBox.current?.querySelector<HTMLElement>('button, input')?.focus(); }, [menu]);
 
   // اختصارات لوحة المفاتيح: تعمل ما لم يكن التركيز في حقل أو عنصر يتعامل معها بنفسه.
@@ -175,9 +210,6 @@ export default function PlayerShell({ api, children, onTheater, onPrev, onNext, 
   const Fwd = lang === 'ar' ? ChevronLeft : ChevronRight, Back = lang === 'ar' ? ChevronRight : ChevronLeft;
   const showCenter = !api.error && !(api.loading && api.playing);
   const presets = rates.filter((r) => r >= lo && r <= hi);
-  // مكان القائمة المنبثقة (الشاشات الواسعة): فوق الشريط وعلى حافة المشغل
-  const rect = menu ? box.current?.getBoundingClientRect() : undefined;
-  const anchor = rect ? ({ '--mr': `${Math.max(innerWidth - rect.right + 12, 8)}px`, '--mb': `${Math.max(innerHeight - rect.bottom + 64, 8)}px` } as React.CSSProperties) : undefined;
   const idle = api.playing && !shown && !menu && scrub === null;
   const PlayIcon = api.ended ? RotateCcw : api.playing ? Pause : Play;
 
@@ -192,7 +224,6 @@ export default function PlayerShell({ api, children, onTheater, onPrev, onNext, 
         <div className="pl-top-actions">
           {api.captions && <button type="button" className="pl-btn" aria-pressed={api.captions.on} aria-label={t('captions')} onClick={api.captions.toggle}><Captions size={22} aria-hidden /></button>}
           {api.pip && document.pictureInPictureEnabled && <button type="button" className="pl-btn pl-wide" aria-label={t('pip')} onClick={api.pip}><PictureInPicture2 size={20} aria-hidden /></button>}
-          <button ref={gear} type="button" className="pl-btn" aria-haspopup="dialog" aria-expanded={!!menu} aria-label={t('plSettings')} onClick={() => setMenu(menu ? null : 'main')}><Settings size={21} aria-hidden /></button>
         </div>
       </div>
 
@@ -227,41 +258,42 @@ export default function PlayerShell({ api, children, onTheater, onPrev, onNext, 
           {onNext && <button type="button" className="pl-btn pl-wide" aria-label={t('plNext')} onClick={onNext}><SkipForward size={20} aria-hidden /></button>}
           <span className="pl-volbox pl-wide">
             <button type="button" className="pl-btn" aria-label={t(api.muted ? 'unmute' : 'mute')} onClick={() => api.setMuted(!api.muted)}>{api.muted || api.volume === 0 ? <VolumeX size={20} aria-hidden /> : <Volume2 size={20} aria-hidden />}</button>
-            <input type="range" className="pl-vol" min={0} max={1} step={0.05} value={api.muted ? 0 : api.volume} aria-label={t('volume')} onChange={(e) => { api.setVolume(Number(e.target.value)); api.setMuted(false); }} />
+            <input type="range" className="pl-vol" min={0} max={1} step={0.05} value={api.muted ? 0 : api.volume} style={{ '--pl-p': `${(api.muted ? 0 : api.volume) * 100}%` } as React.CSSProperties} aria-label={t('volume')} onChange={(e) => { api.setVolume(Number(e.target.value)); api.setMuted(false); }} />
           </span>
           <span className="pl-time" aria-hidden><bdi>{timeText(shownTime)}</bdi><span> / </span><bdi>{timeText(api.duration)}</bdi></span>
           <span className="pl-gap" />
-          <button type="button" className={`pl-btn pl-chip${api.rate !== 1 ? ' is-on' : ''}`} aria-label={t('speed')} onClick={() => setMenu('speed')}><Gauge size={18} aria-hidden /><bdi>{rateText(api.rate)}</bdi></button>
+          <button ref={gear} type="button" className="pl-btn" aria-haspopup="dialog" aria-expanded={!!menu} aria-label={t('plSettings')} onClick={openMenu}><Settings size={21} aria-hidden />{api.rate !== 1 && <i className="pl-dot" aria-hidden />}</button>
           <button type="button" className="pl-btn" aria-label={t('fullscreen')} onClick={toggleFull}>{full ? <Minimize size={21} aria-hidden /> : <Maximize size={21} aria-hidden />}</button>
         </div>
       </div>
       <div className="pl-mini" aria-hidden><i style={{ width: `${pct}%` }} /></div>
 
       {menu && createPortal(<>
-        <div className="pl-scrim" onPointerDown={closeMenu} aria-hidden />
-        <div ref={menuBox} className="pl-menu" dir={lang === 'ar' ? 'rtl' : 'ltr'} role="dialog" aria-label={t('plSettings')} style={anchor}>
+        <div className="pl-scrim" onPointerDown={() => { closedAt.current = Date.now(); setMenu(null); }} aria-hidden />
+        <div ref={menuBox} className="pl-menu" dir={lang === 'ar' ? 'rtl' : 'ltr'} role="dialog" aria-label={t('plSettings')} style={pos}>
           {menu === 'main' && <div className="pl-list">
-            <button type="button" className="pl-item" onClick={() => setMenu('speed')}><Gauge size={20} aria-hidden /><span>{t('speed')}</span><em><bdi>{api.rate === 1 ? t('plNormal') : rateText(api.rate)}</bdi></em><Fwd size={18} aria-hidden /></button>
-            {api.quality && <button type="button" className="pl-item" onClick={() => setMenu('quality')}><SlidersHorizontal size={20} aria-hidden /><span>{t('plQuality')}</span><em><bdi>{api.quality.levels.find((l) => l.id === api.quality!.current)?.label}</bdi></em><Fwd size={18} aria-hidden /></button>}
-            {api.loop && <button type="button" className="pl-item" role="switch" aria-checked={api.loop.on} onClick={api.loop.toggle}><Repeat size={20} aria-hidden /><span>{t('plLoop')}</span><i className="pl-switch" aria-hidden /></button>}
-            {api.captions && <button type="button" className="pl-item" role="switch" aria-checked={api.captions.on} onClick={api.captions.toggle}><Captions size={20} aria-hidden /><span>{t('captions')}</span><i className="pl-switch" aria-hidden /></button>}
-            {onTheater && <button type="button" className="pl-item pl-wide" onClick={() => { onTheater(); setMenu(null); }}><Maximize size={20} aria-hidden /><span>{t('theater')}</span></button>}
+            <button type="button" className="pl-item" onClick={() => setMenu('speed')}><Gauge size={18} aria-hidden /><span>{t('speed')}</span><em><bdi>{api.rate === 1 ? t('plNormal') : rateText(api.rate)}</bdi></em><Fwd size={16} aria-hidden /></button>
+            {api.quality && <button type="button" className="pl-item" onClick={() => setMenu('quality')}><SlidersHorizontal size={18} aria-hidden /><span>{t('plQuality')}</span><em><bdi>{api.quality.levels.find((l) => l.id === api.quality!.current)?.label}</bdi></em><Fwd size={16} aria-hidden /></button>}
+            <button type="button" className="pl-item" onClick={() => setMenu('sleep')}><Moon size={18} aria-hidden /><span>{t('plSleep')}</span><em><bdi>{sleep ? `${sleep} ${t('plMin')}` : t('plOff')}</bdi></em><Fwd size={16} aria-hidden /></button>
+            {api.loop && <button type="button" className="pl-item" role="switch" aria-checked={api.loop.on} onClick={api.loop.toggle}><Repeat size={18} aria-hidden /><span>{t('plLoop')}</span><i className="pl-switch" aria-hidden /></button>}
+            {api.captions && <button type="button" className="pl-item" role="switch" aria-checked={api.captions.on} onClick={api.captions.toggle}><Captions size={18} aria-hidden /><span>{t('captions')}</span><i className="pl-switch" aria-hidden /></button>}
+            {onTheater && <button type="button" className="pl-item pl-wide" onClick={() => { onTheater(); setMenu(null); }}><Maximize size={18} aria-hidden /><span>{t('theater')}</span></button>}
           </div>}
           {menu === 'speed' && <div className="pl-list">
-            <button type="button" className="pl-item pl-head" onClick={() => setMenu('main')}><Back size={18} aria-hidden /><span>{t('speed')}</span></button>
-            <div className="pl-dial" dir="ltr" aria-label={t('plCustomSpeed')}>
-              <button type="button" className="pl-step" aria-label={t('plSlower')} disabled={api.rate <= lo} onClick={() => setRate(api.rate - 0.05)}><Minus size={18} aria-hidden /></button>
-              <output className="pl-readout"><bdi>{Math.round(api.rate * 100) / 100}</bdi><small>×</small></output>
-              <button type="button" className="pl-step" aria-label={t('plFaster')} disabled={api.rate >= hi} onClick={() => setRate(api.rate + 0.05)}><Plus size={18} aria-hidden /></button>
-            </div>
+            <button type="button" className="pl-item pl-head" onClick={() => setMenu('main')}><Back size={16} aria-hidden /><span>{t('speed')}</span><em dir="ltr"><bdi>{rateText(api.rate)}</bdi></em></button>
+            <div className="pl-presets" dir="ltr" role="radiogroup" aria-label={t('speed')}>{presets.map((r) => <button key={r} type="button" role="radio" aria-checked={Math.abs(r - api.rate) < 0.001} onClick={() => setRate(r)}><bdi>{r === 1 ? '1×' : rateText(r)}</bdi></button>)}</div>
             <input type="range" className="pl-rate-range" dir="ltr" min={lo} max={hi} step={0.05} value={api.rate} aria-label={t('plCustomSpeed')} aria-valuetext={rateText(api.rate)}
               style={{ '--pl-p': `${((api.rate - lo) / (hi - lo)) * 100}%` } as React.CSSProperties} onChange={(e) => setRate(Number(e.target.value))} />
-            <div className="pl-presets" dir="ltr">{presets.map((r) => <button key={r} type="button" role="radio" aria-checked={Math.abs(r - api.rate) < 0.001} onClick={() => setRate(r)}><bdi>{r === 1 ? t('plNormal') : rateText(r)}</bdi></button>)}</div>
           </div>}
           {menu === 'quality' && api.quality && <div className="pl-list">
-            <button type="button" className="pl-item pl-head" onClick={() => setMenu('main')}><Back size={18} aria-hidden /><span>{t('plQuality')}</span></button>
+            <button type="button" className="pl-item pl-head" onClick={() => setMenu('main')}><Back size={16} aria-hidden /><span>{t('plQuality')}</span></button>
             {api.quality.levels.map((l) => <button key={l.id} type="button" className="pl-item" role="radio" aria-checked={l.id === api.quality!.current} onClick={() => { api.quality!.set(l.id); setMenu('main'); }}>
-              <span className="pl-check">{l.id === api.quality!.current && <Check size={18} aria-hidden />}</span><span><bdi>{l.label}</bdi></span></button>)}
+              <span className="pl-check">{l.id === api.quality!.current && <Check size={16} aria-hidden />}</span><span><bdi>{l.label}</bdi></span></button>)}
+          </div>}
+          {menu === 'sleep' && <div className="pl-list">
+            <button type="button" className="pl-item pl-head" onClick={() => setMenu('main')}><Back size={16} aria-hidden /><span>{t('plSleep')}</span></button>
+            {[0, 15, 30, 60, 90].map((m) => <button key={m} type="button" className="pl-item" role="radio" aria-checked={sleep === m} onClick={() => { setSleep(m); setMenu('main'); }}>
+              <span className="pl-check">{sleep === m && <Check size={16} aria-hidden />}</span><span><bdi>{m ? `${m} ${t('plMin')}` : t('plOff')}</bdi></span></button>)}
           </div>}
         </div>
       </>, (box.current?.closest('dialog') ?? (document.fullscreenElement as HTMLElement | null) ?? document.body) as HTMLElement)}

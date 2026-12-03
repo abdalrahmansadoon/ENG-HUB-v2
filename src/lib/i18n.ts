@@ -337,7 +337,7 @@ const dict = {
   viewPdfBlocked: ['مصدر هذا الملف لا يسمح بعرضه هنا. افتحه أو نزّله.', 'The source of this file does not allow viewing it here. Open or download it.'],
   viewNone: ['لا يمكن عرض هذا النوع داخل التطبيق. افتحه أو نزّله.', 'This type cannot be shown inside the app. Open or download it.'], viewInApp: ['عرض داخل التطبيق', 'View in the app'],
   plLoading: ['جارٍ التحميل', 'Loading'], plFailed: ['تعذر تشغيل الفيديو.', 'Could not play this video.'], plRetry: ['إعادة المحاولة', 'Try again'], plSettings: ['إعدادات المشغل', 'Player settings'], plQuality: ['الجودة', 'Quality'], plAuto: ['تلقائي', 'Auto'], plLoop: ['تكرار الفيديو', 'Loop video'],
-  plNormal: ['عادي', 'Normal'], plBack: ['رجوع', 'Back'], plPrev: ['السابق', 'Previous'], plNext: ['التالي', 'Next'], plSlower: ['أبطأ', 'Slower'], plFaster: ['أسرع', 'Faster'], plSecShort: ['ث', 's'], plCustomSpeed: ['سرعة مخصصة', 'Custom speed'], plBoost: ['تسريع مؤقت', 'Hold to speed up'], plClose: ['إغلاق', 'Close'], plMore: ['المزيد', 'More'],
+  plNormal: ['عادي', 'Normal'], plSleep: ['مؤقت النوم', 'Sleep timer'], plOff: ['إيقاف', 'Off'], plMin: ['د', 'min'], plBack: ['رجوع', 'Back'], plPrev: ['السابق', 'Previous'], plNext: ['التالي', 'Next'], plSlower: ['أبطأ', 'Slower'], plFaster: ['أسرع', 'Faster'], plSecShort: ['ث', 's'], plCustomSpeed: ['سرعة مخصصة', 'Custom speed'], plBoost: ['تسريع مؤقت', 'Hold to speed up'], plClose: ['إغلاق', 'Close'], plMore: ['المزيد', 'More'],
   plPlay: ['تشغيل', 'Play'], plPause: ['إيقاف مؤقت', 'Pause'], plReplay: ['إعادة التشغيل', 'Replay'], plSeek: ['موضع التشغيل', 'Seek'],
   theater: ['وضع المسرح', 'Theater mode'],
   resumedAt: ['استأنفنا من', 'Resumed at'],

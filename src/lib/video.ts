@@ -27,6 +27,7 @@ export function resolveMedia(raw: string): Media | null {
     const v = u.pathname.match(/^\/(?:video\/)?(\d+)/)?.[1];
     if (v) return { type: 'embed', src: `https://player.vimeo.com/video/${v}` };
   }
+  if (host === 'res.cloudinary.com' && /\/video\/upload\//.test(u.pathname) && !/\.m3u8$/i.test(u.pathname)) return { type: 'file', src: href };
   if (/\.m3u8$/i.test(u.pathname)) return { type: 'hls', src: href };
   if (/\.(mp4|webm|ogv|mov|m4v)$/i.test(u.pathname)) return { type: 'file', src: href };
   return { type: 'link', src: href };

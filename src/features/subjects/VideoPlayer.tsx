@@ -239,18 +239,13 @@ function DrivePlayer({ id, toggle, ...props }: Props & { id: string; toggle: Rea
   const { t } = usePrefs();
   const links = driveLinks(id);
   const [step, setStep] = useState(0);
-  const [preview, setPreview] = useState(false);
-  if (preview) return <><div className="player"><iframe src={props.media.src} title={props.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div><div className="player-tools">{toggle}</div></>;
+  // الملف الخاص لا يقبل مشغلنا: نعرض مشغل درايف نفسه مع شرح كيف يصير الملف قابلاً للتشغيل عندنا.
   if (step >= links.length) return (
-    <div className="drive-fail" role="alert">
-      <h3>{t('driveFailTitle')}</h3>
-      <p>{t('driveHint')}</p>
-      <div className="actions">
-        <a className="btn primary" href={`https://drive.google.com/file/d/${id}/view`} target="_blank" rel="noopener noreferrer">{t('openInDrive')}</a>
-        <button type="button" className="btn" onClick={() => setPreview(true)}>{t('driveTryPreview')}</button>
-        <button type="button" className="btn" onClick={() => setStep(0)}>{t('plRetry')}</button>
-      </div>
-    </div>
+    <>
+      <div className="player"><iframe src={props.media.src} title={props.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div>
+      <div className="player-tools">{toggle}<a className="btn small" href={`https://drive.google.com/file/d/${id}/view`} target="_blank" rel="noopener noreferrer">{t('openInDrive')}</a></div>
+      <p className="player-note">{t('driveHint')}</p>
+    </>
   );
   return <FilePlayer key={step} {...props} media={{ type: 'file', src: links[step] }} toggle={toggle} onGiveUp={() => setStep((n) => n + 1)} />;
 }
