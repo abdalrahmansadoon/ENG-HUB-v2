@@ -135,7 +135,7 @@ export default function PlayerShell({ api, children, onTheater, onPrev, onNext, 
     if (run) { e.preventDefault(); wake(); run(); }
   };
   useEffect(() => {
-    const listen = (e: KeyboardEvent) => { if (box.current && (box.current.matches(':hover') || box.current.contains(document.activeElement) || document.fullscreenElement === box.current)) keys.current(e); };
+    const listen = (e: KeyboardEvent) => { if (box.current && (box.current.matches(':hover') || box.current.contains(document.activeElement) || menuBox.current?.contains(document.activeElement) || document.fullscreenElement === box.current)) keys.current(e); };
     addEventListener('keydown', listen);
     return () => removeEventListener('keydown', listen);
   }, []);

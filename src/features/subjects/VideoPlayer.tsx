@@ -321,6 +321,6 @@ function VimeoPlayer({ media, title, resume, autoPlay, events, onPrev, onNext, o
     loop: { on: looping, toggle: () => { loop.current = !loop.current; setLooping(loop.current); } },
     rateRange: [0.5, 2],
   };
-  if (native) return <div className="player"><iframe src={media.src} title={title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /></div>;
+  if (native) return <div className="player"><iframe src={media.src} title={title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div>;
   return <PlayerShell api={api} onTheater={onTheater} onPrev={onPrev} onNext={onNext} className="pl-yt" title={title}><div className="pl-yt-host" ref={box} /></PlayerShell>;
 }
