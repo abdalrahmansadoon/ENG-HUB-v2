@@ -268,10 +268,6 @@ a.c-who:hover { background: var(--surface-2); }
 .c-rec-dot { width: .7rem; height: .7rem; border-radius: 50%; background: var(--red); animation: c-rec 1.2s ease-in-out infinite; }
 @keyframes c-rec { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .c-rec-dot { animation: none; } }
-.c-voice-msg { display: flex; align-items: center; gap: .4rem; min-width: 0; max-inline-size: 100%; margin-block: .15rem .3rem; }
-.c-voice-msg svg { flex: none; color: var(--primary); }
-.c-voice-msg audio { flex: 1; min-width: 0; max-width: 240px; height: 40px; }
-.c-voice-len { flex: none; font-size: .8rem; color: var(--soft); font-variant-numeric: tabular-nums; }
 .c-text code { padding: .05rem .35rem; border-radius: 6px; background: rgb(0 0 0 / .1); font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .9em; unicode-bidi: isolate; }
 .c-text s { opacity: .75; }
 
@@ -281,3 +277,18 @@ a.c-who:hover { background: var(--surface-2); }
 .c-mentions { list-style: none; margin: 0 .5rem .25rem; padding: .25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); box-shadow: var(--shadow); }
 .c-mentions button { display: block; width: 100%; min-height: 44px; padding-inline: .8rem; border: 0; border-radius: var(--radius-s); background: none; color: var(--ink); text-align: start; cursor: pointer; }
 .c-mentions button:hover, .c-mentions button:focus-visible { background: var(--primary-soft); color: var(--on-primary-soft); }
+
+/* رسالة صوتية: زر تشغيل، موجة تُسحب للتقدّم، مدة وسرعة */
+.c-vm { display: flex; align-items: center; gap: .6rem; inline-size: min(17rem, 68vw); margin-block: .2rem .25rem; }
+.c-vm-btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--primary); color: var(--on-primary); cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: background-color .15s, transform .1s var(--ease); }
+.c-vm-btn:hover { background: var(--primary-strong); }
+.c-vm-btn:active { transform: scale(.94); }
+.c-vm-btn:focus-visible, .c-vm-wave:focus-visible, .c-vm-rate:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+.c-vm-play { translate: -1px 0; }
+.c-vm-main { flex: 1; min-width: 0; display: grid; gap: .1rem; }
+.c-vm-wave { display: flex; align-items: center; gap: 2px; height: 34px; cursor: pointer; touch-action: none; }
+.c-vm-wave i { flex: 1; min-width: 2px; max-width: 5px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 26%, transparent); transition: background-color .12s; }
+.c-vm-wave i.is-played { background: var(--primary); }
+.c-vm.is-on .c-vm-wave i.is-played:last-of-type { background: var(--signal); }
+.c-vm-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .78rem; color: var(--soft); font-variant-numeric: tabular-nums; }
+.c-vm-rate { min-width: 2.6rem; min-height: 24px; padding: 0 .45rem; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); font-size: .74rem; font-weight: 700; cursor: pointer; }

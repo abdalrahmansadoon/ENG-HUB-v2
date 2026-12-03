@@ -179,7 +179,7 @@ function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, 
   // مصدر لا يجيب (مثل ملف درايف الخاص): نتخلى عنه ليظهر البديل بدل شاشة سوداء.
   useEffect(() => {
     if (!onGiveUp || loaded) return;
-    const id = window.setTimeout(onGiveUp, 6000);
+    const id = window.setTimeout(onGiveUp, 5000);
     return () => clearTimeout(id);
   }, [onGiveUp, loaded]);
   useEffect(() => { if (video.current) video.current.loop = looping; }, [looping]);
@@ -233,12 +233,26 @@ function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, 
   );
 }
 
-/** درايف: نجرب تشغيل الملف بمشغلنا، وإن لم يسمح (ملف خاص أو كبير) تعود معاينة درايف. */
+/** درايف: نجرب رابطين مباشرين بمشغلنا. إن لم يعملا (ملف غير مشارَك أو لم تكتمل معالجته) نعرض شرحاً واضحاً بدل شاشة درايف السوداء. */
+const driveLinks = (id: string) => [`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, `https://drive.google.com/uc?export=download&id=${id}`];
 function DrivePlayer({ id, toggle, ...props }: Props & { id: string; toggle: ReactNode; onTheater(): void }) {
   const { t } = usePrefs();
-  const [fallback, setFallback] = useState(false);
-  if (fallback) return <><div className="player"><iframe src={props.media.src} title={props.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div><div className="player-tools">{toggle}</div><p className="player-note">{t('driveHint')} <a href={`https://drive.google.com/file/d/${id}/view`} target="_blank" rel="noopener noreferrer">{t('openInDrive')}</a></p></>;
-  return <FilePlayer {...props} media={{ type: 'file', src: `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t` }} toggle={toggle} onGiveUp={() => setFallback(true)} />;
+  const links = driveLinks(id);
+  const [step, setStep] = useState(0);
+  const [preview, setPreview] = useState(false);
+  if (preview) return <><div className="player"><iframe src={props.media.src} title={props.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div><div className="player-tools">{toggle}</div></>;
+  if (step >= links.length) return (
+    <div className="drive-fail" role="alert">
+      <h3>{t('driveFailTitle')}</h3>
+      <p>{t('driveHint')}</p>
+      <div className="actions">
+        <a className="btn primary" href={`https://drive.google.com/file/d/${id}/view`} target="_blank" rel="noopener noreferrer">{t('openInDrive')}</a>
+        <button type="button" className="btn" onClick={() => setPreview(true)}>{t('driveTryPreview')}</button>
+        <button type="button" className="btn" onClick={() => setStep(0)}>{t('plRetry')}</button>
+      </div>
+    </div>
+  );
+  return <FilePlayer key={step} {...props} media={{ type: 'file', src: links[step] }} toggle={toggle} onGiveUp={() => setStep((n) => n + 1)} />;
 }
 
 /** فيميو: يُتحكم به برسائل المتصفح الرسمية. إن لم يستجب خلال 8 ثوانٍ يعود مشغله الأصلي. */

@@ -145,3 +145,8 @@ kbd { display: inline-block; padding: .05rem .45rem; border: 1px solid var(--con
 }
 .player-note { margin: .5rem 0 0; padding: .6rem .8rem; border-radius: var(--radius-m); background: var(--surface-2); color: var(--soft); font-size: .9rem; }
 .player-note a { font-weight: 700; }
+
+.drive-fail { display: grid; gap: .6rem; padding: 1.1rem; border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); }
+.drive-fail h3 { margin: 0; font-size: 1.05rem; }
+.drive-fail p { margin: 0; color: var(--soft); line-height: 1.7; }
+.drive-fail .actions { display: flex; flex-wrap: wrap; gap: .5rem; }
