@@ -92,7 +92,7 @@ export default function PlayerShell({ api, children, onTheater, onPrev, onNext, 
       {api.error && <div className="pl-error" role="alert"><AlertTriangle size={30} aria-hidden /><p>{t('plFailed')}</p>
         <div className="actions"><button type="button" className="btn small signal" onClick={api.error.retry}><RotateCcw size={16} aria-hidden />{t('plRetry')}</button>
           {api.error.href && <a className="btn small" href={api.error.href} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden />{t('openLink')}</a>}</div></div>}
-      {!api.playing && <button type="button" className="pl-big" aria-label={t(api.ended ? 'plReplay' : 'plPlay')} onClick={toggle}>{api.ended ? <RotateCcw size={34} aria-hidden /> : <Play size={34} className="flip" aria-hidden />}</button>}
+      {!api.playing && <button type="button" className="pl-big" aria-label={t(api.ended ? 'plReplay' : 'plPlay')} onClick={toggle}>{api.ended ? <RotateCcw size={34} aria-hidden /> : <Play size={34} aria-hidden />}</button>}
       <div className="pl-bar" dir="ltr">
         <input type="range" className="pl-seek" min={0} max={Math.max(api.duration, 1)} step={0.1} value={Math.min(api.time, api.duration || 0)} aria-label={t('plSeek')}
           aria-valuetext={`${timeText(api.time)} / ${timeText(api.duration)}`} style={{ '--pl-p': `${pct}%`, '--pl-b': `${bufferedPct}%` } as React.CSSProperties}

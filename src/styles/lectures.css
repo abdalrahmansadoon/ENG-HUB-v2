@@ -132,3 +132,16 @@ kbd { display: inline-block; padding: .05rem .45rem; border: 1px solid var(--con
 .pl-opts button { min-height: 34px; min-width: 2.8rem; padding-inline: .45rem; }
 @media (max-width: 599px) { .pl-menu { max-height: 8.5rem; } }
 .yt-host { width: 100%; height: 100%; }
+
+/* مدخل المدى يرث نمط حقول النموذج (حد وارتفاع 48): نلغيه ليظهر شريطاً فقط */
+.pl input[type='range'] { width: 100%; min-height: 24px; height: 24px; border: 0; border-radius: 0; box-shadow: none; }
+.pl input[type='range']:hover { border: 0; }
+.pl-big { background: rgb(8 18 14 / .72); border: 2px solid rgb(255 255 255 / .85); }
+.pl-big:hover { background: rgb(8 18 14 / .88); }
+/* الهاتف أفقياً: الفيديو يتسع للشاشة ولا يخفي الأزرار */
+@media (orientation: landscape) and (max-height: 520px) {
+  .player:not(:fullscreen), .vw-video .player { width: min(100%, calc((100dvh - var(--appbar-h, 3.5rem) - var(--tabbar-h, 3.5rem) - 1.25rem) * 16 / 9)); margin-inline: auto; }
+  .vw-video .player { width: min(100%, calc((100dvh - 4.5rem) * 16 / 9)); }
+}
+.player-note { margin: .5rem 0 0; padding: .6rem .8rem; border-radius: var(--radius-m); background: var(--surface-2); color: var(--soft); font-size: .9rem; }
+.player-note a { font-weight: 700; }

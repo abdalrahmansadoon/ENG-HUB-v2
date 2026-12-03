@@ -56,12 +56,12 @@ export default function Viewer({ file, onClose }: { file: ViewFile; onClose(): v
   else body = <div className="vw-center"><p>{t(kind === 'pdf' ? 'viewPdfBlocked' : 'viewNone')}</p></div>;
   return (
     <dialog ref={ref} className="viewer" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }}>
-      <header className="vw-head">
+      <header className="vw-head mat">
         <h2 id={id} dir="auto" title={name}>{name}</h2>
         {download && <a className="icon-btn" href={download} aria-label={t('download')} title={t('download')}><Download size={20} aria-hidden /></a>}
         <button type="button" className="icon-btn" aria-label={t('copyLink')} title={t('copyLink')} onClick={() => navigator.clipboard.writeText(file.url).then(() => toast('copied'), () => toast('errGeneric', true))}><Copy size={20} aria-hidden /></button>
         <a className="icon-btn" href={file.url} target="_blank" rel="noopener noreferrer" aria-label={t('openFile')} title={t('openFile')}><ExternalLink size={20} aria-hidden /></a>
-        <button type="button" className="icon-btn" aria-label={t('close')} onClick={onClose}><X size={22} aria-hidden /></button>
+        <button type="button" className="icon-btn is-close" aria-label={t('close')} onClick={onClose}><X size={22} aria-hidden /></button>
       </header>
       <div className="vw-body">{body}</div>
     </dialog>

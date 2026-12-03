@@ -149,14 +149,16 @@ export default function PdfStage({ url, onFail }: { url: string; onFail(): void 
   return (
     <div className="vw-pdf">
       <div className="vw-toolbar" dir="ltr">
+        <div className="vw-group" role="group" aria-label={t('viewZoom')}>
         <button type="button" className="icon-btn" aria-label={t('viewZoomOut')} onClick={() => setZoom((z) => Math.max(0.5, +(z - 0.25).toFixed(2)))}><Minus size={18} aria-hidden /></button>
         <span className="vw-zoom-label" aria-live="polite"><bdi>{Math.round(zoom * 100)}%</bdi></span>
         <button type="button" className="icon-btn" aria-label={t('viewZoomIn')} onClick={() => setZoom((z) => Math.min(4, +(z + 0.25).toFixed(2)))}><Plus size={18} aria-hidden /></button>
-        <label className="vw-page-no">{t('viewPage')}
+        </div>
+        <label className="vw-page-no vw-group">{t('viewPage')}
           <input type="number" min={1} max={doc.numPages} value={page} onChange={(e) => { const n = Math.min(doc.numPages, Math.max(1, Number(e.target.value) || 1)); setPage(n); jump(n); }} />
           <span>/ <bdi>{doc.numPages}</bdi></span>
         </label>
-        <div className="vw-find" dir="auto">
+        <div className="vw-find vw-group" dir="auto">
           <Search size={16} aria-hidden />
           <input type="search" aria-label={t('viewFind')} placeholder={t('viewFind')} value={query} onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') step(e.shiftKey ? -1 : 1); }} />
           {query.trim() !== '' && <span className="vw-find-count" aria-live="polite"><bdi>{hits.length ? `${at + 1}/${hits.length}` : t('viewNoHits')}</bdi></span>}

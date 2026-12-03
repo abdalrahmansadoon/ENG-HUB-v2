@@ -235,8 +235,9 @@ function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, 
 
 /** درايف: نجرب تشغيل الملف بمشغلنا، وإن لم يسمح (ملف خاص أو كبير) تعود معاينة درايف. */
 function DrivePlayer({ id, toggle, ...props }: Props & { id: string; toggle: ReactNode; onTheater(): void }) {
+  const { t } = usePrefs();
   const [fallback, setFallback] = useState(false);
-  if (fallback) return <><div className="player"><iframe src={props.media.src} title={props.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div><div className="player-tools">{toggle}</div></>;
+  if (fallback) return <><div className="player"><iframe src={props.media.src} title={props.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div><div className="player-tools">{toggle}</div><p className="player-note">{t('driveHint')} <a href={`https://drive.google.com/file/d/${id}/view`} target="_blank" rel="noopener noreferrer">{t('openInDrive')}</a></p></>;
   return <FilePlayer {...props} media={{ type: 'file', src: `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t` }} toggle={toggle} onGiveUp={() => setFallback(true)} />;
 }
 

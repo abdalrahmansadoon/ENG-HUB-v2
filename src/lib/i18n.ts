@@ -574,6 +574,7 @@ const dict = {
   cChosen: ['المختارون', 'Selected'],
   cNeedOnline: ['إنشاء المحادثة يحتاج إلى اتصال.', 'You need a connection to start a chat.'],
   cMute: ['كتم الإشعار', 'Mute'],
+  driveHint: ['لو لم يظهر الفيديو: تأكد أن الملف في درايف مشارَك لأي شخص لديه الرابط (عارض)، وأن تحويله اكتمل.', 'If the video does not show, make sure the Drive file is shared with anyone who has the link, and that processing finished.'], openInDrive: ['فتح في درايف', 'Open in Drive'],
   cMention: ['الإشارة إلى عضو', 'Mention a member'],
   choose: ['اختر', 'Choose'],
   clockFormat: ['نظام الساعة', 'Time format'], clock12: ['12 ساعة (ص / م)', '12-hour (AM / PM)'], clock24: ['24 ساعة', '24-hour'],
