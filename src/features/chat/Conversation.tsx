@@ -1,5 +1,5 @@
 import {
-  AtSign, ChevronDown, ChevronUp, Copy, Flag, Forward, Info, Link2, Lock, PanelLeftOpen, PanelRightOpen, Pencil, Pin, PinOff, Reply, Search, Trash2, VolumeX, X, ArrowDown, ArrowLeft, ArrowRight,
+  AtSign, CheckSquare, ChevronDown, ChevronUp, Copy, Flag, Forward, Info, Link2, Lock, PanelLeftOpen, PanelRightOpen, Pencil, Pin, PinOff, Reply, Search, Trash2, VolumeX, X, ArrowDown, ArrowLeft, ArrowRight,
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -17,6 +17,8 @@ import { PersonButton } from '../people/Person';
 import { useChat, type Conv } from './ChatProvider';
 import Composer, { type Draft } from './Composer';
 import ConvAvatar from './ConvAvatar';
+import DeleteChoice from './DeleteChoice';
+import { hiddenKey, useHidden } from './hidden';
 import { dayLabel, summary } from './format';
 import InfoPanel from './InfoPanel';
 import MessageBubble from './MessageBubble';
@@ -26,11 +28,12 @@ import ReportDialog from './ReportDialog';
 import { useSend } from './send';
 
 const PAGE = 60;
+interface TrashDoc { id: string; uid: string; name: string; text: string; imageUrl: string; fileUrl?: string; fileName?: string; sentAt: number; by: string; byName: string; at: number }
 
 export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?(): void }) {
   const store = useStore();
   const { demo } = useBackend();
-  const { user, can, rules7 } = useSession();
+  const { user, name: myName, can, rules7, rules10 } = useSession();
   const me = user.uid;
   const { t, lang } = usePrefs();
   const { run, confirm, toast } = useFeedback();
@@ -50,7 +53,8 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
   // نبقي الرسائل ظاهرة أثناء تحميل الأقدم منها.
   const [kept, setKept] = useState<Message[]>([]);
   if (!query.loading && kept !== query.data) setKept(query.data);
-  const list = [...(query.loading ? kept : query.data)].reverse();
+  const { hidden, hide } = useHidden();
+  const list = [...(query.loading ? kept : query.data)].reverse().filter((m) => !hidden.has(hiddenKey(conv.key, m.id)));
   const newest = list.at(-1);
   const more = !query.loading && list.length >= count;
 
@@ -61,7 +65,13 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
   // فاصل "رسائل جديدة" يثبت حيث كانت القراءة عند فتح المحادثة.
   const [mark, setMark] = useState<number | null | undefined>(undefined);
   if (mark === undefined && conv.readAt !== null && !query.loading) setMark(conv.readAt);
-  const rows = rowsOf(list, me, mark ?? null);
+  // مشرف الشات يرى في الغرف الرسائل المحذوفة لدى الجميع في مكانها، بمحتواها واسم من حذفها.
+  const trash = useCollection<TrashDoc>(rules10 && moderator && !isChat && !conv.draft ? `${conv.path}/trash` : null, { orderBy: ['at', 'desc'], limit: 100 });
+  const gone: Message[] = trash.data.map((x) => ({ id: `trash-${x.id}`, uid: x.uid, name: x.name, text: x.text, imageUrl: x.imageUrl, replyTo: '', createdAt: x.sentAt,
+    fileUrl: x.fileUrl, fileName: x.fileName, trash: true, deletedBy: x.by, deletedByName: x.byName, deletedAt: x.at }));
+  const oldest = list[0]?.createdAt ?? 0;
+  const shown = gone.length ? [...list, ...gone.filter((x) => x.createdAt >= oldest || !more)].sort((a, b) => a.createdAt - b.createdAt) : list;
+  const rows = rowsOf(shown, me, mark ?? null);
   // صور المرسلين في الغرف والمجموعات.
   const profiles = useCollection<Profile>(conv.type === 'dm' ? null : 'profiles');
   const photos = new Map(profiles.data.map((p) => [p.id, p.photoURL]));
@@ -128,7 +138,9 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
     const el = box.current?.querySelector(`[data-id="${CSS.escape(target)}"]`);
     if (el) {
       stick.current = false;
-      el.scrollIntoView({ block: 'center' });
+      // تمرير صندوق الرسائل وحده: scrollIntoView يحرك الصفحة كلها فيخرج الهيدر وحقل الكتابة.
+      const wrap = box.current!;
+      wrap.scrollTop += (el as HTMLElement).getBoundingClientRect().top - wrap.getBoundingClientRect().top - (wrap.clientHeight - (el as HTMLElement).offsetHeight) / 2;
       setFlash(target); setTarget(''); onScroll();
     } else if (more && count < 600) setCount(count + 180);
     else { setTarget(''); toast('cNotLoaded', true); }
@@ -170,18 +182,47 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
   const setPin = (m: Message | null) => run(() => store.setMany([[conv.path, {
     pinId: m?.id ?? '', pinText: m ? quoteOf(m) : '', pinName: m?.name ?? '',
   }]], { merge: true }));
-  const remove = async (m: Message) => {
-    if (!await confirm('cConfirmDelete')) return;
-    if (!await run(() => store.remove(`${path}/${m.id}`))) return;
-    if (pin?.pinId === m.id && canPin) void setPin(null);
-    if (editing?.id === m.id) setEditing(null);
-    if (!isChat && m.uid !== me) log('chat.delete', `${m.name}: ${m.text}`);
+  // ───── الحذف: عندي أو عند الجميع ─────
+  const mayAll = (m: Message) => (m.uid === me || manages) && !m.pending;
+  const [erasing, setErasing] = useState<Message[] | null>(null);
+  const eraseForAll = async (ms: Message[]) => {
+    const keep = ms.filter(mayAll);
+    for (const m of keep) {
+      // نسخة للمشرف قبل الحذف (الغرف فقط؛ المحادثات الخاصة لا يقرؤها المشرف).
+      if (!isChat && rules10) await store.set(`${conv.path}/trash/${m.id}`, { uid: m.uid, name: m.name, text: m.text, imageUrl: m.imageUrl, fileUrl: m.fileUrl ?? '', fileName: m.fileName ?? '', sentAt: m.createdAt, by: me, byName: myName, at: NOW }).catch((e) => console.error('trash', e));
+      if (!await run(() => store.remove(`${path}/${m.id}`))) return;
+      if (pin?.pinId === m.id && canPin) void setPin(null);
+      if (editing?.id === m.id) setEditing(null);
+      if (!isChat && m.uid !== me) log('chat.delete', `${m.name}: ${m.text}`);
+    }
+    toast('cDeletedToast');
   };
+  const eraseForMe = async (ms: Message[]) => {
+    const ok = await run(() => hide(ms.map((m) => hiddenKey(conv.key, m.id))));
+    if (ok) { if (editing && ms.some((m) => m.id === editing.id)) setEditing(null); toast('cHiddenToast'); }
+  };
+  const confirmErase = (ms: Message[], where: 'me' | 'all') => { setErasing(null); setPicked(new Set()); setSelect(false); return where === 'me' ? eraseForMe(ms) : eraseForAll(ms); };
+  const remove = (m: Message) => setErasing([m]);
+
+  // ───── التحديد المتعدد ─────
+  const [select, setSelect] = useState(false);
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const toggle = (id: string) => setPicked((s) => { const n = new Set(s); if (!n.delete(id)) n.add(id); return n; });
+  const chosen = list.filter((m) => picked.has(m.id));
+  const stopSelect = () => { setSelect(false); setPicked(new Set()); };
+  useEffect(() => {
+    if (!select) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.preventDefault(); stopSelect(); } };
+    addEventListener('keydown', esc);
+    return () => removeEventListener('keydown', esc);
+  }, [select]);
+  const copyChosen = () => { void run(() => navigator.clipboard.writeText(chosen.filter((m) => m.text).map((m) => m.text).join('\n')), 'cCopied'); stopSelect(); };
   const actionsFor = (m: Message): Action[] => {
     const own = m.uid === me;
     // قائمة المتصفح ممنوعة، فنسخ الرابط من هنا.
     const link = linkParts(m.text).find((p) => p.url)?.url ?? (m.fileUrl || m.imageUrl || '');
     const all: (Action | false)[] = [
+      { id: 'select', label: t('cSelect'), icon: <CheckSquare size={18} />, run: () => { setSelect(true); setPicked(new Set([m.id])); } },
       !blocked && { id: 'reply', label: t('reply'), icon: <Reply size={18} className="flip" />, run: () => { setEditing(null); setReply(m); } },
       !!m.text && { id: 'copy', label: t('cCopy'), icon: <Copy size={18} />, run: () => { void run(() => navigator.clipboard.writeText(m.text), 'cCopied'); } },
       !!link && link !== m.text && { id: 'link', label: t('cCopyLink'), icon: <Link2 size={18} />, run: () => { void run(() => navigator.clipboard.writeText(link), 'cCopied'); } },
@@ -195,7 +236,7 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
       moderator && !own && { id: 'mute', label: t('cMuteAuthor'), icon: <VolumeX size={18} />, danger: true, run: async () => {
         if (await confirm('confirmMute') && await run(() => store.set(`mutes/${m.uid}`, { name: m.name }), 'saved')) log('chat.mute', m.name);
       } },
-      (own || manages) && { id: 'delete', label: t(own ? 'delete' : 'cDeleteAll'), icon: <Trash2 size={18} />, danger: true, run: () => { void remove(m); } },
+      { id: 'delete', label: t('delete'), icon: <Trash2 size={18} />, danger: true, run: () => remove(m) },
     ];
     return all.filter((a): a is Action => !!a);
   };
@@ -211,7 +252,15 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
   return (
     <div className="c-conv">
       <header className="c-head mat">
-        {searching ? (
+        {select ? (
+          <div className="c-selbar">
+            <button type="button" className="icon-btn plain" aria-label={t('cCancelSelect')} onClick={stopSelect}><X size={20} /></button>
+            <span className="c-sel-count" role="status"><bdi>{picked.size}</bdi> {t('cSelectedCount')}</span>
+            <button type="button" className="icon-btn plain" aria-label={t('cCopy')} disabled={!chosen.some((m) => m.text)} onClick={copyChosen}><Copy size={20} /></button>
+            {rules7 && <button type="button" className="icon-btn plain" aria-label={t('cForward')} disabled={!chosen.length} onClick={() => setForwarding(chosen[0])}><Forward size={20} className="flip" /></button>}
+            <button type="button" className="icon-btn plain" aria-label={t('delete')} disabled={!chosen.length} onClick={() => setErasing(chosen)}><Trash2 size={20} /></button>
+          </div>
+        ) : searching ? (
           <div className="c-search" role="search" onKeyDown={(e) => { if (e.key === 'Escape') { closeSearch(); requestAnimationFrame(() => searchButton.current?.focus()); } }}>
             <button type="button" className="icon-btn plain" aria-label={t('cCloseSearch')} onClick={() => { closeSearch(); requestAnimationFrame(() => searchButton.current?.focus()); }}><X size={20} /></button>
             <h1 className="sr">{conv.title}</h1>
@@ -260,7 +309,8 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
               return <MessageBubble key={m.id} m={m} me={me} first={row.first} last={row.last} named={named} photo={photos.get(m.uid)} tick={tick} flash={flash === m.id}
                 onMenu={(anchor) => setMenu({ id: m.id, anchor })} onQuote={setTarget}
                 onReply={blocked ? undefined : () => { setEditing(null); setReply(m); }}
-                onReact={rules7 && !blocked ? (emoji) => react(m, emoji) : undefined} />;
+                onReact={rules7 && !blocked ? (emoji) => react(m, emoji) : undefined}
+                selecting={select} picked={picked.has(m.id)} onPick={() => toggle(m.id)} />;
             })}
           </div>
         </div>
@@ -284,12 +334,15 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
 
       {open && <MessageMenu anchor={menu!.anchor} own={open.uid === me} quote={`${open.name}: ${quoteOf(open)}`} mine={open.reactions?.[me] ?? ''}
         actions={actionsFor(open)} onReact={rules7 && !blocked ? (emoji) => react(open, emoji) : undefined} onClose={() => setMenu(null)} />}
+      {erasing && <DeleteChoice count={erasing.length} all={erasing.every(mayAll)} onClose={() => setErasing(null)}
+        onMe={() => confirmErase(erasing, 'me')} onAll={() => confirmErase(erasing, 'all')} />}
       {forwarding && <Picker title={t('cForwardTo')} onClose={() => setForwarding(null)} onPick={async (to) => {
-        const m = forwarding;
-        setForwarding(null);
-        const sent = await run(() => send(to.path, {
+        // من التحديد المتعدد تُحوَّل كل المحددة بترتيبها، وإلا الرسالة المفردة.
+        const many = select && chosen.length ? chosen : [forwarding];
+        setForwarding(null); stopSelect();
+        const sent = await run(async () => { for (const m of many) await send(to.path, {
           text: m.text, imageUrl: m.imageUrl, fileUrl: m.fileUrl, fileName: m.fileName, ref: m.ref, refTitle: m.refTitle, forwarded: true,
-        }), 'cSentTo');
+        }); }, 'cSentTo');
         if (sent) navigate(convRoute(to.kind, to.id));
       }} />}
       {reporting && <ReportDialog message={reporting} kind={conv.kind} chatId={conv.id} onClose={() => setReporting(null)} />}

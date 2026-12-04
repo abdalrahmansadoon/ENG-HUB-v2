@@ -86,6 +86,8 @@ export interface Message {
   reactions?: Record<string, string>;
   /** لم يؤكد الخادم استلامها بعد (محلي، لا يُحفظ) */
   pending?: boolean;
+  /** نسخة محذوفة لدى الجميع، يراها مشرف الشات فقط (محلي، من سلة الغرفة) */
+  trash?: boolean; deletedBy?: string; deletedByName?: string; deletedAt?: number;
 }
 /** مثبتة واحدة لكل محادثة */
 export interface Pin { pinId?: string; pinText?: string; pinName?: string }

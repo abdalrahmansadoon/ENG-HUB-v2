@@ -704,6 +704,10 @@ service cloud.firestore {
       match /probe9/{docId} {
         allow read: if signedIn();
       }
+      // مستند غير موجود؛ نجاح قراءته يعني أن قواعد «الحذف عندي» وسلة الرسائل المحذوفة منشورة.
+      match /probe10/{docId} {
+        allow read: if signedIn();
+      }
 
       // حساب العضو: بريده ومزود دخوله (وبريد Google إن سُجّل به) وأول ظهور وآخر ظهور.
       // يكتبه صاحبه من الموقع، ويقرؤه المشرف ومن له صلاحية الأعضاء. هو سجل متابعة وليس دليلاً أمنياً.
@@ -977,6 +981,26 @@ service cloud.firestore {
         allow read: if member();
         allow write: if can('chat');
 
+        // نسخة من الرسالة المحذوفة لدى الجميع، يقرؤها مشرف الشات فقط ليعرف ما حُذف ومن حذفه.
+        // تُكتب قبل الحذف مباشرة وتطابق الرسالة الموجودة، ويكتبها صاحب الرسالة أو من له الشات.
+        match /trash/{messageId} {
+          function copyOfMessage() {
+            let d = request.resource.data;
+            let m = get(/databases/$(database)/documents/v2/main/rooms/$(roomId)/messages/$(messageId)).data;
+            return d.keys().hasOnly(['uid', 'name', 'text', 'imageUrl', 'fileUrl', 'fileName', 'sentAt', 'by', 'byName', 'at'])
+              && d.sentAt is number
+              && d.uid == m.uid && d.name == m.name && d.text == m.text && d.imageUrl == m.imageUrl
+              && d.get('fileUrl', '') == m.get('fileUrl', '') && d.get('fileName', '') == m.get('fileName', '')
+              && d.by == request.auth.uid && ownName(d.byName)
+              && d.at == request.time;
+          }
+          allow read, delete: if can('chat');
+          allow create: if member() && exists(/databases/$(database)/documents/v2/main/rooms/$(roomId)/messages/$(messageId))
+            && (get(/databases/$(database)/documents/v2/main/rooms/$(roomId)/messages/$(messageId)).data.uid == request.auth.uid || can('chat'))
+            && copyOfMessage();
+          allow update: if false;
+        }
+
         match /messages/{messageId} {
           function roomOpen() {
             return !exists(/databases/$(database)/documents/v2/main/rooms/$(roomId))
@@ -1105,6 +1129,14 @@ service cloud.firestore {
           && chatList(request.resource.data.muted)
           && chatList(request.resource.data.pinned)
           && chatList(request.resource.data.archived);
+      }
+
+      // الرسائل التي أخفاها العضو عن نفسه فقط («حذف عندي»): لصاحبها وحده.
+      match /users/{uid}/settings/hidden {
+        allow read, delete: if isSelf(uid);
+        allow create, update: if isSelf(uid)
+          && request.resource.data.keys().hasOnly(['keys'])
+          && request.resource.data.keys is list && request.resource.data.keys.size() <= 400;
       }
 
       // مستند غير موجود؛ نجاح قراءته يعني أن قواعد الاختبارات المتقدمة منشورة.

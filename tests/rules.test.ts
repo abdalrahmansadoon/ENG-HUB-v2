@@ -850,6 +850,28 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertFails(deleteDoc(at(sara(), 'accounts/sara/days/2026-12-03')));
   });
 
+  it('الحذف عندي وسلة الرسائل المحذوفة: للمشرف وحده، وتطابق الأصل', async () => {
+    await assertSucceeds(getDoc(at(sara(), 'probe10/r10')));
+    // «حذف عندي»: لصاحبه فقط
+    await assertSucceeds(setDoc(at(sara(), 'users/sara/settings/hidden'), { keys: ['r:general:m1'] }));
+    await assertFails(setDoc(at(omar(), 'users/sara/settings/hidden'), { keys: ['x'] }));
+    await assertFails(setDoc(at(sara(), 'users/sara/settings/hidden'), { keys: ['x'], extra: 1 }));
+    await assertFails(setDoc(at(sara(), 'users/sara/settings/hidden'), { keys: Array.from({ length: 401 }, (_, i) => `k${i}`) }));
+    await assertFails(getDoc(at(omar(), 'users/sara/settings/hidden')));
+    // السلة: الرسالة موجودة وصاحبها يكتب نسختها، والعضو الآخر لا يكتب، والمشرف يقرأ فقط
+    await assertSucceeds(setDoc(at(sara(), 'rooms/general/messages/m1'), message('sara', 'Sara')));
+    const copy = (extra = {}) => ({ uid: 'sara', name: 'Sara', text: 'مرحبا', imageUrl: '', fileUrl: '', fileName: '', sentAt: 1000, by: 'sara', byName: 'Sara', at: serverTimestamp(), ...extra });
+    await assertFails(setDoc(at(omar(), 'rooms/general/trash/m1'), copy({ by: 'omar', byName: 'Omar' })));
+    await assertFails(setDoc(at(sara(), 'rooms/general/trash/m1'), copy({ text: 'غير الأصل' })));
+    await assertFails(setDoc(at(sara(), 'rooms/general/trash/m1'), copy({ extra: 1 })));
+    await assertFails(setDoc(at(sara(), 'rooms/general/trash/nope'), copy()));
+    await assertSucceeds(setDoc(at(sara(), 'rooms/general/trash/m1'), copy()));
+    await assertSucceeds(getDoc(at(admin(), 'rooms/general/trash/m1')));
+    await assertFails(getDoc(at(sara(), 'rooms/general/trash/m1')));
+    await assertFails(getDocs(many(omar(), 'rooms/general/trash')));
+    await assertFails(updateDoc(at(admin(), 'rooms/general/trash/m1'), { text: 'x' }));
+  });
+
   it('تفاصيل الملف الشخصي: عامة افتراضياً، والخاصة لصاحبها والمشرف فقط', async () => {
     await assertSucceeds(getDoc(at(sara(), 'probe8/r8')));
     // غير موجود = عام

@@ -33,6 +33,8 @@ export interface Session {
   /** القواعد تدعم حساب العضو ونشاطه (accounts) */
   rules9: boolean;
   rules9Old: boolean;
+  rules10: boolean;
+  rules10Old: boolean;
   /** صلاحيات المشرف المساعد، إن وُجدت */
   staff: Staff | null;
   /** هل يحق له هذا الإجراء؟ المشرف الكامل يحق له كل شيء. subjectId يحصره في مادة ('' = عام). */

@@ -36,8 +36,8 @@ export type Row =
 export function rowsOf(list: Message[], me: string, readAt: number | null): Row[] {
   const rows: Row[] = [];
   const sameBlock = (a: Message | undefined, b: Message | undefined) =>
-    !!a && !!b && a.uid === b.uid && Math.abs(b.createdAt - a.createdAt) < CLUSTER && toKey(new Date(a.createdAt)) === toKey(new Date(b.createdAt));
-  const firstUnread = readAt === null ? undefined : list.find((m) => m.uid !== me && m.createdAt > readAt);
+    !!a && !!b && !a.trash && !b.trash && a.uid === b.uid && Math.abs(b.createdAt - a.createdAt) < CLUSTER && toKey(new Date(a.createdAt)) === toKey(new Date(b.createdAt));
+  const firstUnread = readAt === null ? undefined : list.find((m) => !m.trash && m.uid !== me && m.createdAt > readAt);
   let day = '';
   list.forEach((m, i) => {
     const key = toKey(new Date(m.createdAt));

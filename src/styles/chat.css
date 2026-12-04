@@ -292,3 +292,27 @@ a.c-who:hover { background: var(--surface-2); }
 .c-vm.is-on .c-vm-wave i.is-played:last-of-type { background: var(--signal); }
 .c-vm-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .78rem; color: var(--soft); font-variant-numeric: tabular-nums; }
 .c-vm-rate { min-width: 2.6rem; min-height: 24px; padding: 0 .45rem; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); font-size: .74rem; font-weight: 700; cursor: pointer; }
+
+/* التحديد المتعدد */
+.c-selbar { flex: 1; display: flex; align-items: center; gap: .25rem; color: var(--on-mat); }
+.c-sel-count { flex: 1; font-weight: 700; padding-inline: .4rem; }
+.c-line.selecting { cursor: pointer; padding-inline-start: 2.4rem; position: relative; }
+.c-line.selecting .c-bubble :is(a, button, video, audio) { pointer-events: none; }
+.c-line.picked { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+.c-check { position: absolute; inset-inline-start: .65rem; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--control); border-radius: 50%; background: var(--surface); color: var(--on-primary); }
+.c-check.on { background: var(--primary); border-color: var(--primary); }
+.c-check:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+
+/* رسالة محذوفة لدى الجميع: يراها مشرف الشات وحده */
+.c-line.is-trash .c-bubble { background: var(--red-soft); opacity: .92; box-shadow: none; border: 1px dashed var(--red); }
+.c-line.is-trash .c-text, .c-line.is-trash .c-image { opacity: .8; }
+.c-trashed small { display: block; font-weight: 400; opacity: .85; }
+.c-trashed { display: grid; gap: .1rem; margin-block-end: .25rem; font-size: .78rem; font-weight: 700; color: var(--red); }
+
+/* خيارات الحذف */
+.c-delete-body { display: grid; gap: .6rem; padding: .25rem 0 .5rem; }
+.c-delete-opt { display: flex; align-items: center; gap: .75rem; width: 100%; min-height: 56px; padding: .6rem .9rem; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); text-align: start; }
+.c-delete-opt span { display: grid; gap: .1rem; }
+.c-delete-opt small { color: var(--soft); }
+.c-delete-opt.danger { border-color: var(--red); color: var(--red); }
+.c-delete-opt:hover { background: var(--surface-2); }

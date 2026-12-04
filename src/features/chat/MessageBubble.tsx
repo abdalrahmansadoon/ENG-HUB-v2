@@ -1,9 +1,9 @@
-import { Check, CheckCheck, ChevronDown, ClipboardList, Clock, FileText, Forward, ListChecks, PlayCircle, Reply } from 'lucide-react';
-import { useRef, useState, type TouchEvent } from 'react';
+import { Check, CheckCheck, ChevronDown, ClipboardList, Clock, FileText, Forward, ListChecks, PlayCircle, Reply, Trash2 } from 'lucide-react';
+import { useRef, useState, type PointerEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Message } from '../../data/types';
 import { isRef, richParts, onlyEmoji, reactionsOf } from '../../lib/chat';
-import { formatTime } from '../../lib/dates';
+import { formatShort, formatTime } from '../../lib/dates';
 import VoiceMessage from './VoiceMessage';
 import { voiceSeconds } from '../../lib/voice';
 import { Avatar } from '../../ui/kit';
@@ -24,36 +24,47 @@ interface Props {
   onReply?(): void;
   onQuote(id: string): void;
   onReact?(emoji: string): void;
+  /** وضع التحديد: النقرة تحدد الرسالة بدل أي فعل آخر */
+  selecting?: boolean; picked?: boolean; onPick?(): void;
 }
 
-export default function MessageBubble({ m, me, first, last, named, photo, tick, flash, onMenu, onReply, onQuote, onReact }: Props) {
+export default function MessageBubble({ m, me, first, last, named, photo, tick, flash, onMenu, onReply, onQuote, onReact, selecting, picked, onPick }: Props) {
   const { t, lang } = usePrefs();
   const own = m.uid === me;
   const bubble = useRef<HTMLDivElement>(null);
   const open = () => onMenu(bubble.current!.getBoundingClientRect());
 
-  // الضغط المطول يفتح الخيارات، والسحب نحو نهاية السطر يرد على الرسالة.
-  const touch = useRef({ x: 0, y: 0, moved: false, timer: 0, dx: 0 });
+  // اللمس: الضغط المطول يفتح الخيارات، والسحب نحو نهاية السطر يرد على الرسالة. الفأرة تستعمل القائمة اليمنى.
+  // أحداث المؤشر مع touch-action: pan-y تترك التمرير العمودي للمتصفح وتسلّمنا الأفقي دون إلغاء.
+  const g = useRef({ id: -1, x: 0, y: 0, dx: 0, mode: '' as '' | 'swipe' | 'scroll', timer: 0 });
   const [drag, setDrag] = useState(0);
-  const stop = () => clearTimeout(touch.current.timer);
-  const onTouchStart = (e: TouchEvent) => {
-    const { clientX: x, clientY: y } = e.touches[0];
+  const rtl = document.documentElement.dir === 'rtl';
+  const stop = () => clearTimeout(g.current.timer);
+  const interactive = (el: EventTarget) => el instanceof Element && !!el.closest('a, button, input, video, audio');
+  const onPointerDown = (e: PointerEvent) => {
+    if (e.pointerType === 'mouse' || selecting || m.trash || interactive(e.target)) return;
     stop();
-    touch.current = { x, y, moved: false, dx: 0, timer: window.setTimeout(() => { navigator.vibrate?.(10); open(); }, 450) };
+    g.current = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, mode: '', timer: window.setTimeout(() => { g.current.mode = 'scroll'; navigator.vibrate?.(12); open(); }, 450) };
   };
-  const onTouchMove = (e: TouchEvent) => {
-    const s = touch.current;
-    const dx = (e.touches[0].clientX - s.x) * (document.documentElement.dir === 'rtl' ? -1 : 1);
-    const dy = e.touches[0].clientY - s.y;
-    if (Math.abs(dx) > 8 || Math.abs(dy) > 8) { stop(); s.moved = true; }
-    if (!onReply || Math.abs(dy) > Math.abs(dx)) return;
-    s.dx = Math.max(0, Math.min(dx, 80));
+  const onPointerMove = (e: PointerEvent) => {
+    const s = g.current;
+    if (e.pointerId !== s.id) return;
+    const dx = (e.clientX - s.x) * (rtl ? -1 : 1);
+    const dy = e.clientY - s.y;
+    if (!s.mode) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx)) { s.mode = 'scroll'; stop(); }
+      else if (Math.abs(dx) > 10) { stop(); if (onReply && dx > 0) { s.mode = 'swipe'; e.currentTarget.setPointerCapture(e.pointerId); } else s.mode = 'scroll'; }
+    }
+    if (s.mode !== 'swipe') return;
+    s.dx = Math.max(0, Math.min(dx, 84));
     setDrag(s.dx);
   };
-  const onTouchEnd = () => {
+  const onPointerEnd = (e: PointerEvent) => {
+    const s = g.current;
+    if (e.pointerId !== s.id) return;
     stop();
-    if (touch.current.dx > 56) onReply?.();
-    touch.current.dx = 0;
+    if (e.type === 'pointerup' && s.mode === 'swipe' && s.dx > 56) { navigator.vibrate?.(8); onReply?.(); }
+    g.current = { ...s, id: -1, dx: 0 };
     setDrag(0);
   };
 
@@ -63,16 +74,22 @@ export default function MessageBubble({ m, me, first, last, named, photo, tick, 
   const reactions = reactionsOf(m.reactions, me);
   const sharedKind = shared?.startsWith('/tasks') ? 'cKindTask' : shared?.startsWith('/quizzes') ? 'cKindQuiz' : 'cKindLecture';
   const SharedIcon = sharedKind === 'cKindTask' ? ListChecks : sharedKind === 'cKindQuiz' ? ClipboardList : PlayCircle;
-  const classes = ['c-line', own && 'own', first && 'first', last && 'last', named && !own && 'named', flash && 'flash'].filter(Boolean).join(' ');
+  const classes = ['c-line', own && 'own', selecting && 'selecting', picked && 'picked', m.trash && 'is-trash', first && 'first', last && 'last', named && !own && 'named', flash && 'flash'].filter(Boolean).join(' ');
 
   return (
-    <div className={classes} data-id={m.id}>
+    <div className={classes} data-id={m.id}
+      onClickCapture={selecting && !m.trash ? (e) => { e.preventDefault(); e.stopPropagation(); onPick?.(); } : undefined}>
+      {selecting && !m.trash && <span className={picked ? 'c-check on' : 'c-check'} role="checkbox" aria-checked={!!picked} aria-label={`${t('cSelect')}: ${own ? t('cYou') : m.name}`} tabIndex={0}
+        onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onPick?.(); } }}>{picked && <Check size={15} aria-hidden />}</span>}
       {named && !own && (last ? <PersonButton uid={m.uid} name={m.name} className="c-line-person"><Avatar name={m.name} url={photo} size="small" tone={memberTone(m.uid)} /></PersonButton> : <span className="c-gap" />)}
-      <div className="c-stack" style={drag ? { translate: `${document.documentElement.dir === 'rtl' ? -drag : drag}px 0` } : undefined}>
+      <div className="c-stack" style={drag ? { translate: `${rtl ? -drag : drag}px 0` } : undefined}>
         {drag > 0 && <Reply size={18} className={drag > 56 ? 'c-swipe armed' : 'c-swipe'} aria-hidden />}
         <div ref={bubble} className={['c-bubble', big && 'big', pictureOnly && 'picture', !named && !own && 'plain'].filter(Boolean).join(' ')}
-          onContextMenu={(e) => { e.preventDefault(); stop(); open(); }}
-          onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} onTouchCancel={onTouchEnd}>
+          onContextMenu={(e) => { e.preventDefault(); stop(); if (!m.trash && !selecting) open(); }}
+          onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerEnd} onPointerCancel={onPointerEnd}>
+          {m.trash && <p className="c-trashed"><span><Trash2 size={13} aria-hidden /> {t('cDeletedBy')} <bdi>{m.deletedByName}</bdi></span>
+            {m.deletedAt ? <small><bdi>{formatShort(m.deletedAt, lang)} {formatTime(m.deletedAt, lang)}</bdi></small> : null}
+            <small>{t('cDeletedAdminOnly')}</small></p>}
           {/* اسم المرسل ظاهر في أول رسالة، ومسموع في كل رسالة. */}
           {named && !own && first && !big ? <PersonButton uid={m.uid} name={m.name} className={`c-author tone-${memberTone(m.uid)}`}><bdi>{m.name}</bdi></PersonButton>
             : <span className="sr">{own ? t('cYou') : m.name}: </span>}
@@ -96,7 +113,7 @@ export default function MessageBubble({ m, me, first, last, named, photo, tick, 
                 {tick === 'pending' ? <Clock size={13} /> : tick === 'read' || tick === 'some' ? <CheckCheck size={16} /> : <Check size={15} />}</span>}
             </span>
           </div>
-          <button type="button" className="c-more" aria-label={`${t('cOptions')}: ${own ? t('cYou') : m.name}`} aria-haspopup="dialog" onClick={open}><ChevronDown size={16} aria-hidden /></button>
+          {!m.trash && !selecting && <button type="button" className="c-more" aria-label={`${t('cOptions')}: ${own ? t('cYou') : m.name}`} aria-haspopup="dialog" onClick={open}><ChevronDown size={16} aria-hidden /></button>}
         </div>
         {reactions.length > 0 && <div className="c-reactions">{reactions.map((r) => (
           <button key={r.emoji} type="button" aria-pressed={r.mine} aria-label={`${r.emoji} ${r.count}`} disabled={!onReact} onClick={() => onReact?.(r.emoji)}>
