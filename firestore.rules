@@ -722,6 +722,13 @@ service cloud.firestore {
         // أول ظهور لا يتغير. الموقوف لا يكتب.
         allow update: if isSelf(uid) && validAccount() && request.resource.data.firstSeen == resource.data.firstSeen
           && (memberStatus() != 'suspended' || v2Admin());
+        // استيراد المشرف من ملف Authentication لحسابات الأعضاء الآخرين (التواريخ أرقام بالملي ثانية).
+        allow create, update: if can('members') && !isSelf(uid)
+          && request.resource.data.keys().hasOnly(['email', 'googleEmail', 'providers', 'firstSeen', 'lastSeen'])
+          && text(request.resource.data.email, 1, 200) && text(request.resource.data.googleEmail, 0, 200)
+          && request.resource.data.providers is list && request.resource.data.providers.size() <= 4
+          && request.resource.data.providers.hasOnly(['password', 'google.com'])
+          && request.resource.data.firstSeen is number && request.resource.data.lastSeen is number;
         allow delete: if false;
 
         // استعمال كل يوم بالثواني على أقسام الموقع. لا ينقص خلال اليوم.

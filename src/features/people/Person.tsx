@@ -44,7 +44,8 @@ export function PersonButton({ uid, name, className, children }: Person & { clas
   );
 }
 
-function PersonCard({ person: { uid, name }, onClose }: { person: Person; onClose(): void }) {
+/** محتوى الحساب: يُعرض في نافذة (من الشات) أو في صفحة كاملة (من إدارة الدفعة). */
+export function PersonBody({ person: { uid, name }, onClose }: { person: Person; onClose(): void }) {
   const store = useStore();
   const { user, can, rules7, rules9 } = useSession();
   const { t, lang } = usePrefs();
@@ -72,7 +73,7 @@ function PersonCard({ person: { uid, name }, onClose }: { person: Person; onClos
   };
 
   return (
-    <Dialog title={t('personTitle')} onClose={onClose} className="person-card">
+    <>
       <div className="c-hero">
         <Avatar name={label} url={profile.data?.photoURL} size="large" tone={memberTone(uid)} />
         <h3><bdi>{label}</bdi></h3>
@@ -107,6 +108,11 @@ function PersonCard({ person: { uid, name }, onClose }: { person: Person; onClos
           <li key={c.key}><Link to={convRoute(c.kind, c.id)} className="c-who" onClick={onClose}><ConvAvatar conv={c} /><span><bdi>{c.title}</bdi></span></Link></li>
         ))}</ul>
       </section>}
-    </Dialog>
+    </>
   );
+}
+
+function PersonCard({ person, onClose }: { person: Person; onClose(): void }) {
+  const { t } = usePrefs();
+  return <Dialog title={t('personTitle')} onClose={onClose} className="person-card"><PersonBody person={person} onClose={onClose} /></Dialog>;
 }

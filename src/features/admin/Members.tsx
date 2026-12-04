@@ -1,16 +1,17 @@
-import { Check, Download, Search, ShieldCheck, UserRound } from 'lucide-react';
+import { Check, Download, FileUp, Search, ShieldCheck, UserRound } from 'lucide-react';
 import { useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { useSession } from '../../data/context';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useSession, useStore } from '../../data/context';
+import { chunks } from '../../lib/members';
 import { formatShort } from '../../lib/dates';
 import { downloadCsv } from '../../lib/download';
 import type { Entry, EntryStatus } from '../../lib/members';
 import { normalize } from '../../lib/search';
+import { parseAuthExport } from '../../lib/authExport';
 import { useFeedback } from '../../ui/feedback';
 import { Avatar, Empty, Status, Choice } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
-import { PersonButton, useOpenPerson } from '../people/Person';
 import { permKeys, statusKeys } from './labels';
 import StaffDialog from './StaffDialog';
 import type { Directory } from './useDirectory';
@@ -23,11 +24,10 @@ const matches = (entry: Entry, filter: (typeof filters)[number]) =>
 const tagClass: Record<EntryStatus, string> = { pending: 'tag day-tag', outside: 'tag', active: 'tag done', suspended: 'tag declined' };
 
 export default function Members({ directory }: { directory: Directory }) {
-  const { user, isAdmin } = useSession();
+  const { user, isAdmin, rules9, can } = useSession();
   const { t, lang } = usePrefs();
-  const { run, confirm } = useFeedback();
+  const { run, confirm, toast } = useFeedback();
   const actions = useMemberActions();
-  const openPerson = useOpenPerson();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<'status' | 'name' | 'new'>('status');
@@ -39,6 +39,16 @@ export default function Members({ directory }: { directory: Directory }) {
   // الافتراضي: المنتظرون أولاً (ترتيب الدليل). الاسم أو الأحدث بطلب المشرف.
   const shown = sort === 'name' ? [...found].sort((a, b) => a.name.localeCompare(b.name, lang)) : sort === 'new' ? [...found].sort((a, b) => b.at - a.at) : found;
   const selected = directory.entries.find((x) => x.id === editing);
+  const store = useStore();
+  const importAuth = async (file?: File) => {
+    if (!file) return;
+    const list = parseAuthExport(await file.text());
+    if (!list.length) { toast('accImportBad'); return; }
+    for (const part of chunks(list, 400)) {
+      if (!await run(() => store.setMany(part.map(({ id, ...a }) => [`accounts/${id}`, a])), 'saved')) return;
+    }
+    toast('accImported');
+  };
   const exportCsv = () => downloadCsv(t('tabMembers'), [
     [t('name'), t('email'), t('accGoogleEmail'), t('accLastSeen'), t('status'), t('permissions')],
     ...shown.map((x) => [x.name, x.email, x.googleEmail, x.lastSeen ? formatShort(x.lastSeen, lang) : '', t(statusKeys[x.status]), x.staff?.perms.map((p) => t(permKeys[p])).join('، ') ?? '']),
@@ -59,6 +69,7 @@ export default function Members({ directory }: { directory: Directory }) {
         <div className="sort-by"><span>{t('sortBy')}</span>
           <Choice<typeof sort> label={t('sortBy')} value={sort} onChange={setSort} options={[{ value: 'status', label: t('sortStatus') }, { value: 'name', label: t('sortName') }, { value: 'new', label: t('sortNew') }]} />
         </div>
+        {rules9 && can('members') && <label className="btn small"><FileUp size={16} aria-hidden />{t('accImport')}<input type="file" accept=".json,application/json" hidden onChange={(e) => { void importAuth(e.target.files?.[0]); e.target.value = ''; }} /></label>}
         {shown.length > 0 && <button type="button" className="btn small" onClick={exportCsv}><Download size={16} aria-hidden />{t('exportCsv')}</button>}
       </div>
       {!shown.length && <Empty title={t(filter === 'pending' && !needle ? 'noRequests' : 'noMatches')} />}
@@ -69,9 +80,9 @@ export default function Members({ directory }: { directory: Directory }) {
         const asks = x.status === 'pending' || x.status === 'outside';
         return (
           <li key={x.id}>
-            <PersonButton uid={x.id} name={x.name}><Avatar name={x.name} url={x.photoURL} tone={memberTone(x.id)} /></PersonButton>
+            <Link to={`/people/${x.id}`} className="person-link" tabIndex={-1} aria-hidden><Avatar name={x.name} url={x.photoURL} tone={memberTone(x.id)} /></Link>
             <span className="row-main">
-              <strong><PersonButton uid={x.id} name={x.name}><bdi>{x.name}</bdi></PersonButton>{self && <span className="muted"> ({t('you')})</span>}</strong>
+              <strong><Link to={`/people/${x.id}`} className="person-link"><bdi>{x.name}</bdi></Link>{self && <span className="muted"> ({t('you')})</span>}</strong>
               <span className="member-mail" dir="ltr">{x.email ? <bdi>{x.email}</bdi> : <span className="muted">{t('accNoEmail')}</span>}</span>
               {x.googleEmail && <span className="member-mail google" dir="ltr"><span className="tag" dir="auto">{t('accGoogle')}</span><bdi>{x.googleEmail}</bdi></span>}
               <span className="meta">
@@ -82,7 +93,7 @@ export default function Members({ directory }: { directory: Directory }) {
               {x.staff && <span className="meta perms"><ShieldCheck size={14} aria-hidden />{x.staff.perms.map((p) => <span key={p} className="tag accepted">{t(permKeys[p])}</span>)}</span>}
             </span>
             <span className="member-actions">
-              <button type="button" className="btn small" aria-label={`${t('accOpenProfile')}: ${x.name}`} onClick={() => openPerson({ uid: x.id, name: x.name })}><UserRound size={16} aria-hidden />{t('accOpenProfile')}</button>
+              <Link className="btn small" to={`/people/${x.id}`} aria-label={`${t('accOpenProfile')}: ${x.name}`}><UserRound size={16} aria-hidden />{t('accOpenProfile')}</Link>
               {may && asks && <button type="button" className="btn small primary" aria-label={`${t('admit')}: ${x.name}`} onClick={() => run(() => actions.setStatus(x, 'active'), 'saved')}><Check size={16} aria-hidden />{t('admit')}</button>}
               {may && x.status === 'pending' && <button type="button" className="btn small" aria-label={`${t('reject')}: ${x.name}`} onClick={async () => { if (await confirm('confirmReject')) await run(() => actions.reject(x), 'saved'); }}>{t('reject')}</button>}
               {may && x.status === 'active' && <button type="button" className="btn small danger" aria-label={`${t('suspend')}: ${x.name}`} onClick={async () => { if (await confirm('confirmSuspend')) await run(() => actions.setStatus(x, 'suspended'), 'saved'); }}>{t('suspend')}</button>}

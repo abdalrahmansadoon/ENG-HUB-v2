@@ -523,6 +523,8 @@ const dict = {
   cCopyLink: ['نسخ الرابط', 'Copy link'],
   accGoogle: ['حساب Google', 'Google account'], accGoogleEmail: ['بريد Google', 'Google email'], accOpenProfile: ['الملف الشخصي', 'Profile'],
   accLastSeen: ['آخر ظهور', 'Last seen'], accFirstSeen: ['أول ظهور', 'First seen'], accNeverSeen: ['لم يسجل بعد', 'Not recorded yet'],
+  accImport: ['استيراد حسابات Authentication', 'Import Authentication accounts'], accImported: ['تم استيراد الحسابات', 'Accounts imported'],
+  accImportBad: ['الملف ليس تصدير Authentication صالحاً (users.json).', 'Not a valid Authentication export (users.json).'],
   accNoEmail: ['بلا بريد مسجل', 'No email on record'],
   actTitle: ['نشاط العضو', 'Member activity'], actDays: ['أيام الاستعمال', 'Days active'], actTotal: ['إجمالي الوقت', 'Total time'],
   actWeek: ['آخر 7 أيام', 'Last 7 days'], actOpens: ['مرات الدخول', 'Visits'], actByArea: ['توزيع الوقت', 'Time by area'],

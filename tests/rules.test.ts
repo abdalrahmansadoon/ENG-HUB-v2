@@ -828,6 +828,12 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertSucceeds(updateDoc(at(sara(), 'accounts/sara'), { lastSeen: serverTimestamp() }));
     await assertFails(updateDoc(at(sara(), 'accounts/sara'), { firstSeen: serverTimestamp() }));
     await assertFails(deleteDoc(at(sara(), 'accounts/sara')));
+    // استيراد المشرف لحساب عضو آخر: للمشرف فقط، وبأرقام.
+    const imported = { email: 'omar@x.test', googleEmail: '', providers: ['password'], firstSeen: 1000, lastSeen: 2000 };
+    await assertSucceeds(setDoc(at(admin(), 'accounts/omar'), imported));
+    await assertFails(setDoc(at(sara(), 'accounts/omar'), imported));
+    await assertFails(setDoc(at(admin(), 'accounts/omar'), { ...imported, extra: 1 }));
+    await assertFails(setDoc(at(admin(), 'accounts/omar'), { ...imported, firstSeen: serverTimestamp() }));
 
     const day = (extra = {}) => ({ seconds: 300, opens: 1, home: 60, subjects: 240, tasks: 0, chat: 0, quizzes: 0, study: 0, other: 0, at: serverTimestamp(), ...extra });
     await assertFails(setDoc(at(omar(), 'accounts/sara/days/2026-12-03'), day()));

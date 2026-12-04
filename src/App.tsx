@@ -39,6 +39,7 @@ const NotePage = lazy(() => import('./features/notes/NotePage'));
 const NotesPage = lazy(() => import('./features/notes/NotesPage'));
 const StatsPage = lazy(() => import('./features/stats/StatsPage'));
 const StudyPage = lazy(() => import('./features/study/StudyPage'));
+const PersonPage = lazy(() => import('./features/people/PersonPage'));
 const ProfilePage = lazy(() => import('./features/ProfilePage'));
 const PrintPage = lazy(() => import('./features/quizzes/PrintPage'));
 const QuizPage = lazy(() => import('./features/quizzes/QuizPage'));
@@ -117,6 +118,7 @@ function SignedIn({ user }: { user: AuthUser }) {
             <Route path="quizzes/:quizId" element={<QuizPage />} />
             <Route path="quizzes/:quizId/print" element={<PrintPage />} />
             <Route path="profile" element={<ProfilePage />} />
+            <Route path="people/:uid" element={<PersonPage />} />
             <Route path="more" element={<MorePage />} />
             <Route path="calendar" element={<CalendarPage />} />
             <Route path="study" element={<StudyPage />} />
