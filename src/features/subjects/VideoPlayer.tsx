@@ -236,18 +236,34 @@ function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, 
 /** درايف: نجرب رابطين مباشرين بمشغلنا. إن لم يعملا (ملف غير مشارَك أو لم تكتمل معالجته) نعرض شرحاً واضحاً بدل شاشة درايف السوداء. */
 const driveLinks = (id: string) => [`https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`, `https://drive.google.com/uc?export=download&id=${id}`];
 function DrivePlayer({ id, toggle, ...props }: Props & { id: string; toggle: ReactNode; onTheater(): void }) {
-  const { t } = usePrefs();
   const links = driveLinks(id);
   const [step, setStep] = useState(0);
   // الملف الخاص لا يقبل مشغلنا: نعرض مشغل درايف نفسه مع شرح كيف يصير الملف قابلاً للتشغيل عندنا.
-  if (step >= links.length) return (
+  if (step >= links.length) return <DrivePreview id={id} src={props.media.src} title={props.title} toggle={toggle} />;
+  return <FilePlayer key={step} {...props} media={{ type: 'file', src: links[step] }} toggle={toggle} onGiveUp={() => setStep((n) => n + 1)} />;
+}
+
+/** معاينة درايف نفسها: واجهتها لا تُعدَّل، لذا نعطيها إطاراً أوسع على الهاتف وخلفية فاتحة وزر تكبير خاصاً بنا. */
+function DrivePreview({ id, src, title, toggle }: { id: string; src: string; title: string; toggle: ReactNode }) {
+  const { t } = usePrefs();
+  const box = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const sync = () => setFull(document.fullscreenElement === box.current);
+    document.addEventListener('fullscreenchange', sync);
+    return () => document.removeEventListener('fullscreenchange', sync);
+  }, []);
+  const enlarge = () => { if (document.fullscreenElement) void document.exitFullscreen(); else void box.current?.requestFullscreen?.().catch(() => {}); };
+  return (
     <>
-      <div className="player"><iframe src={props.media.src} title={props.title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div>
-      <div className="player-tools">{toggle}<a className="btn small" href={`https://drive.google.com/file/d/${id}/view`} target="_blank" rel="noopener noreferrer">{t('openInDrive')}</a></div>
+      <div className="player is-drive" ref={box}><iframe src={src} title={title} allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" /></div>
+      <div className="player-tools">{toggle}
+        <button type="button" className="btn small" aria-pressed={full} onClick={enlarge}><Maximize2 size={16} aria-hidden />{t('fullscreen')}</button>
+        <a className="btn small" href={`https://drive.google.com/file/d/${id}/view`} target="_blank" rel="noopener noreferrer">{t('openInDrive')}</a>
+      </div>
       <p className="player-note">{t('driveHint')}</p>
     </>
   );
-  return <FilePlayer key={step} {...props} media={{ type: 'file', src: links[step] }} toggle={toggle} onGiveUp={() => setStep((n) => n + 1)} />;
 }
 
 /** فيميو: يُتحكم به برسائل المتصفح الرسمية. إن لم يستجب خلال 8 ثوانٍ يعود مشغله الأصلي. */
