@@ -69,6 +69,10 @@ export interface Submission {
 export interface Comment { id: string; uid: string; name: string; text: string; createdAt: number }
 
 export interface Profile { id: string; name: string; photoURL: string }
+/** بريد العضو ومزود دخوله وأول ظهور وآخر ظهور. يكتبه صاحبه ويقرؤه من يدير الأعضاء. */
+export interface Account { id: string; email: string; googleEmail: string; providers: string[]; firstSeen: number; lastSeen: number }
+/** استعمال يوم واحد بالثواني، موزعاً على أقسام الموقع. معرفه تاريخ اليوم. */
+export interface DayUse { id: string; seconds: number; opens: number; home: number; subjects: number; tasks: number; chat: number; quizzes: number; study: number; other: number; at: number }
 /** تفاصيل الملف الشخصي. غياب المستند يعني ملفاً عاماً فارغاً. */
 export interface ProfileInfo { id: string; bio: string; section: string; visibility: 'public' | 'private' }
 

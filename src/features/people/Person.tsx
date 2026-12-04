@@ -3,8 +3,9 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { Link, useLocation } from 'react-router-dom';
 import { useDoc, useSession, useStore } from '../../data/context';
 import { useLog } from '../../data/log';
-import type { Member, Mute, Profile } from '../../data/types';
+import type { Account, Member, Mute, Profile } from '../../data/types';
 import { statusKeys } from '../admin/labels';
+import { formatShort } from '../../lib/dates';
 import { convRoute } from '../../lib/chat';
 import { useFeedback } from '../../ui/feedback';
 import { Avatar, Dialog, Status } from '../../ui/kit';
@@ -12,6 +13,7 @@ import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
 import { useChat } from '../chat/ChatProvider';
 import ConvAvatar from '../chat/ConvAvatar';
+import ActivityPanel from '../usage/ActivityPanel';
 import { useProfileInfo } from './useProfileInfo';
 
 interface Person { uid: string; name: string }
@@ -44,8 +46,8 @@ export function PersonButton({ uid, name, className, children }: Person & { clas
 
 function PersonCard({ person: { uid, name }, onClose }: { person: Person; onClose(): void }) {
   const store = useStore();
-  const { user, can, rules7 } = useSession();
-  const { t } = usePrefs();
+  const { user, can, rules7, rules9 } = useSession();
+  const { t, lang } = usePrefs();
   const { run, confirm } = useFeedback();
   const log = useLog();
   const { pathname } = useLocation();
@@ -56,6 +58,8 @@ function PersonCard({ person: { uid, name }, onClose }: { person: Person; onClos
   const mute = useDoc<Mute>(moderator ? `mutes/${uid}` : null);
   // البريد والحالة لمن يدير الأعضاء فقط، كما تسمح القواعد.
   const record = useDoc<Member>(can('members') ? `members/${uid}` : null);
+  // بريد Google وأول ظهور وآخر ظهور: لصاحب الحساب وللمشرف (القواعد 9).
+  const account = useDoc<Account>(rules9 && (own || can('members')) ? `accounts/${uid}` : null);
   const details = useProfileInfo(uid);
   const label = profile.data?.name ?? name;
   const gone = !profile.loading && !profile.error && !profile.data;
@@ -72,7 +76,9 @@ function PersonCard({ person: { uid, name }, onClose }: { person: Person; onClos
       <div className="c-hero">
         <Avatar name={label} url={profile.data?.photoURL} size="large" tone={memberTone(uid)} />
         <h3><bdi>{label}</bdi></h3>
-        {record.data?.email && <p className="muted" dir="ltr"><bdi>{record.data.email}</bdi></p>}
+        {(record.data?.email || account.data?.email) && <p className="muted" dir="ltr"><bdi>{record.data?.email || account.data?.email}</bdi></p>}
+        {account.data?.googleEmail && <p className="muted" dir="ltr"><span className="tag" dir="auto">{t('accGoogle')}</span> <bdi>{account.data.googleEmail}</bdi></p>}
+        {account.data && <p className="muted">{t('accLastSeen')}: <bdi>{formatShort(account.data.lastSeen, lang)}</bdi></p>}
         {record.data && <span className="tag">{t(statusKeys[record.data.status as keyof typeof statusKeys])}</span>}
         {gone && <p className="muted">{t('personGone')}</p>}
       </div>
@@ -94,6 +100,7 @@ function PersonCard({ person: { uid, name }, onClose }: { person: Person; onClos
           {mute.data ? <Volume2 size={18} aria-hidden /> : <VolumeX size={18} aria-hidden />}{t(mute.data ? 'personUnmute' : 'personMute')}</button>}
         {can('members') && !own && <Link to="/admin?tab=members" className="btn" onClick={onClose}><UserCog size={18} aria-hidden />{t('personManage')}</Link>}
       </div>
+      {(own || can('members')) && <ActivityPanel uid={uid} firstSeen={account.data?.firstSeen ?? 0} />}
       {shared.length > 0 && <section className="c-section">
         <h3>{t('personGroups')}</h3>
         <ul className="c-people">{shared.map((c) => (

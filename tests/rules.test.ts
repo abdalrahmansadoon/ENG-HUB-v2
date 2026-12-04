@@ -811,6 +811,39 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertFails(setDoc(at(sara(), 'chats/dm_omar_sara/messages/z'), message('sara', 'Sara')));
   });
 
+  it('الحساب والنشاط: يكتبه صاحبه، ويقرؤه المشرف، ولا ينقص ولا يُحذف', async () => {
+    await assertSucceeds(getDoc(at(sara(), 'probe9/r9')));
+    const account = (extra = {}) => ({ email: 'sara@x.test', googleEmail: 'sara@gmail.com', providers: ['google.com'], firstSeen: serverTimestamp(), lastSeen: serverTimestamp(), ...extra });
+    await assertFails(setDoc(at(omar(), 'accounts/sara'), account()));
+    await assertFails(setDoc(at(sara(), 'accounts/sara'), account({ email: 'other@x.test' })));
+    await assertFails(setDoc(at(sara(), 'accounts/sara'), account({ extra: 1 })));
+    await assertFails(setDoc(at(sara(), 'accounts/sara'), account({ providers: ['facebook.com'] })));
+    await assertFails(setDoc(at(sara(), 'accounts/sara'), account({ firstSeen: Timestamp.fromMillis(1) })));
+    await assertSucceeds(setDoc(at(sara(), 'accounts/sara'), account()));
+    await assertSucceeds(getDoc(at(sara(), 'accounts/sara')));
+    await assertSucceeds(getDoc(at(admin(), 'accounts/sara')));
+    await assertSucceeds(getDocs(many(admin(), 'accounts')));
+    await assertFails(getDoc(at(omar(), 'accounts/sara')));
+    await assertFails(getDocs(many(omar(), 'accounts')));
+    await assertSucceeds(updateDoc(at(sara(), 'accounts/sara'), { lastSeen: serverTimestamp() }));
+    await assertFails(updateDoc(at(sara(), 'accounts/sara'), { firstSeen: serverTimestamp() }));
+    await assertFails(deleteDoc(at(sara(), 'accounts/sara')));
+
+    const day = (extra = {}) => ({ seconds: 300, opens: 1, home: 60, subjects: 240, tasks: 0, chat: 0, quizzes: 0, study: 0, other: 0, at: serverTimestamp(), ...extra });
+    await assertFails(setDoc(at(omar(), 'accounts/sara/days/2026-12-03'), day()));
+    await assertFails(setDoc(at(sara(), 'accounts/sara/days/today'), day()));
+    await assertFails(setDoc(at(sara(), 'accounts/sara/days/2026-12-03'), day({ seconds: 86401 })));
+    await assertFails(setDoc(at(sara(), 'accounts/sara/days/2026-12-03'), day({ extra: 1 })));
+    await assertSucceeds(setDoc(at(sara(), 'accounts/sara/days/2026-12-03'), day()));
+    await assertSucceeds(setDoc(at(sara(), 'accounts/sara/days/2026-12-03'), day({ seconds: 900, subjects: 840 })));
+    await assertFails(setDoc(at(sara(), 'accounts/sara/days/2026-12-03'), day({ seconds: 100 })));
+    await assertFails(setDoc(at(sara(), 'accounts/sara/days/2026-12-03'), day({ seconds: 900, opens: 0 })));
+    await assertSucceeds(getDoc(at(sara(), 'accounts/sara/days/2026-12-03')));
+    await assertSucceeds(getDocs(many(admin(), 'accounts/sara/days')));
+    await assertFails(getDoc(at(omar(), 'accounts/sara/days/2026-12-03')));
+    await assertFails(deleteDoc(at(sara(), 'accounts/sara/days/2026-12-03')));
+  });
+
   it('تفاصيل الملف الشخصي: عامة افتراضياً، والخاصة لصاحبها والمشرف فقط', async () => {
     await assertSucceeds(getDoc(at(sara(), 'probe8/r8')));
     // غير موجود = عام

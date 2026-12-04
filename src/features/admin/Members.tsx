@@ -1,4 +1,4 @@
-import { Check, Download, Search, ShieldCheck } from 'lucide-react';
+import { Check, Download, Search, ShieldCheck, UserRound } from 'lucide-react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../../data/context';
@@ -10,7 +10,7 @@ import { useFeedback } from '../../ui/feedback';
 import { Avatar, Empty, Status, Choice } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
-import { PersonButton } from '../people/Person';
+import { PersonButton, useOpenPerson } from '../people/Person';
 import { permKeys, statusKeys } from './labels';
 import StaffDialog from './StaffDialog';
 import type { Directory } from './useDirectory';
@@ -27,6 +27,7 @@ export default function Members({ directory }: { directory: Directory }) {
   const { t, lang } = usePrefs();
   const { run, confirm } = useFeedback();
   const actions = useMemberActions();
+  const openPerson = useOpenPerson();
   const [params, setParams] = useSearchParams();
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState<'status' | 'name' | 'new'>('status');
@@ -39,8 +40,8 @@ export default function Members({ directory }: { directory: Directory }) {
   const shown = sort === 'name' ? [...found].sort((a, b) => a.name.localeCompare(b.name, lang)) : sort === 'new' ? [...found].sort((a, b) => b.at - a.at) : found;
   const selected = directory.entries.find((x) => x.id === editing);
   const exportCsv = () => downloadCsv(t('tabMembers'), [
-    [t('name'), t('email'), t('status'), t('permissions')],
-    ...shown.map((x) => [x.name, x.email, t(statusKeys[x.status]), x.staff?.perms.map((p) => t(permKeys[p])).join('، ') ?? '']),
+    [t('name'), t('email'), t('accGoogleEmail'), t('accLastSeen'), t('status'), t('permissions')],
+    ...shown.map((x) => [x.name, x.email, x.googleEmail, x.lastSeen ? formatShort(x.lastSeen, lang) : '', t(statusKeys[x.status]), x.staff?.perms.map((p) => t(permKeys[p])).join('، ') ?? '']),
   ]);
 
   return (
@@ -71,20 +72,23 @@ export default function Members({ directory }: { directory: Directory }) {
             <PersonButton uid={x.id} name={x.name}><Avatar name={x.name} url={x.photoURL} tone={memberTone(x.id)} /></PersonButton>
             <span className="row-main">
               <strong><PersonButton uid={x.id} name={x.name}><bdi>{x.name}</bdi></PersonButton>{self && <span className="muted"> ({t('you')})</span>}</strong>
+              <span className="member-mail" dir="ltr">{x.email ? <bdi>{x.email}</bdi> : <span className="muted">{t('accNoEmail')}</span>}</span>
+              {x.googleEmail && <span className="member-mail google" dir="ltr"><span className="tag" dir="auto">{t('accGoogle')}</span><bdi>{x.googleEmail}</bdi></span>}
               <span className="meta">
                 <span className={tagClass[x.status]}>{t(statusKeys[x.status])}</span>
-                {x.email && <PersonButton uid={x.id} name={x.name}><bdi dir="ltr">{x.email}</bdi></PersonButton>}
                 {x.at > 0 && <span>{t(x.status === 'pending' ? 'askedAt' : 'decidedAt')} <bdi>{formatShort(x.at, lang)}</bdi></span>}
+                {x.lastSeen > 0 && <span>{t('accLastSeen')} <bdi>{formatShort(x.lastSeen, lang)}</bdi></span>}
               </span>
               {x.staff && <span className="meta perms"><ShieldCheck size={14} aria-hidden />{x.staff.perms.map((p) => <span key={p} className="tag accepted">{t(permKeys[p])}</span>)}</span>}
             </span>
-            {(may || (isAdmin && !self)) && <span className="member-actions">
+            <span className="member-actions">
+              <button type="button" className="btn small" aria-label={`${t('accOpenProfile')}: ${x.name}`} onClick={() => openPerson({ uid: x.id, name: x.name })}><UserRound size={16} aria-hidden />{t('accOpenProfile')}</button>
               {may && asks && <button type="button" className="btn small primary" aria-label={`${t('admit')}: ${x.name}`} onClick={() => run(() => actions.setStatus(x, 'active'), 'saved')}><Check size={16} aria-hidden />{t('admit')}</button>}
               {may && x.status === 'pending' && <button type="button" className="btn small" aria-label={`${t('reject')}: ${x.name}`} onClick={async () => { if (await confirm('confirmReject')) await run(() => actions.reject(x), 'saved'); }}>{t('reject')}</button>}
               {may && x.status === 'active' && <button type="button" className="btn small danger" aria-label={`${t('suspend')}: ${x.name}`} onClick={async () => { if (await confirm('confirmSuspend')) await run(() => actions.setStatus(x, 'suspended'), 'saved'); }}>{t('suspend')}</button>}
               {may && x.status === 'suspended' && <button type="button" className="btn small" aria-label={`${t('reactivate')}: ${x.name}`} onClick={() => run(() => actions.setStatus(x, 'active'), 'saved')}>{t('reactivate')}</button>}
               {isAdmin && !self && <button type="button" className="btn small tonal" aria-label={`${t('permissions')}: ${x.name}`} onClick={() => setEditing(x.id)}>{t('permissions')}</button>}
-            </span>}
+            </span>
           </li>
         );
       })}</ul>}

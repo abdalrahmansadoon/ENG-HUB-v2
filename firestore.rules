@@ -700,6 +700,48 @@ service cloud.firestore {
         allow delete: if false;
       }
 
+      // مستند غير موجود؛ نجاح قراءته يعني أن قواعد حساب العضو ونشاطه منشورة.
+      match /probe9/{docId} {
+        allow read: if signedIn();
+      }
+
+      // حساب العضو: بريده ومزود دخوله (وبريد Google إن سُجّل به) وأول ظهور وآخر ظهور.
+      // يكتبه صاحبه من الموقع، ويقرؤه المشرف ومن له صلاحية الأعضاء. هو سجل متابعة وليس دليلاً أمنياً.
+      match /accounts/{uid} {
+        function validAccount() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['email', 'googleEmail', 'providers', 'firstSeen', 'lastSeen'])
+            && text(d.email, 0, 200) && d.email == request.auth.token.email
+            && text(d.googleEmail, 0, 200)
+            && d.providers is list && d.providers.size() <= 4 && d.providers.hasOnly(['password', 'google.com'])
+            && d.lastSeen == request.time;
+        }
+        allow get: if isSelf(uid) || can('members');
+        allow list: if can('members');
+        allow create: if isSelf(uid) && validAccount() && request.resource.data.firstSeen == request.time;
+        // أول ظهور لا يتغير. الموقوف لا يكتب.
+        allow update: if isSelf(uid) && validAccount() && request.resource.data.firstSeen == resource.data.firstSeen
+          && (memberStatus() != 'suspended' || v2Admin());
+        allow delete: if false;
+
+        // استعمال كل يوم بالثواني على أقسام الموقع. لا ينقص خلال اليوم.
+        match /days/{day} {
+          function validDay() {
+            let d = request.resource.data;
+            return d.keys().hasOnly(['seconds', 'opens', 'home', 'subjects', 'tasks', 'chat', 'quizzes', 'study', 'other', 'at'])
+              && between(d.seconds, 0, 86400) && between(d.opens, 0, 1000)
+              && between(d.home, 0, 86400) && between(d.subjects, 0, 86400) && between(d.tasks, 0, 86400)
+              && between(d.chat, 0, 86400) && between(d.quizzes, 0, 86400) && between(d.study, 0, 86400) && between(d.other, 0, 86400)
+              && d.at == request.time;
+          }
+          allow read: if isSelf(uid) || can('members');
+          allow create: if isSelf(uid) && dayKey(day) && validDay();
+          allow update: if isSelf(uid) && dayKey(day) && validDay() && (memberStatus() != 'suspended' || v2Admin())
+            && request.resource.data.seconds >= resource.data.seconds && request.resource.data.opens >= resource.data.opens;
+          allow delete: if false;
+        }
+      }
+
       match /users/{uid}/progress/{itemId} {
         allow read, delete: if isSelf(uid);
         allow create, update: if isSelf(uid)

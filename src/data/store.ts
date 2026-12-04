@@ -28,7 +28,8 @@ export interface Store {
   setMany(entries: [path: string, data: Data][], options?: { merge?: boolean }): Promise<void>;
 }
 
-export interface AuthUser { uid: string; email: string; name: string; photoURL: string; emailVerified: boolean }
+/** providers: password أو google.com. googleEmail: بريد حساب Google إن سُجّل به، وإلا فارغ. */
+export interface AuthUser { uid: string; email: string; name: string; photoURL: string; emailVerified: boolean; providers?: string[]; googleEmail?: string }
 export interface Auth {
   watch(next: (user: AuthUser | null) => void): () => void;
   google(): Promise<void>;

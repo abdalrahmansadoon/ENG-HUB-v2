@@ -98,6 +98,8 @@ export function createFirebaseBackend(config: FirebaseConfig): Backend {
   let pendingName = '';
   const toUser = (u: User): AuthUser => ({
     uid: u.uid, email: u.email ?? '', photoURL: u.photoURL ?? '', emailVerified: u.emailVerified,
+    providers: u.providerData.map((p) => p.providerId).filter((p) => p === 'password' || p === 'google.com'),
+    googleEmail: u.providerData.find((p) => p.providerId === 'google.com')?.email ?? '',
     name: u.displayName || pendingName || u.email?.split('@')[0] || 'طالب',
   });
   const auth: Auth = {

@@ -5,7 +5,7 @@ import { defaultSubjects } from './subjects';
 
 export const demoUsers: Record<'admin' | 'student', AuthUser> = {
   admin: { uid: 'demo-admin', email: 'admin@demo.local', name: 'المشرف (تجريبي)', photoURL: '', emailVerified: true },
-  student: { uid: 'demo-student', email: 'student@demo.local', name: 'طالب (تجريبي)', photoURL: '', emailVerified: true },
+  student: { uid: 'demo-student', email: 'student@demo.local', name: 'طالب (تجريبي)', photoURL: '', emailVerified: true, providers: ['google.com'], googleEmail: 'student@gmail.demo' },
 };
 
 function seed(): Record<string, Data> {
@@ -18,6 +18,13 @@ function seed(): Record<string, Data> {
   db['profiles/demo-mate'] = { name: 'زميل (تجريبي)', photoURL: '' };
   db['profiles/demo-mate2'] = { name: 'زميلة (تجريبي)', photoURL: '' };
   for (const uid of ['demo-mate', 'demo-mate2']) db[`members/${uid}`] = { status: 'active', name: db[`profiles/${uid}`].name, email: '', at: Date.now(), by: 'demo-admin' };
+  // حسابات ونشاط مثال (تجريبية): تظهر لأعضاء الإدارة في الدفعة.
+  for (const u of Object.values(demoUsers)) db[`accounts/${u.uid}`] = { email: u.email, googleEmail: u.googleEmail ?? '', providers: u.providers ?? ['password'], firstSeen: now - 9 * 864e5, lastSeen: now - 36e5 };
+  for (let i = 0; i < 6; i++) {
+    const d = new Date(now - i * 864e5), id = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const subjects = 1500 + i * 240, chat = 600 + i * 90, tasks = 300;
+    db[`accounts/demo-student/days/${id}`] = { seconds: subjects + chat + tasks, opens: 2 + (i % 3), home: 0, subjects, tasks, chat, quizzes: 0, study: 0, other: 0, at: now };
+  }
   const task = (id: string, title: string, subjectId: string, offset: number, details = '', extra: Data = {}) => {
     db[`tasks/${id}`] = { title, details, subjectId, dueDate: addDays(today(), offset), audience: ['all'], createdBy: 'demo-admin', createdAt: now, ...extra };
   };
