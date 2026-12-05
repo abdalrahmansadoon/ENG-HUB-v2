@@ -68,6 +68,39 @@ function YouTubePlayer({ media, title, resume, autoPlay, events, control }: Prop
   const yt = useRef<YTPlayer | null>(null);
   if (control) control.current = { time: () => yt.current?.getCurrentTime?.() ?? 0, seek: (to) => { yt.current?.seekTo?.(to, true); yt.current?.playVideo?.(); } };
   const ready = resume !== null;
+  // اختصارات لوحة المفاتيح قبل أن يأخذ الإطار التركيز (بعد النقر داخله يتولاها يوتيوب بنفسه):
+  // مسافة = تشغيل/إيقاف، مسافة مطوّلة = 2× ما دامت مضغوطة، أسهم = ±5 ثوانٍ، J/L = ±10، K = تشغيل/إيقاف.
+  useEffect(() => {
+    let timer = 0, boosted = false, before = 1;
+    const active = (e: KeyboardEvent) => {
+      const el = box.current, p = yt.current;
+      if (!el || !p || e.ctrlKey || e.metaKey || e.altKey) return null;
+      if (!(el.matches(':hover') || document.fullscreenElement === el)) return null;
+      if ((e.target as Element | null)?.closest?.('input, textarea, select, button, a, [contenteditable], dialog:not(.viewer)')) return null;
+      return p;
+    };
+    const jump = (p: YTPlayer, by: number) => p.seekTo(Math.max(0, p.getCurrentTime() + by), true);
+    const toggle = (p: YTPlayer) => (p.getPlayerState() === 1 ? p.pauseVideo() : p.playVideo());
+    const down = (e: KeyboardEvent) => {
+      const p = active(e); if (!p) return;
+      const by: Record<string, number> = { ArrowLeft: -5, ArrowRight: 5, KeyJ: -10, KeyL: 10 };
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (e.repeat) return;
+        timer = window.setTimeout(() => { if (p.getPlayerState() !== 1) return; boosted = true; before = p.getPlaybackRate(); p.setPlaybackRate(2); }, 420);
+      } else if (e.code === 'KeyK') { e.preventDefault(); toggle(p); }
+      else if (e.code in by) { e.preventDefault(); jump(p, by[e.code]); }
+    };
+    const up = (e: KeyboardEvent) => {
+      if (e.code !== 'Space') return;
+      clearTimeout(timer);
+      const p = yt.current;
+      if (boosted) { boosted = false; p?.setPlaybackRate(before); return; }
+      if (p && active(e)) toggle(p);
+    };
+    addEventListener('keydown', down); addEventListener('keyup', up);
+    return () => { clearTimeout(timer); removeEventListener('keydown', down); removeEventListener('keyup', up); };
+  }, []);
   // موضع البداية يثبت عند إنشاء الإطار: تحديثه لاحقاً يعيد تحميل الفيديو.
   const start = useRef(0);
   if (ready && !box.current?.firstChild) start.current = resume;

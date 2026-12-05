@@ -129,15 +129,33 @@ export default function PlayerShell({ api, children, onTheater, onPrev, onNext, 
       KeyC: () => api.captions?.toggle(), Home: () => api.seek(0), End: () => api.seek(Math.max(dur - 0.5, 0)),
       ...(digit && !e.shiftKey ? { [e.code]: () => api.seek(dur * Number(digit[2]) / 10) } : {}),
       ...(e.shiftKey ? { KeyN: () => onNext?.(), KeyP: () => onPrev?.(), Period: () => setRate(api.rate + 0.25), Comma: () => setRate(api.rate - 0.25) } : {}),
-      ...(own ? {} : { Space: toggle, ArrowLeft: () => skip(-5), ArrowRight: () => skip(5), ArrowUp: () => api.setVolume(Math.min(1, api.volume + 0.1)), ArrowDown: () => api.setVolume(Math.max(0, api.volume - 0.1)) }),
+      ...(own ? {} : { ArrowLeft: () => skip(-5), ArrowRight: () => skip(5), ArrowUp: () => api.setVolume(Math.min(1, api.volume + 0.1)), ArrowDown: () => api.setVolume(Math.max(0, api.volume - 0.1)) }),
     };
+    // مسافة: ضغطة قصيرة تشغّل/توقف (عند رفع المفتاح)، ومطوّلة تسرّع 2× ما دامت مضغوطة
+    if (e.code === 'Space' && !own) {
+      e.preventDefault(); wake();
+      if (!e.repeat) spaceKey.current = window.setTimeout(() => {
+        const a = apiRef.current;
+        if (a.playing) { spaceRate.current = a.rate; spaceHeld.current = true; a.setRate(clamp(2, lo, hi)); setBoost(true); }
+      }, HOLD_MS);
+      return;
+    }
     const run = map[e.code];
     if (run) { e.preventDefault(); wake(); run(); }
   };
+  const spaceKey = useRef(0), spaceRate = useRef(1), spaceHeld = useRef(false);
+  const spaceUp = () => {
+    clearTimeout(spaceKey.current);
+    if (spaceHeld.current) { spaceHeld.current = false; apiRef.current.setRate(spaceRate.current); setBoost(false); return; }
+    toggle();
+  };
+  const spaceUpRef = useRef(spaceUp);
+  spaceUpRef.current = spaceUp;
   useEffect(() => {
     const listen = (e: KeyboardEvent) => { if (box.current && (box.current.matches(':hover') || box.current.contains(document.activeElement) || menuBox.current?.contains(document.activeElement) || document.fullscreenElement === box.current)) keys.current(e); };
-    addEventListener('keydown', listen);
-    return () => removeEventListener('keydown', listen);
+    const release = (e: KeyboardEvent) => { if (e.code === 'Space' && spaceKey.current) { const was = spaceKey.current; spaceKey.current = 0; clearTimeout(was); spaceUpRef.current(); } };
+    addEventListener('keydown', listen); addEventListener('keyup', release);
+    return () => { removeEventListener('keydown', listen); removeEventListener('keyup', release); };
   }, []);
 
   // ===== لمس الشاشة =====
