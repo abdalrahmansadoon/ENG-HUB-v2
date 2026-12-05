@@ -1,5 +1,5 @@
 import { Check, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, NotebookPen, Pencil, Trash2 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useDoc, useSession, useStore } from '../../data/context';
 import { useLog } from '../../data/log';
@@ -23,7 +23,8 @@ import { useSubjects } from '../useSubjects';
 import ItemForm from './ItemForm';
 import ReportBox from './ReportBox';
 import { useWatch } from './useWatch';
-import VideoPlayer from './VideoPlayer';
+import VideoPlayer, { type PlayerControl } from './VideoPlayer';
+import LectureTools from './LectureTools';
 import { viewKind } from '../../lib/viewer';
 import { ViewLink } from '../viewer/ViewerProvider';
 import { useQuizzes } from '../quizzes/useQuizzes';
@@ -42,6 +43,7 @@ function ItemView({ item }: { item: Item }) {
   const { user, can, rules3, rules4, rules4Old } = useSession();
   const editor = can('content', item.subjectId);
   const notes = useNotes();
+  const control = useRef<PlayerControl | null>(null);
   const log = useLog();
   const { t } = usePrefs();
   const { run, confirm } = useFeedback();
@@ -121,13 +123,14 @@ function ItemView({ item }: { item: Item }) {
       {!part && <Status loading />}
       {part && playable && (
         <VideoPlayer key={part.id} media={media} title={parts.length > 1 ? `${data.title}: ${partName(index)}` : data.title} captions={part.captions}
-          resume={known ? resumeAt(watch.parts[part.id]) : null} autoPlay={autoPlay === part.id}
+          control={control} resume={known ? resumeAt(watch.parts[part.id]) : null} autoPlay={autoPlay === part.id}
           events={events(part.id, () => { if (autoNext) go(index + 1, true); })}
           onPrev={index > 0 ? () => go(index - 1) : undefined} onNext={index < parts.length - 1 ? () => go(index + 1) : undefined} />
       )}
       {media && !playable && <ViewLink className="btn primary block" url={media.src} name={data.title}><ExternalLink size={18} aria-hidden />{t(viewKind(media.src) === 'other' ? 'openLink' : 'viewInApp')}</ViewLink>}
       </div>
       <div className="lecture-side">
+      <LectureTools item={item} control={control} />
 
       {parts.length > 1 && (
         <section className="group">

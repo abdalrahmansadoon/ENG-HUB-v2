@@ -167,3 +167,29 @@ describe('نظام المهام', () => {
       .toBe('﻿"الاسم","العدد"\r\n"\'=HYPERLINK(""x"")","2"\r\n"a,""b""","0"');
   });
 });
+
+describe('خطة الامتحانات', () => {
+  it('تحسب الجاهزية والمطلوب يومياً وتتجاهل الماضي', async () => {
+    const { examPlans } = await import('../src/lib/exams');
+    const ex = (id: string, date: string, subjectId = '') => ({ id, title: id, body: '', kind: 'exam' as const, date, subjectId, pinned: false, createdBy: 'a', createdAt: 0 });
+    const lec = ['a1', 'a2', 'a3', 'a4', 'b1'].map((id) => ({ id, subjectId: id[0] }));
+    const plans = examPlans([ex('old', '2026-01-01', 'a'), ex('x', '2026-01-11', 'a')], lec, new Set(['a1']), '2026-01-01');
+    expect(plans).toHaveLength(2);
+    expect(plans[1]).toMatchObject({ days: 10, total: 4, done: 1, percent: 25, perDay: 1 });
+    expect(examPlans([ex('y', '2026-01-02')], lec, new Set(), '2026-01-01')[0]).toMatchObject({ total: 5, perDay: 5 });
+  });
+});
+
+describe('فصول المحاضرة', () => {
+  it('تقرأ الفهرس وتتجاهل الأسطر الخاطئة وترتبها', async () => {
+    const { parseChapters, chaptersText, parseClock, currentChapter } = await import('../src/lib/chapters');
+    expect(parseClock('1:02:03')).toBe(3723);
+    expect(parseClock('12:30')).toBe(750);
+    expect(parseClock('12:75')).toBeNull();
+    const list = parseChapters('12:30 قاعدة لوبيتال\nكلام بلا وقت\n0:00 مقدمة\n1:02:03 ملخص');
+    expect(list.map((c) => c.at)).toEqual([0, 750, 3723]);
+    expect(chaptersText(list)).toBe('0:00 مقدمة\n12:30 قاعدة لوبيتال\n1:02:03 ملخص');
+    expect(currentChapter(list, 800)).toBe(1);
+    expect(currentChapter([{ at: 60, title: 'x' }], 10)).toBe(-1);
+  });
+});

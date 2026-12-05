@@ -31,6 +31,7 @@ import Gauge from './Gauge';
 import { useQuizzes } from '../quizzes/useQuizzes';
 import { useCards } from '../cards/useCards';
 import { isDue } from '../../lib/cards';
+import { examPlans } from '../../lib/exams';
 
 const TaskForm = lazy(() => import('../tasks/TaskForm'));
 
@@ -112,6 +113,27 @@ export default function HomePage() {
           : <div className="empty"><span>{t('reviewNone')}</span></div>)}
       </>
     ),
+    exams: () => {
+      const plans = examPlans(announcements.data, lectures, studied, now).slice(0, 4);
+      return (
+        <>
+          {head('exams', '/announcements')}
+          {!plans.length && <div className="empty"><span>{t('examNone')}</span></div>}
+          {plans.length > 0 && <ul className="card">{plans.map((p) => (
+            <li key={p.id}>
+              <Link to={`/announcements#${p.id}`} className={`row link progress-row tone-${p.subjectId ? toneOf(subjects.data.find((s) => s.id === p.subjectId)?.order ?? 0) : 0}`}>
+                <div className="row-main">
+                  <strong dir="auto">{p.title}</strong>
+                  <span className="muted">{relativeDay(p.date, now, lang)}{p.perDay > 0 && <> · <bdi>{p.perDay}</bdi> {t('examPerDay')}</>}</span>
+                  <Meter value={p.done} total={p.total} label={`${t('examReady')}: ${p.title}`} />
+                </div>
+                <bdi className="tag day-tag">{p.percent}%</bdi>
+              </Link>
+            </li>
+          ))}</ul>}
+        </>
+      );
+    },
     activity: () => (
       <>
         {head('activity', '/stats')}

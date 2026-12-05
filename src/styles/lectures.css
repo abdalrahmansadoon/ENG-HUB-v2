@@ -216,3 +216,7 @@ kbd { display: inline-block; padding: .05rem .45rem; border: 1px solid var(--con
 .player.is-drive { background: var(--surface-2); }
 @media (max-width: 699px) { .player.is-drive:not(:fullscreen) { aspect-ratio: 4 / 3; width: 100%; } }
 .player.is-drive:fullscreen { aspect-ratio: auto; border-radius: 0; width: 100%; height: 100%; }
+
+/* فصول المحاضرة: الفصل الجاري مظلل، والصف زر كامل العرض */
+button.row.link { width: 100%; text-align: start; background: none; border: 0; color: inherit; font: inherit; min-height: 44px; cursor: pointer; }
+.row.is-now { background: var(--primary-soft); color: var(--on-primary-soft); }

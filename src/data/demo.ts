@@ -47,6 +47,7 @@ function seed(): Record<string, Data> {
     number: 1, lecturerId: 'l1', description: 'وصف تجريبي: تعريف النهاية، ثم أمثلة مثل $\\lim_{x \\to 0} \\frac{\\sin x}{x} = 1$',
     parts: [{ id: 'main', title: 'الشرح النظري (مثال)', url: video }, { id: 'p2', title: 'حل المسائل (مثال)', url: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ' }],
     files: [{ name: 'ملخص القوانين (مثال)', url: 'https://example.com/summary.pdf' }],
+    chapters: [{ at: 0, title: 'مقدمة (مثال)' }, { at: 90, title: 'تعريف النهاية (مثال)' }, { at: 300, title: 'أمثلة محلولة (مثال)' }],
   });
   item('i3', 'calculus-1', 'lectures', 'محاضرة ثانية (مثال)', video);
   Object.assign(db['items/i3'], { number: 2, lecturerId: 'l1', createdAt: now + 1 });

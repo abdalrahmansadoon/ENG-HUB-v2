@@ -850,6 +850,17 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertFails(deleteDoc(at(sara(), 'accounts/sara/days/2026-12-03')));
   });
 
+  it('ملاحظة الفيديو: حقل at اختياري ورقمي وضمن اليوم', async () => {
+    await assertSucceeds(getDoc(at(sara(), 'probe11/r11')));
+    const note = (extra: Record<string, unknown>) => ({ title: 't', body: 'b', subjectId: '', itemId: 'i1', tags: [], images: [], createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra });
+    await assertSucceeds(setDoc(at(sara(), 'users/sara/notes/n-at'), note({ at: 750 })));
+    await assertSucceeds(setDoc(at(sara(), 'users/sara/notes/n-plain'), note({})));
+    await assertFails(setDoc(at(sara(), 'users/sara/notes/n-neg'), note({ at: -1 })));
+    await assertFails(setDoc(at(sara(), 'users/sara/notes/n-str'), note({ at: '12' })));
+    await assertFails(setDoc(at(sara(), 'users/sara/notes/n-big'), note({ at: 90000 })));
+    await assertFails(setDoc(at(omar(), 'users/sara/notes/n-other'), note({ at: 5 })));
+  });
+
   it('الحذف عندي وسلة الرسائل المحذوفة: للمشرف وحده، وتطابق الأصل', async () => {
     await assertSucceeds(getDoc(at(sara(), 'probe10/r10')));
     // «حذف عندي»: لصاحبه فقط

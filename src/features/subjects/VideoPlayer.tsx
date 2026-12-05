@@ -25,7 +25,10 @@ interface Props {
   autoPlay?: boolean;
   events: PlayerEvents;
   onPrev?(): void; onNext?(): void;
+  /** يملؤه المشغل ليقرأ الصفحة الموضع الحالي وتقفز إلى ثانية معينة (ملاحظات وفصول) */
+  control?: { current: PlayerControl | null };
 }
+export interface PlayerControl { time(): number; seek(to: number): void }
 const blank = { loading: true, playing: false, ended: false, time: 0, duration: 0, buffered: 0, rate: 1, volume: 1, muted: false };
 
 export default function VideoPlayer(props: Props) {
@@ -58,11 +61,12 @@ export default function VideoPlayer(props: Props) {
   );
 }
 
-function YouTubePlayer({ media, title, resume, autoPlay, events }: Props & { onTheater(): void }) {
+function YouTubePlayer({ media, title, resume, autoPlay, events, control }: Props & { onTheater(): void }) {
   const box = useRef<HTMLDivElement>(null);
   const live = useRef(events);
   live.current = events;
   const yt = useRef<YTPlayer | null>(null);
+  if (control) control.current = { time: () => yt.current?.getCurrentTime?.() ?? 0, seek: (to) => { yt.current?.seekTo?.(to, true); yt.current?.playVideo?.(); } };
   const ready = resume !== null;
   // موضع البداية يثبت عند إنشاء الإطار: تحديثه لاحقاً يعيد تحميل الفيديو.
   const start = useRef(0);
@@ -109,7 +113,7 @@ function YouTubePlayer({ media, title, resume, autoPlay, events }: Props & { onT
   return <div className="player"><div className="yt-host" ref={box} /></div>;
 }
 
-function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, onNext, toggle, onTheater, hls, onGiveUp }: Props & { toggle: ReactNode; onTheater(): void; hls?: boolean; onGiveUp?(): void }) {
+function FilePlayer({ media, title, captions, resume, autoPlay, events, control, onPrev, onNext, toggle, onTheater, hls, onGiveUp }: Props & { toggle: ReactNode; onTheater(): void; hls?: boolean; onGiveUp?(): void }) {
   const { t, lang } = usePrefs();
   const video = useRef<HTMLVideoElement>(null);
   const [failed, setFailed] = useState(false);
@@ -184,6 +188,7 @@ function FilePlayer({ media, title, captions, resume, autoPlay, events, onPrev, 
   }, [onGiveUp, loaded]);
   useEffect(() => { if (video.current) video.current.loop = looping; }, [looping]);
 
+  if (control) control.current = { time: () => video.current?.currentTime ?? 0, seek: (to) => { const el = video.current; if (el) { el.currentTime = to; void el.play().catch(() => undefined); } } };
   const api: PlayerApi = {
     ...state,
     play: () => void video.current?.play(), pause: () => video.current?.pause(),
@@ -267,7 +272,7 @@ function DrivePreview({ id, src, title, toggle }: { id: string; src: string; tit
 }
 
 /** فيميو: يُتحكم به برسائل المتصفح الرسمية. إن لم يستجب خلال 8 ثوانٍ يعود مشغله الأصلي. */
-function VimeoPlayer({ media, title, resume, autoPlay, events, onPrev, onNext, onTheater }: Props & { onTheater(): void }) {
+function VimeoPlayer({ media, title, resume, autoPlay, events, control, onPrev, onNext, onTheater }: Props & { onTheater(): void }) {
   const box = useRef<HTMLDivElement>(null);
   const live = useRef(events);
   live.current = events;
@@ -327,6 +332,7 @@ function VimeoPlayer({ media, title, resume, autoPlay, events, onPrev, onNext, o
     addEventListener('message', listen);
     return () => { removeEventListener('message', listen); clearTimeout(giveUp); frame.current = null; host.replaceChildren(); };
   }, [ready, media.src, title, autoPlay]);
+  if (control) control.current = { time: () => state.time, seek: (to) => { live.current.onBreak(); send('setCurrentTime', to); send('play'); setState((x) => ({ ...x, time: to })); } };
   const api: PlayerApi = {
     ...state,
     play: () => send('play'), pause: () => send('pause'),

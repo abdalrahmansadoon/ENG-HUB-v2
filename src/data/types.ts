@@ -18,6 +18,8 @@ export interface Item {
   files?: Attachment[];
   /** نسبة المشاهدة المطلوبة للاكتمال */
   required?: number;
+  /** فهرس الفصول بالثواني، يكتبه المشرف */
+  chapters?: { at: number; title: string }[];
 }
 export interface VideoPart { id: string; title: string; url: string; captions?: string }
 /** ما شوهد من جزء واحد: آخر موضع ومدة الفيديو بالثواني، والفترات التي شوهدت فعلاً "0-35,120-300". */
@@ -177,6 +179,8 @@ export interface PlannerSettings { id: string; target: number; rest: number[] }
 export interface Note {
   id: string; title: string; body: string; subjectId: string; itemId: string;
   tags: string[]; images: string[]; createdAt: number; updatedAt: number;
+  /** ثانية الفيديو التي كُتبت عندها الملاحظة (قواعد r11) */
+  at?: number;
 }
 export type Difficulty = 'easy' | 'medium' | 'hard';
 export interface Deck { id: string; name: string; subjectId: string; createdAt: number }

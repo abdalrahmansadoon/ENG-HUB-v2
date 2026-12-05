@@ -5,6 +5,7 @@ import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
 import type { Attachment, Item, ItemCategory, Subject, VideoPart } from '../../data/types';
 import { partsOf } from '../../lib/lectures';
+import { chaptersText, parseChapters } from '../../lib/chapters';
 import { safeUrl } from '../../lib/video';
 import { REQUIRED_DEFAULT } from '../../lib/watch';
 import { useFeedback } from '../../ui/feedback';
@@ -31,6 +32,7 @@ export default function ItemForm({ item, subjectId, category: initial, onClose }
   const [lecturerId, setLecturer] = useState(item?.lecturerId ?? '');
   const [number, setNumber] = useState(item?.number ? String(item.number) : '');
   const [description, setDescription] = useState(item?.description ?? '');
+  const [chapters, setChapters] = useState(() => chaptersText(item?.chapters));
   const [files, setFiles] = useState<Attachment[]>(item?.files ?? []);
   const [fileName, setFileName] = useState('');
   const [fileUrl, setFileUrl] = useState('');
@@ -62,7 +64,7 @@ export default function ItemForm({ item, subjectId, category: initial, onClose }
     const simple = clean.length === 1 && !clean[0].title && !('captions' in clean[0]) && clean[0].id === 'main';
     const data = {
       title: title.trim(), url: clean[0].url, group: group.trim(), category, subjectId,
-      parts: simple ? [] : clean, description: description.trim(), files: all.slice(0, MAX_FILES),
+      parts: simple ? [] : clean, description: description.trim(), chapters: parseChapters(chapters), files: all.slice(0, MAX_FILES),
       lecturerId: lecture ? lecturerId : '', number: lecture && Number(number) > 0 ? Math.round(Number(number)) : null,
       required: Math.min(100, Math.max(10, Math.round(Number(required) || REQUIRED_DEFAULT))),
     };
@@ -107,6 +109,7 @@ export default function ItemForm({ item, subjectId, category: initial, onClose }
           </fieldset>
         ))}
         {lecture && parts.length < MAX_PARTS && <button type="button" className="btn dashed" onClick={() => setParts([...parts, newPart()])}><Plus size={16} aria-hidden />{t('addPart')}</button>}
+        {lecture && <Field label={t('chapters')} hint={t('chaptersHint')}><textarea rows={4} dir="auto" maxLength={4000} value={chapters} placeholder={'0:00 مقدمة\n12:30 قاعدة لوبيتال'} onChange={(e) => setChapters(e.target.value)} /></Field>}
         <Field label={t('description')} hint={t('optional')}><textarea rows={3} maxLength={4000} value={description} onChange={(e) => setDescription(e.target.value)} /></Field>
         <fieldset>
           <legend>{t('attachments')}</legend>
