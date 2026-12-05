@@ -1,4 +1,4 @@
-import { BookOpen, CalendarDays, ClipboardList, ListChecks, ListPlus, Megaphone, NotebookPen, Pin, Play, SlidersHorizontal, Timer } from 'lucide-react';
+import { BookOpen, CalendarDays, GraduationCap, ClipboardList, ListChecks, ListPlus, Megaphone, NotebookPen, Pin, Play, SlidersHorizontal, Timer } from 'lucide-react';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCollection, useSession } from '../../data/context';
@@ -187,6 +187,8 @@ export default function HomePage() {
   const main = visible.filter((s) => !sideSections.includes(s));
   const side = visible.filter((s) => sideSections.includes(s));
   const pinned = announcements.data.find((a) => a.pinned);
+  // أقرب امتحان قادم من الإعلانات (التاريخ اليوم أو بعده)
+  const exam = announcements.data.filter((a) => a.kind === 'exam' && a.date >= today()).sort((a, b) => a.date.localeCompare(b.date))[0];
   const weekStudy = minutesBetween(sessions.data, activity[0].day, now);
   const cells: [Key, number, boolean?][] = [
     ['statTotal', stats.total], ['done', stats.done], ['statPending', stats.pending], ['late', stats.overdue, stats.overdue > 0],
@@ -214,6 +216,13 @@ export default function HomePage() {
         <Link to={`/announcements#${pinned.id}`} className="pinned card">
           <Pin size={18} aria-hidden />
           <span><strong dir="auto">{pinned.title}</strong>{pinned.date && <span>{formatDay(pinned.date, lang)}، {relativeDay(pinned.date, now, lang)}</span>}</span>
+        </Link>
+      )}
+
+      {exam && (
+        <Link to={`/announcements#${exam.id}`} className="pinned card exam-next">
+          <GraduationCap size={18} aria-hidden />
+          <span><strong dir="auto">{t('nextExam')}: {exam.title}</strong><span>{formatDay(exam.date, lang)}، {relativeDay(exam.date, now, lang)}</span></span>
         </Link>
       )}
 

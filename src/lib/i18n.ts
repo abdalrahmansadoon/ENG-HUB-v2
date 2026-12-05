@@ -203,6 +203,7 @@ const dict = {
   newCard: ['بطاقة جديدة', 'New card'], editCard: ['تعديل البطاقة', 'Edit card'], cardFront: ['وجه البطاقة (السؤال)', 'Front (question)'], cardBack: ['ظهر البطاقة (الإجابة)', 'Back (answer)'], cardImage: ['صورة البطاقة', 'Card image'],
   confirmCard: ['حذف البطاقة؟', 'Delete this card?'], noCards: ['لا توجد بطاقات في هذه المجموعة', 'This deck has no cards'], cardsCount: ['البطاقات', 'Cards'], addAnother: ['أضف بطاقة أخرى بعد الحفظ', 'Add another after saving'],
   difficulty: ['الصعوبة', 'Difficulty'], dfEasy: ['سهلة', 'Easy'], dfMedium: ['متوسطة', 'Medium'], dfHard: ['صعبة', 'Hard'],
+  nextExam: ['الامتحان القادم', 'Next exam'],
   reviewToday: ['مراجعة اليوم', 'Review today'], reviewTodayCount: ['بطاقة تنتظر مراجعتك', 'cards waiting for review'], reviewNone: ['لا بطاقات مستحقة اليوم. أحسنت!', 'No cards due today. Well done!'], reviewStart: ['ابدأ المراجعة', 'Start review'],
   reviewDue: ['راجع المستحق', 'Review due cards'], practiceAll: ['تمرين على الكل', 'Practice all'], dueNow: ['مستحقة', 'Due'], nextReview: ['المراجعة التالية', 'Next review'],
   reviewHistory: ['سجل المراجعة', 'Review history'], reviewsCount: ['المراجعات', 'Reviews'], lapsesCount: ['مرات النسيان', 'Times forgotten'],
