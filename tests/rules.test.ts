@@ -850,6 +850,30 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertFails(deleteDoc(at(sara(), 'accounts/sara/days/2026-12-03')));
   });
 
+  it('أهداف الأسبوع وغرف المذاكرة', async () => {
+    await assertSucceeds(getDoc(at(sara(), 'probe12/r12')));
+    // الأهداف: لصاحبها فقط
+    await assertSucceeds(setDoc(at(sara(), 'users/sara/settings/goals'), { minutes: { math: 300 } }));
+    await assertFails(setDoc(at(sara(), 'users/sara/settings/goals'), { minutes: { math: 300 }, extra: 1 }));
+    await assertFails(setDoc(at(omar(), 'users/sara/settings/goals'), { minutes: {} }));
+    await assertFails(getDoc(at(omar(), 'users/sara/settings/goals')));
+    // الغرفة: ينشئها العضو باسمه فقط، ويبدؤها صاحبها وحده
+    const room = (extra = {}) => ({ name: 'مذاكرة تفاضل', subjectId: '', createdBy: 'sara', createdByName: 'Sara', focusMin: 25, startedAt: null, endsAt: null, createdAt: serverTimestamp(), ...extra });
+    await assertSucceeds(setDoc(at(sara(), 'studyRooms/r1'), room()));
+    await assertFails(setDoc(at(sara(), 'studyRooms/r2'), room({ createdBy: 'omar' })));
+    await assertFails(setDoc(at(sara(), 'studyRooms/r3'), room({ focusMin: 2 })));
+    await assertFails(setDoc(at(guest(), 'studyRooms/r4'), room()));
+    await assertSucceeds(updateDoc(at(sara(), 'studyRooms/r1'), { startedAt: 1000, endsAt: 2000 }));
+    await assertFails(updateDoc(at(omar(), 'studyRooms/r1'), { endsAt: 3000 }));
+    await assertFails(updateDoc(at(sara(), 'studyRooms/r1'), { name: 'تغيير الاسم' }));
+    await assertSucceeds(getDoc(at(omar(), 'studyRooms/r1')));
+    // الحضور: كل عضو لنفسه
+    await assertSucceeds(setDoc(at(omar(), 'studyRooms/r1/people/omar'), { name: 'Omar', joinedAt: 1000 }));
+    await assertFails(setDoc(at(omar(), 'studyRooms/r1/people/sara'), { name: 'Omar', joinedAt: 1000 }));
+    await assertSucceeds(deleteDoc(at(sara(), 'studyRooms/r1/people/omar')));
+    await assertSucceeds(deleteDoc(at(sara(), 'studyRooms/r1')));
+  });
+
   it('ملاحظة الفيديو: حقل at اختياري ورقمي وضمن اليوم', async () => {
     await assertSucceeds(getDoc(at(sara(), 'probe11/r11')));
     const note = (extra: Record<string, unknown>) => ({ title: 't', body: 'b', subjectId: '', itemId: 'i1', tags: [], images: [], createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra });

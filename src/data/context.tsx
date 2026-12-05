@@ -37,6 +37,8 @@ export interface Session {
   rules10Old: boolean;
   rules11: boolean;
   rules11Old: boolean;
+  rules12: boolean;
+  rules12Old: boolean;
   /** صلاحيات المشرف المساعد، إن وُجدت */
   staff: Staff | null;
   /** هل يحق له هذا الإجراء؟ المشرف الكامل يحق له كل شيء. subjectId يحصره في مادة ('' = عام). */

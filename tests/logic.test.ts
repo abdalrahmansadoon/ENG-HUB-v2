@@ -193,3 +193,16 @@ describe('فصول المحاضرة', () => {
     expect(currentChapter([{ at: 60, title: 'x' }], 10)).toBe(-1);
   });
 });
+
+describe('أهداف الأسبوع', () => {
+  it('تنظف القيم وتحسب تقدم الأسبوع من السبت', async () => {
+    const { normalizeGoals, weekProgress } = await import('../src/lib/goals');
+    expect(normalizeGoals({ a: 120, b: -5, c: 'x', d: 99999 })).toEqual({ a: 120, d: 6000 });
+    expect(normalizeGoals(null)).toEqual({});
+    const s = (date: string, subjectId: string, actual: number) => ({ id: date + subjectId, subjectId, taskId: '', date, start: '', planned: actual, actual, goal: '', notes: '', status: 'done' as const, createdAt: 0 });
+    // 2026-12-05 سبت: بداية الأسبوع
+    const rows = weekProgress([s('2026-12-05', 'a', 60), s('2026-12-04', 'a', 500), s('2026-12-06', 'a', 30), s('2026-12-06', 'b', 10)], { a: 180, b: 20 }, '2026-12-08');
+    expect(rows.find((r) => r.subjectId === 'a')).toMatchObject({ done: 90, percent: 50 });
+    expect(rows[0].subjectId).toBe('a');
+  });
+});

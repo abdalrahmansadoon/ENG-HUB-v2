@@ -12,6 +12,8 @@ import PlanView from './PlanView';
 import SessionForm from './SessionForm';
 import SessionList from './SessionList';
 import TimerCard from './TimerCard';
+import WeeklyGoals from './WeeklyGoals';
+import StudyRooms from './StudyRooms';
 
 export default function StudyPage() {
   const { t } = usePrefs();
@@ -38,6 +40,7 @@ export default function StudyPage() {
         <div className="split cols">
           <div>
             <TimerCard />
+            <StudyRooms />
             {data(() => (
               <section className="group">
                 <div className="group-head">
@@ -48,7 +51,7 @@ export default function StudyPage() {
               </section>
             ))}
           </div>
-          <div>{data(() => <><StreakCard planner={planner} /><GoalsCard planner={planner} /></>)}</div>
+          <div>{data(() => <><StreakCard planner={planner} /><GoalsCard planner={planner} /><WeeklyGoals sessions={planner.sessions} /></>)}</div>
         </div>
       )}
       {form && <SessionForm session={form.session} preset={form.date ? { date: form.date } : undefined} onClose={() => setForm(null)} />}

@@ -1144,6 +1144,43 @@ service cloud.firestore {
           && request.resource.data.keys is list && request.resource.data.keys.size() <= 400;
       }
 
+      // مستند غير موجود؛ نجاح قراءته يعني أن قواعد أهداف الأسبوع وغرف المذاكرة (r12) منشورة.
+      match /probe12/{docId} {
+        allow read: if signedIn();
+      }
+
+      // هدف الأسبوع بالدقائق لكل مادة: لصاحبه وحده.
+      match /users/{uid}/settings/goals {
+        allow read, delete: if isSelf(uid);
+        allow create, update: if isSelf(uid)
+          && request.resource.data.keys().hasOnly(['minutes'])
+          && request.resource.data.minutes is map && request.resource.data.minutes.size() <= 40;
+      }
+
+      // غرفة مذاكرة بمؤقت مشترك: يبدؤه صاحب الغرفة ويراه الأعضاء.
+      match /studyRooms/{roomId} {
+        function validRoom() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['name', 'subjectId', 'createdBy', 'createdByName', 'focusMin', 'startedAt', 'endsAt', 'createdAt'])
+            && text(d.name, 1, 60) && text(d.subjectId, 0, 100) && text(d.createdByName, 0, 80)
+            && between(d.focusMin, 5, 120)
+            && (d.startedAt == null || d.startedAt is number) && (d.endsAt == null || d.endsAt is number);
+        }
+        allow read: if member();
+        allow create: if member() && validRoom() && request.resource.data.createdBy == request.auth.uid && request.resource.data.createdAt == request.time;
+        allow update: if (isSelf(resource.data.createdBy) || v2Admin()) && validRoom()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['focusMin', 'startedAt', 'endsAt']);
+        allow delete: if isSelf(resource.data.createdBy) || v2Admin();
+
+        match /people/{uid} {
+          allow read: if member();
+          allow create, update: if isSelf(uid) && member()
+            && request.resource.data.keys().hasOnly(['name', 'joinedAt'])
+            && text(request.resource.data.name, 1, 80) && request.resource.data.joinedAt is number;
+          allow delete: if isSelf(uid) || isSelf(get(/databases/$(database)/documents/v2/main/studyRooms/$(roomId)).data.createdBy) || v2Admin();
+        }
+      }
+
       // مستند غير موجود؛ نجاح قراءته يعني أن قواعد الاختبارات المتقدمة منشورة.
       match /probe5/{docId} {
         allow read: if signedIn();
