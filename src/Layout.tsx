@@ -5,6 +5,7 @@ import { useBackend, useSession } from './data/context';
 import { useJoinRequests } from './features/admin/useJoinRequests';
 import { useChat } from './features/chat/ChatProvider';
 import { useInbox } from './features/inbox/inbox';
+import { useErrorLog } from './features/errors/useErrorLog';
 import { useUsage } from './features/usage/useUsage';
 import QuickAdd from './features/QuickAdd';
 import TimerChip from './features/study/TimerChip';
@@ -35,6 +36,7 @@ export default function Layout() {
   const { unreadChats } = useChat();
   const main = useRef<HTMLElement>(null);
   useUsage();
+  useErrorLog();
   // اتجاه آخر انتقال، يُحسب أثناء الرسم ليظهر من أول إطار، ويزول بعد انتهاء الحركة.
   const [move, setMove] = useState<{ path: string; kind?: NavKind }>({ path: location.pathname });
   if (move.path !== location.pathname) setMove({ path: location.pathname, kind: navKind(move.path, location.pathname) });

@@ -1,3 +1,4 @@
+import ErrorLog from '../errors/ErrorLog';
 import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../../data/context';
 import { Empty, PageHead, Status } from '../../ui/kit';
@@ -42,7 +43,7 @@ function Panel() {
       {tab === 'site' && <Site />}
       {tab === 'members' && <Members directory={directory} />}
       {tab === 'reports' && <Reports />}
-      {tab === 'log' && <ActivityLog />}
+      {tab === 'log' && <><ActivityLog /><ErrorLog /></>}
     </>
   );
 }

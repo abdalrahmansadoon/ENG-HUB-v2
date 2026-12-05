@@ -243,3 +243,17 @@ describe('تذكيرات المذاكرة', () => {
     expect(reviewReminder({ today: '2026-12-05', now, hasCards: false })).toEqual([]);
   });
 });
+
+describe('سجل الأخطاء', () => {
+  it('يتجاهل الضجيج والتكرار ويحترم السقف', async () => {
+    const { shouldReport, clip } = await import('../src/lib/errorlog');
+    const seen = new Set<string>();
+    expect(shouldReport('x is undefined', seen)).toBe(true);
+    expect(shouldReport('x is undefined', seen)).toBe(false);
+    expect(shouldReport('ResizeObserver loop limit exceeded', seen)).toBe(false);
+    expect(shouldReport('Failed to fetch', seen)).toBe(false);
+    for (let i = 0; i < 10; i++) shouldReport(`e${i}`, seen);
+    expect(seen.size).toBe(5);
+    expect(clip('a  b\n c', 5)).toBe('a b c');
+  });
+});

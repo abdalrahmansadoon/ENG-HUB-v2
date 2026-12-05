@@ -874,6 +874,20 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertSucceeds(deleteDoc(at(sara(), 'studyRooms/r1')));
   });
 
+  it('سجل أخطاء الواجهة: العضو يكتب عن نفسه، والمشرف وحده يقرأ', async () => {
+    await assertSucceeds(getDoc(at(sara(), 'probe13/r13')));
+    const err = (extra = {}) => ({ uid: 'sara', name: 'Sara', message: 'x is undefined', stack: '', path: '#/study', ua: 'test', at: 1000, ...extra });
+    await assertSucceeds(setDoc(at(sara(), 'errorLogs/e1'), err()));
+    await assertFails(setDoc(at(sara(), 'errorLogs/e2'), err({ uid: 'omar' })));
+    await assertFails(setDoc(at(sara(), 'errorLogs/e3'), err({ message: '' })));
+    await assertFails(setDoc(at(sara(), 'errorLogs/e4'), err({ extra: 1 })));
+    await assertFails(setDoc(at(guest(), 'errorLogs/e5'), err()));
+    await assertFails(getDoc(at(sara(), 'errorLogs/e1')));
+    await assertSucceeds(getDoc(at(admin(), 'errorLogs/e1')));
+    await assertFails(deleteDoc(at(sara(), 'errorLogs/e1')));
+    await assertSucceeds(deleteDoc(at(admin(), 'errorLogs/e1')));
+  });
+
   it('ملاحظة الفيديو: حقل at اختياري ورقمي وضمن اليوم', async () => {
     await assertSucceeds(getDoc(at(sara(), 'probe11/r11')));
     const note = (extra: Record<string, unknown>) => ({ title: 't', body: 'b', subjectId: '', itemId: 'i1', tags: [], images: [], createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra });
