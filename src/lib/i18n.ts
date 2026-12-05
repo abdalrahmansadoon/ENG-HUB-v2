@@ -379,6 +379,7 @@ const dict = {
   removePhoto: ['حذف الصورة', 'Remove photo'],
   yourProgress: ['تقدمك في المادة', 'Your progress'],
   weekStudy: ['مذاكرة آخر 7 أيام', 'Study in the last 7 days'],
+  subjectActions: ['إجراءات سريعة للمادة', 'Quick subject actions'], studyNow: ['ذاكر الآن', 'Study now'], studyNowOn: ['بدأ المؤقت لهذه المادة', 'Timer started for this subject'], studyNowBusy: ['المؤقت يعمل بالفعل', 'The timer is already running'], askInChat: ['اسأل في الدردشة', 'Ask in chat'], reviewSubjectCards: ['راجع بطاقات المادة', 'Review subject cards'],
   discussSubject: ['نقاش المادة', 'Subject discussion'],
   lectureFiles: ['مرفقات المحاضرات', 'Lecture attachments'],
   openLibrary: ['كل ملفات المادة', 'All subject files'],

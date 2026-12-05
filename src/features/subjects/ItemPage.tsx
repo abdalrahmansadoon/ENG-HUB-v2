@@ -25,6 +25,7 @@ import ReportBox from './ReportBox';
 import { useWatch } from './useWatch';
 import VideoPlayer, { type PlayerControl } from './VideoPlayer';
 import LectureTools from './LectureTools';
+import SubjectActions from './SubjectActions';
 import { viewKind } from '../../lib/viewer';
 import { ViewLink } from '../viewer/ViewerProvider';
 import { useQuizzes } from '../quizzes/useQuizzes';
@@ -179,6 +180,7 @@ function ItemView({ item }: { item: Item }) {
         onClick={() => run(() => (studied ? store.remove(path) : store.set(path, { subjectId: data.subjectId, at: NOW })))}>
         <Check size={18} aria-hidden />{t(studied ? 'studied' : 'markStudied')}
       </button>
+      {rules3 && <SubjectActions subjectId={data.subjectId} itemId={item.id} title={data.title} />}
       {playable && part && <a className="btn block" href={part.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden />{t('openLink')}</a>}
       {linked.length > 0 && tasks.data.length > 0 && <section className="group"><h2>{t('linkedTasks')}</h2>{rows(linked, () => ({ date: true }))}</section>}
       {related.length > 0 && <section className="group"><h2>{t('linkedQuizzes')}</h2><ul className="card">{related.map((q) => <li key={q.id}><Link className="row link" to={`/quizzes/${q.id}`}><span className="tile small"><ClipboardList size={18} aria-hidden /></span><span className="row-main"><strong>{q.title}</strong></span></Link></li>)}</ul></section>}

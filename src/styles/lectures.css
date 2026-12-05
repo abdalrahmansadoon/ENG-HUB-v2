@@ -220,3 +220,7 @@ kbd { display: inline-block; padding: .05rem .45rem; border: 1px solid var(--con
 /* فصول المحاضرة: الفصل الجاري مظلل، والصف زر كامل العرض */
 button.row.link { width: 100%; text-align: start; background: none; border: 0; color: inherit; font: inherit; min-height: 44px; cursor: pointer; }
 .row.is-now { background: var(--primary-soft); color: var(--on-primary-soft); }
+
+/* شريط الإجراءات السريعة: يلتف على الهاتف ولا يتجاوز العرض */
+.subject-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.subject-actions .btn { flex: 1 1 auto; }
