@@ -212,6 +212,7 @@ const dict = {
   mistakesDeck: ['أخطائي', 'My mistakes'], saveMistakes: ['احفظ أخطائي كبطاقات مراجعة', 'Save my mistakes as review cards'], mistakesSaved: ['أُضيفت الأخطاء إلى مجموعة «أخطائي»', 'Mistakes added to “My mistakes”'],
   flIdle: ['غائبون', 'Away'], actSummary: ['النشاط', 'Activity'], actToday: ['دخلوا اليوم', 'today'], actSeenWeek: ['هذا الأسبوع', 'this week'], actIdle: ['لم يُروا منذ أسبوعين', 'not seen in 2 weeks'],
   errorLog: ['أخطاء الواجهة', 'App errors'], noErrors: ['لا أخطاء مسجلة', 'No errors logged'], errorLogNote: ['تصل من أجهزة الأعضاء عند حدوث خطأ في الموقع: حدّ أقصى 5 لكل جلسة، دون تكرار. احذف ما عالجته.', 'Sent from members’ devices when the site hits an error: at most 5 per session, no repeats. Delete what you fixed.'],
+  filesWord: ['ملف', 'files'], videosNotFiles: ['الفيديوهات ليست هنا: تجدها داخل المحاضرات في صفحة كل مادة.', 'Videos are not listed here: find them inside each subject’s lectures.'],
   nextExam: ['الامتحان القادم', 'Next exam'],
   reviewToday: ['مراجعة اليوم', 'Review today'], reviewTodayCount: ['بطاقة تنتظر مراجعتك', 'cards waiting for review'], reviewNone: ['لا بطاقات مستحقة اليوم. أحسنت!', 'No cards due today. Well done!'], reviewStart: ['ابدأ المراجعة', 'Start review'],
   reviewDue: ['راجع المستحق', 'Review due cards'], practiceAll: ['تمرين على الكل', 'Practice all'], dueNow: ['مستحقة', 'Due'], nextReview: ['المراجعة التالية', 'Next review'],

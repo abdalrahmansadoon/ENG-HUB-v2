@@ -4,6 +4,8 @@ import { resolveMedia, safeUrl } from './video';
 
 export const fileTypes = ['pdf', 'image', 'video', 'document', 'slides', 'archive', 'drive', 'link'] as const;
 export type FileType = (typeof fileTypes)[number];
+/** أنواع تظهر في مرشح المكتبة: الفيديو يُشاهد من صفحة المحاضرة وليس ملفاً */
+export const libraryTypes = fileTypes.filter((x) => x !== 'video');
 const byExtension: [FileType, RegExp][] = [
   ['pdf', /\.pdf$/i], ['image', /\.(jpe?g|png|webp|gif|svg)$/i], ['video', /\.(mp4|webm|ogv|mov|m4v)$/i],
   ['document', /\.(docx?|xlsx?|csv|txt|rtf|odt|ods)$/i], ['slides', /\.(pptx?|odp)$/i], ['archive', /\.(zip|rar|7z)$/i],
@@ -41,7 +43,8 @@ export function collectFiles({ items = [], quizzes = [], tasks = [] }: { items?:
   const files: LibraryFile[] = [];
   const add = (file: Omit<LibraryFile, 'type' | 'url'> & { url: string }) => {
     const url = safeUrl(file.url);
-    if (url) files.push({ ...file, url, type: fileType(url) });
+    // ملفات الفيديو لا تدخل المكتبة؛ مكانها صفحة المحاضرة ومشغلها
+    if (url && fileType(url) !== 'video') files.push({ ...file, url, type: fileType(url) });
   };
   for (const item of items) {
     const to = `/subjects/${item.subjectId}/items/${item.id}`;

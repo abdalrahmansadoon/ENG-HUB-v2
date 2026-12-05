@@ -1,9 +1,12 @@
 import { Search } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { SubjectIcon } from '../../ui/icons';
+import { toneOf } from '../../ui/tone';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useCollection, useSession } from '../../data/context';
 import type { Item } from '../../data/types';
-import { collectFiles, fileTypes } from '../../lib/files';
+import { collectFiles, libraryTypes } from '../../lib/files';
 import { normalize } from '../../lib/search';
 import { Empty, PageHead, Status, Select } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
@@ -27,7 +30,7 @@ export default function FilesPage() {
   const [query, setQuery] = useState('');
   const [count, setCount] = useState(PAGE);
   const subjectId = params.get('subject') ?? '';
-  const type = fileTypes.find((x) => x === params.get('type')) ?? '';
+  const type = libraryTypes.find((x) => x === params.get('type')) ?? '';
   const term = params.get('term') ?? '';
   const set = (key: string, value: string) => {
     const next = new URLSearchParams(params);
@@ -54,9 +57,16 @@ export default function FilesPage() {
     return words.every((w) => text.includes(w));
   });
 
+  // بلا مادة ولا بحث ولا مرشح: بطاقة لكل مادة فيها ملفات، والنقر يفتح ملفاتها
+  const overview = !subjectId && !term && !type && !words.length;
+  const counts = new Map<string, number>();
+  for (const f of all) counts.set(f.subjectId, (counts.get(f.subjectId) ?? 0) + 1);
+  const withFiles = subjects.data.filter((s) => counts.has(s.id));
+  const pick = subjects.data.find((s) => s.id === subjectId);
+
   return (
     <>
-      <PageHead title={t('files')} />
+      <PageHead title={pick ? subjects.label(pick) : t('files')} />
       <label className="search">
         <Search size={20} aria-hidden />
         <input type="search" aria-label={t('searchFiles')} placeholder={t('searchFiles')} value={query} onChange={(e) => { setQuery(e.target.value); setCount(PAGE); }} />
@@ -68,7 +78,7 @@ export default function FilesPage() {
         </Select>
         <Select aria-label={t('fileKind')} value={type} onChange={(e) => set('type', e.target.value)}>
           <option value="">{t('allKinds')}</option>
-          {fileTypes.map((x) => <option key={x} value={x}>{t(fileTypeKeys[x])}</option>)}
+          {libraryTypes.map((x) => <option key={x} value={x}>{t(fileTypeKeys[x])}</option>)}
         </Select>
         {usedTerms.length > 1 && <Select aria-label={t('studyTerm')} value={term} onChange={(e) => set('term', e.target.value)}>
           <option value="">{t('allTerms')}</option>
@@ -76,7 +86,19 @@ export default function FilesPage() {
         </Select>}
       </div>
       <Status loading={loading} error={error} />
-      {!loading && !error && <>
+      {!loading && !error && overview && withFiles.length > 0 && (
+        <ul className="card-grid">{withFiles.map((s) => (
+          <li key={s.id}>
+            <Link to={`?subject=${s.id}`} replace className={`card subject-card tone-${toneOf(s.order)}`}>
+              <span className="subject-art sheet"><SubjectIcon name={s.icon} size={36} /></span>
+              <span className="subject-body"><strong>{subjects.label(s)}</strong><span className="note"><bdi>{counts.get(s.id)}</bdi> {t('filesWord')}</span></span>
+            </Link>
+          </li>
+        ))}</ul>
+      )}
+      {!loading && !error && overview && withFiles.length > 0 && <p className="muted">{t('videosNotFiles')}</p>}
+      {!loading && !error && (!overview || !withFiles.length) && <>
+        {subjectId && <button type="button" className="text-btn" onClick={() => set('subject', '')}>{t('allSubjects')}</button>}
         <p className="muted" role="status">{t('fileCount')}: <bdi>{shown.length}</bdi></p>
         {!shown.length && <Empty title={t(all.length ? 'noMatches' : 'noFiles')}>{!all.length && <span>{t(can('content') ? 'noFilesAdmin' : 'noFilesStudent')}</span>}</Empty>}
         {shown.length > 0 && <ul className="card file-list">{shown.slice(0, count).map((f) => <FileRow key={f.id} file={f} subject={subjects.nameOf(f.subjectId)} tone={subjects.tone(f.subjectId)} />)}</ul>}
