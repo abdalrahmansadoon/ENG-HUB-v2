@@ -94,6 +94,17 @@ describe('المحاضرات والملفات', () => {
   });
 });
 
+describe('الفيديو ليس ملفاً', () => {
+  it('لا يدخل المكتبة رابطاً كان أو رفعاً أو درايف، وتبقى المرفقات والمستندات', () => {
+    const files = collectFiles({ items: [
+      item('yt'), item('up', { url: 'https://res.cloudinary.com/c/video/upload/v1/a.mp4' }), item('dr', { url: 'https://drive.google.com/file/d/abc/view' }),
+      item('pdfLec', { url: 'https://x.test/lec.pdf' }), item('att', { files: [{ name: 'ملخص', url: 'https://x.test/s.pdf' }] }),
+      item('sheetVid', { category: 'sheets', url: 'https://x.test/v.mp4' }),
+    ] });
+    expect(files.map((f) => f.id).sort()).toEqual(['a:att:0', 'i:pdfLec:main']);
+  });
+});
+
 describe('بلاغات المحاضرات', () => {
   const sources = {
     uid: 'boss', today: '2026-03-03', now: Date.parse('2026-03-03'), tasks: [], responses: {}, items: [], quizzes: [], announcements: [],

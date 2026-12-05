@@ -51,8 +51,8 @@ export function collectFiles({ items = [], quizzes = [], tasks = [] }: { items?:
     const base = { subjectId: item.subjectId, from: item.title, to, at: item.createdAt, item };
     const parts = partsOf(item);
     parts.forEach((part, i) => {
-      // فيديوهات المنصات (يوتيوب وغيره) تُشاهد من صفحتها وليست ملفات.
-      if (item.category === 'lectures' && resolveMedia(part.url)?.type === 'embed' && fileType(part.url) !== 'drive') return;
+      // وفي المحاضرات: أي رابط أو رفع لا يكون مستنداً (pdf أو صورة أو عرض) هو فيديو المحاضرة، ومكانه صفحتها
+      if (item.category === 'lectures' && !['pdf', 'image', 'document', 'slides'].includes(fileType(part.url))) return;
       const name = parts.length > 1 ? `${item.title}: ${part.title || i + 1}` : item.title;
       add({ ...base, id: `i:${item.id}:${part.id}`, name, url: part.url, source: 'item' });
     });
