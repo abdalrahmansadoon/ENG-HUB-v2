@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
-import { useDoc } from '../../data/context';
+import { BookmarkPlus } from 'lucide-react';
+import { useDoc, useSession, useStore } from '../../data/context';
+import { NOW } from '../../data/store';
+import { today } from '../../lib/dates';
+import { startEase } from '../../lib/cards';
+import { mistakeCards } from '../../lib/quiz';
+import { useFeedback } from '../../ui/feedback';
+import { useCards, useDecks } from '../cards/useCards';
 import type { AnswerKey, Attempt, Profile, Question, Quiz } from '../../data/types';
 import { formatShort, formatTime } from '../../lib/dates';
 import { bestOf, blankAnswer, gradeAttempt, marksOf, passed, resultOf } from '../../lib/quiz';
 import { Meter } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import RichText from '../notes/RichText';
-import { AnswerShow, noFiles, Prompt } from './QuestionView';
+import { AnswerShow, noFiles, Prompt, useOptions } from './QuestionView';
 
 export const stamp = (ms: number, lang: string) => `${formatShort(ms, lang)} ${formatTime(ms, lang)}`;
 export const filesOf = (a: Attempt) => ({ ...noFiles, urls: a.urls ?? [], names: a.names ?? [], slots: a.slots ?? [] });
@@ -33,6 +40,23 @@ export default function Review({ quiz, questions, attempts, answerKey, onNew, le
   const pass = result ? passed(quiz, result) : null;
   const grader = useDoc<Profile>(attempt.grade ? `profiles/${attempt.grade.by}` : null);
   const reveal = quiz.reveal ?? 'submit';
+  const { user, rules3 } = useSession();
+  const store = useStore();
+  const { run } = useFeedback();
+  const decks = useDecks();
+  const cards = useCards();
+  const optionsOf = useOptions();
+  // أخطاء هذه المحاولة التي لم تُحفظ بطاقاتها بعد
+  const mistakes = answerKey && rules3 ? mistakeCards(quiz.id, questions, graded.marks, answerKey, optionsOf).filter((m) => !cards.data.some((c) => c.id === m.id)) : [];
+  const saveMistakes = async () => {
+    const entries: [string, Record<string, unknown>][] = [];
+    if (!decks.data.some((d) => d.id === 'mistakes')) entries.push([`users/${user.uid}/decks/mistakes`, { name: t('mistakesDeck'), subjectId: quiz.subjectId, createdAt: NOW }]);
+    for (const m of mistakes) entries.push([`users/${user.uid}/cards/${m.id}`, {
+      front: m.front, back: m.back, image: '', tags: m.tags, difficulty: 'hard', deckId: 'mistakes', ease: startEase.hard,
+      interval: 0, due: today(), reviews: 0, lapses: 0, history: [], createdAt: NOW,
+    }]);
+    await run(() => store.setMany(entries), 'mistakesSaved');
+  };
   const waiting = questions.length && answerKey ? 'pendingGrade' : reveal === 'submit' && quiz.kind === 'mcq' ? 'pendingGrade' : 'scoreLater';
 
   return (
@@ -62,6 +86,7 @@ export default function Review({ quiz, questions, attempts, answerKey, onNew, le
           <p className="muted">{grader.data && <>{t('gradedBy')} <bdi>{grader.data.name}</bdi></>} {attempt.gradedAt ? stamp(attempt.gradedAt, lang) : ''}</p>
         </>}
       </section>
+      {mistakes.length > 0 && <button type="button" className="btn tonal" onClick={() => void saveMistakes()}><BookmarkPlus size={18} aria-hidden />{t('saveMistakes')} (<bdi>{mistakes.length}</bdi>)</button>}
       {onNew && <button type="button" className="btn tonal" onClick={onNew}><span>{t('newAttempt')} (<bdi>{left}</bdi>)</span></button>}
       {!answerKey && quiz.kind === 'mcq' && reveal !== 'submit' && <p className="muted">{t(reveal === 'end' ? 'answersLater' : 'answersHidden')}</p>}
       {questions.map((q, n) => (

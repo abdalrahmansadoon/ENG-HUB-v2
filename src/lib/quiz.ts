@@ -151,3 +151,31 @@ export function countdown(ms: number) {
   const two = (n: number) => String(n).padStart(2, '0');
   return `${s >= 3600 ? `${Math.floor(s / 3600)}:` : ''}${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
 }
+
+export interface MistakeCard { id: string; front: string; back: string; tags: string[] }
+
+/**
+ * بطاقات من الأسئلة التي أخطأ فيها الطالب (درجتها صفر والمفتاح متاح).
+ * الاختيار من متعدد يُكتب جواباً نصياً؛ الأسئلة اليدوية (مقالي/ملف) تُستبعد.
+ */
+export function mistakeCards(quizId: string, questions: Question[], marks: (number | null)[], key: AnswerKey, options: (q: Question) => string[]): MistakeCard[] {
+  const out: MistakeCard[] = [];
+  questions.forEach((q, n) => {
+    const right = key.answers[n];
+    if (marks[n] !== 0 || right === undefined || isManual(typeOf(q))) return;
+    const opts = options(q);
+    let answer: string;
+    if (typeOf(q) === 'multi') answer = opts.filter((_, i) => picked(right, i)).join(' + ');
+    else if (isText(typeOf(q))) answer = String(right).split(/[\n|]/)[0].trim();
+    else answer = opts[Number(right)] ?? '';
+    if (!answer.trim()) return;
+    const why = key.explanations?.[n];
+    out.push({
+      id: `m-${quizId}-${n}`,
+      front: opts.length && !isText(typeOf(q)) ? `${q.text}\n\n${opts.map((o, i) => `${i + 1}) ${o}`).join('\n')}` : q.text,
+      back: why ? `${answer}\n\n${why}` : answer,
+      tags: q.tags?.slice(0, 5) ?? [],
+    });
+  });
+  return out;
+}

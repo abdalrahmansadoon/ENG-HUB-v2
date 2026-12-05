@@ -206,3 +206,17 @@ describe('أهداف الأسبوع', () => {
     expect(rows[0].subjectId).toBe('a');
   });
 });
+
+describe('بنك الأخطاء', () => {
+  it('يحوّل الأسئلة الخاطئة فقط إلى بطاقات', async () => {
+    const { mistakeCards } = await import('../src/lib/quiz');
+    const q = (text: string, extra = {}) => ({ text, imageUrl: '', options: ['أ', 'ب', 'ج'], ...extra });
+    const qs = [q('س1'), q('س2'), q('س3', { type: 'multi' }), q('س4', { type: 'long' }), q('س5', { type: 'short', options: [] })];
+    const key = { id: 'k', answers: [1, 0, 5, '', 'لوبيتال | L'], explanations: ['لأن...'] } as never;
+    const cards = mistakeCards('z', qs, [0, 1, 0, 0, 0], key, (x) => x.options);
+    expect(cards.map((c) => c.id)).toEqual(['m-z-0', 'm-z-2', 'm-z-4']);
+    expect(cards[0].back).toBe('ب\n\nلأن...');
+    expect(cards[1].back).toBe('أ + ج');
+    expect(cards[2].back).toBe('لوبيتال');
+  });
+});
