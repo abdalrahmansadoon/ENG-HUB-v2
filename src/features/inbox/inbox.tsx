@@ -2,7 +2,8 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
 import type { Item, Report } from '../../data/types';
 import { clockKey, today } from '../../lib/dates';
-import { remindersFor, type Reminder } from '../../lib/reminders';
+import { examReminders, MAX as MAX_REMINDERS, remindersFor, reviewReminder, type Reminder } from '../../lib/reminders';
+import { useCards } from '../cards/useCards';
 import type { Key } from '../../lib/i18n';
 import * as lib from '../../lib/notifications';
 import type { InboxState, Notice, NoticeKind } from '../../lib/notifications';
@@ -66,6 +67,7 @@ export function InboxProvider({ children }: { children: ReactNode }) {
   const announcements = useAnnouncements();
   const reports = useCollection<Report>(can('content') && rules4 ? 'reports' : null, { orderBy: ['createdAt', 'desc'], limit: 30 });
   const settings = useInboxState();
+  const cards = useCards();
   const now = today();
   const all = useMemo(() => lib.buildNotices({
     uid: user.uid, isAdmin, today: now, now: Date.now(), tasks: tasks.data, responses: byTask,
@@ -95,7 +97,14 @@ export function InboxProvider({ children }: { children: ReactNode }) {
   }, [all, loading, settings.state, since, t]);
 
   // يتغير فقط حين تتغير المهام أو الردود أو اليوم، لا في كل رسم.
-  const reminders = useMemo(() => remindersFor({ uid: user.uid, today: now, now: Date.now(), tasks: tasks.data, responses: byTask }), [user.uid, now, tasks.data, byTask]);
+  const reminders = useMemo(() => {
+    const at = Date.now();
+    return [
+      ...remindersFor({ uid: user.uid, today: now, now: at, tasks: tasks.data, responses: byTask }),
+      ...examReminders({ today: now, now: at, exams: announcements.data }),
+      ...reviewReminder({ today: now, now: at, hasCards: cards.data.length > 0 }),
+    ].sort((a, b) => a.at - b.at).slice(0, MAX_REMINDERS);
+  }, [user.uid, now, tasks.data, byTask, announcements.data, cards.data.length]);
   const value: Value = { notices, state: settings.state, ready: !settings.loading, reminders, unread, loading, error: tasks.error ?? items.error ?? quizzes.error ?? announcements.error, save: settings.save };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

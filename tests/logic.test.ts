@@ -231,3 +231,15 @@ describe('نشاط الأعضاء', () => {
     expect(isIdle(list[4], now)).toBe(false);
   });
 });
+
+describe('تذكيرات المذاكرة', () => {
+  it('الامتحان مساءً قبله وصباحه، والبطاقات يومياً دون تكرار معرف', async () => {
+    const { examReminders, reviewReminder } = await import('../src/lib/reminders');
+    const now = new Date(2026, 11, 5, 10).getTime();
+    const ex = [{ id: 'e1', title: 'تفاضل', kind: 'exam', date: '2026-12-08' }, { id: 'n', title: 'خبر', kind: 'news', date: '2026-12-08' }, { id: 'old', title: 'قديم', kind: 'exam', date: '2026-12-01' }];
+    expect(examReminders({ today: '2026-12-05', now, exams: ex }).map((r) => r.id)).toEqual(['exam:e1:2026-12-08:eve', 'exam:e1:2026-12-08:day']);
+    expect(reviewReminder({ today: '2026-12-05', now, hasCards: true })[0].id).toBe('cards:2026-12-05');
+    expect(reviewReminder({ today: '2026-12-05', now: new Date(2026, 11, 5, 19).getTime(), hasCards: true })[0].id).toBe('cards:2026-12-06');
+    expect(reviewReminder({ today: '2026-12-05', now, hasCards: false })).toEqual([]);
+  });
+});
