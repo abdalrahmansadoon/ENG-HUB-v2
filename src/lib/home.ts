@@ -2,7 +2,7 @@ import type { ResponseStatus, Task } from '../data/types';
 import { addDays, toKey } from './dates';
 import { bucketOf } from './tasks';
 
-export const homeSections = ['today', 'activity', 'progress', 'upcoming', 'updates', 'shortcuts'] as const;
+export const homeSections = ['today', 'review', 'activity', 'progress', 'upcoming', 'updates', 'shortcuts'] as const;
 export type HomeSection = (typeof homeSections)[number];
 /** تظهر في العمود الجانبي على الشاشات العريضة. */
 export const sideSections: readonly HomeSection[] = ['upcoming', 'updates', 'shortcuts'];

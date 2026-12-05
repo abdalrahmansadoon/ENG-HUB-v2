@@ -91,3 +91,8 @@
 .push-prompt > .icon-btn { grid-column: 3; grid-row: 1; align-self: start; color: inherit; }
 @media (min-width: 700px) { .push-prompt { grid-template-columns: auto minmax(0, 1fr) auto auto; } .push-prompt > .btn { grid-column: 3; grid-row: 1; } .push-prompt > .icon-btn { grid-column: 4; align-self: center; } }
 .device-alerts { display: grid; gap: .6rem; justify-items: start; }
+
+/* بطاقة مراجعة اليوم: رقم كبير + زر */
+.review-today { display: flex; align-items: center; gap: 0.75rem; text-decoration: none; color: inherit; min-height: 44px; }
+.review-today b { font-family: var(--font-display); font-size: 2rem; line-height: 1; }
+.review-today span:nth-of-type(1) { flex: 1; }

@@ -5,7 +5,7 @@ import { Dialog } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 
 export const sectionTitles: Record<HomeSection, Key> = {
-  today: 'todayTasks', activity: 'activity', progress: 'subjectProgress', upcoming: 'deadlines', updates: 'updates', shortcuts: 'shortcuts',
+  today: 'todayTasks', review: 'reviewToday', activity: 'activity', progress: 'subjectProgress', upcoming: 'deadlines', updates: 'updates', shortcuts: 'shortcuts',
 };
 
 export default function Customize({ layout, onChange, onClose }: { layout: HomeLayout; onChange(l: HomeLayout): void; onClose(): void }) {

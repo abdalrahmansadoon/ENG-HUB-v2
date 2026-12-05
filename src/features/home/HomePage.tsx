@@ -29,6 +29,8 @@ import ActivityChart from './ActivityChart';
 import Customize, { sectionTitles } from './Customize';
 import Gauge from './Gauge';
 import { useQuizzes } from '../quizzes/useQuizzes';
+import { useCards } from '../cards/useCards';
+import { isDue } from '../../lib/cards';
 
 const TaskForm = lazy(() => import('../tasks/TaskForm'));
 
@@ -46,6 +48,8 @@ export default function HomePage() {
   const quizzes = useQuizzes();
   const progress = useCollection<Progress>(`users/${user.uid}/progress`);
   const sessions = useSessions();
+  const cards = useCards();
+  const dueCards = cards.data.filter((c) => isDue(c, today())).length;
   const announcements = useAnnouncements();
   const [addingTask, setAddingTask] = useState(false);
   const wide = useMediaQuery('(min-width: 1100px)');
@@ -96,6 +100,16 @@ export default function HomePage() {
         <Status loading={waiting} error={tasks.error} />
         {!waiting && !tasks.error && !todayList.length && <Empty title={t('noTodayTasks')}>{!tasks.data.length && <span>{t(can('tasks') ? 'noTasksAdmin' : 'noTasksStudent')}</span>}</Empty>}
         {todayList.length > 0 && rows(todayList, (x) => (x.dueDate < now ? { date: true, dayTag: t('late') } : {}))}
+      </>
+    ),
+    review: () => (
+      <>
+        {head('review', '/cards')}
+        <Status loading={rules3 && cards.loading} error={cards.error} />
+        {!cards.loading && !cards.error && !cards.data.length && <div className="empty"><span>{t('noDecks')}</span></div>}
+        {!cards.loading && !cards.error && cards.data.length > 0 && (dueCards
+          ? <Link to="/cards/review" className="card pad review-today"><b><bdi>{dueCards}</bdi></b><span>{t('reviewTodayCount')}</span><span className="btn small signal">{t('reviewStart')}</span></Link>
+          : <div className="empty"><span>{t('reviewNone')}</span></div>)}
       </>
     ),
     activity: () => (
@@ -168,7 +182,7 @@ export default function HomePage() {
     ),
   };
 
-  const visible = layout.order.filter((s) => !layout.hidden.includes(s));
+  const visible = layout.order.filter((s) => !layout.hidden.includes(s) && (s !== 'review' || rules3));
   const section = (id: HomeSection) => <section key={id} className="group">{body[id]()}</section>;
   const main = visible.filter((s) => !sideSections.includes(s));
   const side = visible.filter((s) => sideSections.includes(s));

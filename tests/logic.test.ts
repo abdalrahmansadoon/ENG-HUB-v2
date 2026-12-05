@@ -87,7 +87,7 @@ describe('home page', () => {
   });
   it('moves a section and ignores moves past the ends', () => {
     const start = defaultLayout();
-    expect(moveSection(start, 'activity', -1).order.slice(0, 2)).toEqual(['activity', 'today']);
+    expect(moveSection(start, 'review', -1).order.slice(0, 2)).toEqual(['review', 'today']);
     expect(moveSection(start, 'today', -1)).toBe(start);
   });
   it('counts only my tasks that I did not decline', () => {
