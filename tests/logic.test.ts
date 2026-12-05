@@ -220,3 +220,14 @@ describe('بنك الأخطاء', () => {
     expect(cards[2].back).toBe('لوبيتال');
   });
 });
+
+describe('نشاط الأعضاء', () => {
+  it('يعدّ من دخل اليوم والأسبوع ومن غاب', async () => {
+    const { activityCounts, isIdle } = await import('../src/lib/members');
+    const now = 100 * 86_400_000;
+    const e = (lastSeen: number, status = 'active') => ({ id: String(lastSeen) + status, name: '', photoURL: '', email: '', status, staff: null, recorded: true, at: 0, googleEmail: '', firstSeen: 0, lastSeen }) as never;
+    const list = [e(now - 3600_000), e(now - 3 * 86_400_000), e(now - 20 * 86_400_000), e(0), e(now, 'suspended')];
+    expect(activityCounts(list, now)).toEqual({ total: 4, day: 1, week: 2, idle: 2 });
+    expect(isIdle(list[4], now)).toBe(false);
+  });
+});

@@ -31,3 +31,15 @@ export function directoryOf({ profiles, members, staff, approval, adminId = '', 
 export function chunks<T>(list: T[], size = 400): T[][] {
   return Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 }
+
+const DAY_MS = 86_400_000;
+/** عضو نشط لم نرَه منذ أيام (أو لم يُسجَّل دخوله بعد التفعيل). */
+export const isIdle = (entry: Entry, now: number, days = 14) =>
+  entry.status === 'active' && (entry.lastSeen === 0 || now - entry.lastSeen > days * DAY_MS);
+
+/** كم عضواً نشطاً دخل اليوم أو هذا الأسبوع، وكم لم يُرَ منذ أسبوعين. */
+export function activityCounts(entries: Entry[], now: number) {
+  const active = entries.filter((e) => e.status === 'active');
+  const within = (days: number) => active.filter((e) => e.lastSeen > 0 && now - e.lastSeen <= days * DAY_MS).length;
+  return { total: active.length, day: within(1), week: within(7), idle: active.filter((e) => isIdle(e, now)).length };
+}

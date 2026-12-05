@@ -2,7 +2,7 @@ import { Check, Download, FileUp, Search, ShieldCheck, UserRound } from 'lucide-
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSession, useStore } from '../../data/context';
-import { chunks } from '../../lib/members';
+import { activityCounts, chunks, isIdle } from '../../lib/members';
 import { formatShort } from '../../lib/dates';
 import { downloadCsv } from '../../lib/download';
 import type { Entry, EntryStatus } from '../../lib/members';
@@ -17,10 +17,10 @@ import StaffDialog from './StaffDialog';
 import type { Directory } from './useDirectory';
 import { useMemberActions } from './useMemberActions';
 
-const filters = ['all', 'pending', 'active', 'suspended', 'helpers'] as const;
-const filterKeys = { all: 'flAll', pending: 'stPending', active: 'stActive', suspended: 'stSuspended', helpers: 'helpers' } as const;
-const matches = (entry: Entry, filter: (typeof filters)[number]) =>
-  filter === 'all' || (filter === 'helpers' ? Boolean(entry.staff) : filter === 'pending' ? entry.status === 'pending' || entry.status === 'outside' : entry.status === filter);
+const filters = ['all', 'pending', 'active', 'suspended', 'helpers', 'idle'] as const;
+const filterKeys = { all: 'flAll', pending: 'stPending', active: 'stActive', suspended: 'stSuspended', helpers: 'helpers', idle: 'flIdle' } as const;
+const matches = (entry: Entry, filter: (typeof filters)[number], now: number) =>
+  filter === 'all' || (filter === 'idle' ? isIdle(entry, now) : (filter === 'helpers' ? Boolean(entry.staff) : filter === 'pending' ? entry.status === 'pending' || entry.status === 'outside' : entry.status === filter));
 const tagClass: Record<EntryStatus, string> = { pending: 'tag day-tag', outside: 'tag', active: 'tag done', suspended: 'tag declined' };
 
 export default function Members({ directory }: { directory: Directory }) {
@@ -35,7 +35,8 @@ export default function Members({ directory }: { directory: Directory }) {
   const filter = filters.find((x) => x === params.get('show')) ?? 'all';
   if (directory.loading || directory.error) return <Status loading={directory.loading} error={directory.error} />;
   const needle = normalize(search);
-  const found = directory.entries.filter((x) => matches(x, filter) && (!needle || normalize(`${x.name} ${x.email}`).includes(needle)));
+  const counts = activityCounts(directory.entries, Date.now());
+  const found = directory.entries.filter((x) => matches(x, filter, Date.now()) && (!needle || normalize(`${x.name} ${x.email}`).includes(needle)));
   // الافتراضي: المنتظرون أولاً (ترتيب الدليل). الاسم أو الأحدث بطلب المشرف.
   const shown = sort === 'name' ? [...found].sort((a, b) => a.name.localeCompare(b.name, lang)) : sort === 'new' ? [...found].sort((a, b) => b.at - a.at) : found;
   const selected = directory.entries.find((x) => x.id === editing);
@@ -59,11 +60,12 @@ export default function Members({ directory }: { directory: Directory }) {
       <div className="filter-bar">
         <label className="search"><Search size={18} aria-hidden /><input type="search" aria-label={t('searchMembers')} placeholder={t('searchMembers')} value={search} onChange={(e) => setSearch(e.target.value)} /></label>
         <div className="segmented" role="group" aria-label={t('status')}>
-          {filters.map((x) => (
+          {filters.filter((x) => x !== 'idle' || rules9).map((x) => (
             <button key={x} type="button" aria-pressed={filter === x} onClick={() => setParams(x === 'all' ? { tab: 'members' } : { tab: 'members', show: x }, { replace: true })}>{t(filterKeys[x])}</button>
           ))}
         </div>
       </div>
+      {rules9 && <p className="muted act-summary">{t('actSummary')}: <bdi>{counts.day}</bdi> {t('actToday')} · <bdi>{counts.week}</bdi> {t('actSeenWeek')} · <bdi>{counts.idle}</bdi> {t('actIdle')} ({t('of')} <bdi>{counts.total}</bdi>)</p>}
       <div className="group-head">
         <span role="status">{t('found')}: <bdi>{shown.length}</bdi></span>
         <div className="sort-by"><span>{t('sortBy')}</span>
