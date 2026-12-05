@@ -1,0 +1,20 @@
+name: Browser smoke test
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm install --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: VITE_DEMO=true npm run build
+      - run: npx vite preview --port 4173 &
+      - run: npx wait-on http://localhost:4173 || sleep 5
+      - run: npm run e2e

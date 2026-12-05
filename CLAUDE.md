@@ -9,10 +9,11 @@ npm run dev                      # Vite dev server
 VITE_DEMO=true npm run dev       # local demo backend (localStorage, no Firebase)
 npm test                         # vitest (rules tests skip without the emulator)
 npm run build                    # tsc --noEmit && vite build
+npm run e2e                      # browser smoke test on the demo build (see e2e/smoke.mjs); E2E_CHROMIUM=<path> to use an installed Chromium
 npm run test:rules               # run inside `firebase emulators:exec --only firestore --project demo-enghub`
 ```
 
-CI (Node 24): `deploy.yml` tests, builds and deploys on push to `main`; `rules.yml` runs the rules tests on any branch when rules files change; `android.yml` builds the unsigned APK when `android/` changes (signed by hand into `public/app/eng-hub.apk`, see README; the download button appears only when that file exists at build time).
+CI (Node 24): `deploy.yml` tests, builds and deploys on push to `main`; `e2e.yml` runs the browser smoke test on pull requests (126 page visits: student and admin, 320/390/1280px, no page errors, no horizontal scroll, no error alerts); `rules.yml` runs the rules tests on any branch when rules files change; `android.yml` builds the unsigned APK when `android/` changes (signed by hand into `public/app/eng-hub.apk`, see README; the download button appears only when that file exists at build time).
 
 ## Hard rules
 
