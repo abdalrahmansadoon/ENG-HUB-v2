@@ -34,6 +34,7 @@ export function useRules() {
   const eleventh = useProbe('probe11/r11', 'enghub.rules11');
   const twelfth = useProbe('probe12/r12', 'enghub.rules12');
   const thirteenth = useProbe('probe13/r13', 'enghub.rules13');
+  const fourteenth = useProbe('probe14/r14', 'enghub.rules14');
   // كل إصدار يتضمن ما قبله.
   const rules6 = sixth.ok || seventh.ok;
   const rules5 = fifth.ok || rules6;
@@ -46,11 +47,12 @@ export function useRules() {
     rules5, rules5Old: fifth.refused,
     rules6, rules6Old: sixth.refused,
     rules7: seventh.ok, rules7Old: seventh.refused,
-    rules8: eighth.ok || ninth.ok || tenth.ok || eleventh.ok || twelfth.ok || thirteenth.ok, rules8Old: eighth.refused,
-    rules9: ninth.ok || tenth.ok || eleventh.ok || twelfth.ok || thirteenth.ok, rules9Old: ninth.refused,
-    rules10: tenth.ok || eleventh.ok || twelfth.ok || thirteenth.ok, rules10Old: tenth.refused,
-    rules11: eleventh.ok || twelfth.ok || thirteenth.ok, rules11Old: eleventh.refused,
-    rules12: twelfth.ok || thirteenth.ok, rules12Old: twelfth.refused,
-    rules13: thirteenth.ok, rules13Old: thirteenth.refused,
+    rules8: eighth.ok || ninth.ok || tenth.ok || eleventh.ok || twelfth.ok || thirteenth.ok || fourteenth.ok, rules8Old: eighth.refused,
+    rules9: ninth.ok || tenth.ok || eleventh.ok || twelfth.ok || thirteenth.ok || fourteenth.ok, rules9Old: ninth.refused,
+    rules10: tenth.ok || eleventh.ok || twelfth.ok || thirteenth.ok || fourteenth.ok, rules10Old: tenth.refused,
+    rules11: eleventh.ok || twelfth.ok || thirteenth.ok || fourteenth.ok, rules11Old: eleventh.refused,
+    rules12: twelfth.ok || thirteenth.ok || fourteenth.ok, rules12Old: twelfth.refused,
+    rules13: thirteenth.ok || fourteenth.ok, rules13Old: thirteenth.refused,
+    rules14: fourteenth.ok, rules14Old: fourteenth.refused,
   };
 }

@@ -874,6 +874,16 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertSucceeds(deleteDoc(at(sara(), 'studyRooms/r1')));
   });
 
+  it('محاضرة مصدر البطاقة: حقل اختياري نصي', async () => {
+    await assertSucceeds(getDoc(at(sara(), 'probe14/r14')));
+    const base = { deckId: 'd1', front: 'س', back: 'ج', image: '', tags: [], difficulty: 'medium', ease: 2.5, interval: 0, due: '2026-12-06', reviews: 0, lapses: 0, history: [], createdAt: 1000 };
+    await assertSucceeds(setDoc(at(sara(), 'users/sara/cards/s1'), { ...base, itemId: 'i1' }));
+    await assertSucceeds(setDoc(at(sara(), 'users/sara/cards/s2'), base));
+    await assertFails(setDoc(at(sara(), 'users/sara/cards/s3'), { ...base, itemId: 5 }));
+    await assertFails(setDoc(at(sara(), 'users/sara/cards/s4'), { ...base, itemId: 'x'.repeat(101) }));
+    await assertFails(setDoc(at(omar(), 'users/sara/cards/s5'), { ...base, itemId: 'i1' }));
+  });
+
   it('سجل أخطاء الواجهة: العضو يكتب عن نفسه، والمشرف وحده يقرأ', async () => {
     await assertSucceeds(getDoc(at(sara(), 'probe13/r13')));
     const err = (extra = {}) => ({ uid: 'sara', name: 'Sara', message: 'x is undefined', stack: '', path: '#/study', ua: 'test', at: 1000, ...extra });

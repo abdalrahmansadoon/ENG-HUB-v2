@@ -626,8 +626,9 @@ service cloud.firestore {
       match /users/{uid}/cards/{cardId} {
         function validCard() {
           let d = request.resource.data;
-          return d.keys().hasOnly(['deckId', 'front', 'back', 'image', 'tags', 'difficulty', 'ease', 'interval', 'due', 'reviews', 'lapses', 'reviewedAt', 'history', 'createdAt'])
+          return d.keys().hasOnly(['deckId', 'front', 'back', 'image', 'tags', 'difficulty', 'ease', 'interval', 'due', 'reviews', 'lapses', 'reviewedAt', 'history', 'createdAt', 'itemId'])
             && text(d.deckId, 1, 100)
+            && text(d.get('itemId', ''), 0, 100)
             && text(d.front, 1, 2000)
             && text(d.back, 1, 4000)
             && cloudinaryOrEmpty(d.image)
@@ -1142,6 +1143,11 @@ service cloud.firestore {
         allow create, update: if isSelf(uid)
           && request.resource.data.keys().hasOnly(['keys'])
           && request.resource.data.keys is list && request.resource.data.keys.size() <= 400;
+      }
+
+      // مستند غير موجود؛ نجاح قراءته يعني أن قواعد محاضرة المصدر في البطاقة (r14) منشورة.
+      match /probe14/{docId} {
+        allow read: if signedIn();
       }
 
       // مستند غير موجود؛ نجاح قراءته يعني أن قواعد سجل أخطاء الواجهة (r13) منشورة.

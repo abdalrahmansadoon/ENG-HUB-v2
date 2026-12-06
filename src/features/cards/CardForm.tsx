@@ -1,8 +1,8 @@
 import { Trash2, X } from 'lucide-react';
 import { useRef, useState } from 'react';
-import { useSession, useStore } from '../../data/context';
+import { useCollection, useDoc, useSession, useStore } from '../../data/context';
 import { NOW } from '../../data/store';
-import type { Card, Difficulty } from '../../data/types';
+import type { Card, Deck, Difficulty, Item } from '../../data/types';
 import { startEase } from '../../lib/cards';
 import { formatShort, today } from '../../lib/dates';
 import { parseTags } from '../../lib/tags';
@@ -25,9 +25,14 @@ export default function CardForm({ card, deckId, onClose }: { card?: Card; deckI
   const [another, setAnother] = useState(!card);
   const [uploading, setUploading] = useState(false);
   const first = useRef<HTMLTextAreaElement>(null);
+  const { rules14 } = useSession();
+  const [itemId, setItemId] = useState(card?.itemId ?? '');
+  // محاضرات مادة المجموعة لاختيار مصدر البطاقة
+  const deck = useDoc<Deck>(rules14 ? `users/${user.uid}/decks/${deckId}` : null);
+  const lectures = useCollection<Item>(rules14 && deck.data?.subjectId ? 'items' : null, { where: ['subjectId', '==', deck.data?.subjectId ?? ''] });
 
   const save = async () => {
-    const data = { front: front.trim(), back: back.trim(), image, tags: parseTags(tags), difficulty };
+    const data = { front: front.trim(), back: back.trim(), image, tags: parseTags(tags), difficulty, ...(rules14 && (itemId || card?.itemId) && { itemId }) };
     const ok = await run(() => (card
       // الصعوبة تحدد سرعة التباعد قبل أول مراجعة فقط.
       ? store.update(`users/${user.uid}/cards/${card.id}`, { ...data, ...(!card.reviews && { ease: startEase[difficulty] }) })
@@ -57,6 +62,14 @@ export default function CardForm({ card, deckId, onClose }: { card?: Card; deckI
           </Field>
           <Field label={t('tags')} hint={t('optional')}><input maxLength={300} dir="auto" value={tags} onChange={(e) => setTags(e.target.value)} /></Field>
         </div>
+        {rules14 && lectures.data.length > 0 && (
+          <Field label={t('cardSource')} hint={t('optional')}>
+            <Select value={itemId} onChange={(e) => setItemId(e.target.value)}>
+              <option value="">{t('none')}</option>
+              {lectures.data.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}
+            </Select>
+          </Field>
+        )}
         {!card && <label className="check"><input type="checkbox" checked={another} onChange={(e) => setAnother(e.target.checked)} />{t('addAnother')}</label>}
       </Form>
       {card && card.history.length > 0 && (

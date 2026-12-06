@@ -191,6 +191,8 @@ export interface Card {
   /** الأيام حتى المراجعة التالية */
   interval: number;
   due: string; reviews: number; lapses: number; reviewedAt?: number; history: Review[]; createdAt: number;
+  /** محاضرة المصدر (قواعد r14) */
+  itemId?: string;
 }
 export type AnnouncementKind = 'news' | 'date' | 'subject' | 'exam' | 'schedule';
 export interface Announcement {

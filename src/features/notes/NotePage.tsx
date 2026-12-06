@@ -1,4 +1,5 @@
 import { Eye, Pencil, Trash2, X } from 'lucide-react';
+import ShareTextButton from '../chat/ShareTextButton';
 import { ViewLink } from '../viewer/ViewerProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -85,6 +86,7 @@ function Editor({ id, initial, existing }: { id: string; initial: Draft; existin
           <button type="button" className="btn small" aria-pressed={preview} onClick={() => setPreview(!preview)}>
             {preview ? <Pencil size={18} aria-hidden /> : <Eye size={18} aria-hidden />}{t(preview ? 'editNote' : 'previewNote')}
           </button>
+          {existing && <ShareTextButton text={`${draft.title}\n\n${draft.body}`} />}
           <button type="button" className="icon-btn danger" aria-label={t('delete')} onClick={async () => {
             if (!await confirm('confirmNote')) return;
             removed.current = true;

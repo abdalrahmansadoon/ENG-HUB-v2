@@ -1,3 +1,4 @@
+import ShareTextButton from '../chat/ShareTextButton';
 import { BookOpen, ClipboardList } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -21,12 +22,15 @@ function CardSource({ card }: { card: Card }) {
   const quizId = /^m-(.+)-\d+$/.exec(card.id)?.[1] ?? null;
   const quiz = useDoc<Quiz>(quizId ? `quizzes/${quizId}` : null);
   const q = quiz.data;
+  const own = card.itemId ? [card.itemId] : [];
+  const ids = [...own, ...(q?.itemIds ?? [])];
+  const first = useDoc<Item>(card.itemId ? `items/${card.itemId}` : null);
   const items = useCollection<Item>(q?.itemIds?.length ? 'items' : null, { where: ['subjectId', '==', q?.subjectId ?? ''] });
-  if (!q || !quizId) return null;
-  const linked = items.data.filter((i) => q.itemIds?.includes(i.id));
+  if (!ids.length) return null;
+  const linked = [...(first.data ? [{ ...first.data, id: card.itemId! }] : []), ...items.data.filter((i) => q?.itemIds?.includes(i.id) && i.id !== card.itemId)];
   return (
     <p className="related">
-      <Link to={`/quizzes/${quizId}`} dir="auto"><ClipboardList size={16} aria-hidden /> {q.title}</Link>
+      {q && quizId && <Link to={`/quizzes/${quizId}`} dir="auto"><ClipboardList size={16} aria-hidden /> {q.title}</Link>}
       {linked.map((i) => <Link key={i.id} to={`/subjects/${i.subjectId}/items/${i.id}`} dir="auto"><BookOpen size={16} aria-hidden /> {i.title}</Link>)}
     </p>
   );
@@ -86,7 +90,7 @@ function Run({ cards, initial, practice, back }: { cards: Card[]; initial: strin
       {practice && <p className="muted">{t('practiceNote')}</p>}
       <article key={`${card.id}-${queue.length}`} className="flashcard card" aria-live="polite">
         <div><RichText text={card.front} />{card.image && <img src={card.image} alt={t('cardImage')} />}</div>
-        {shown && <div className="answer-side"><RichText text={card.back} /><CardSource card={card} /></div>}
+        {shown && <div className="answer-side"><RichText text={card.back} /><CardSource card={card} /><ShareTextButton text={`${card.front}\n\n${card.back}`} /></div>}
       </article>
       {!shown ? (
         <button ref={flipButton} type="button" className="btn primary block" onClick={() => setShown(true)}>{t('showAnswer')}</button>
