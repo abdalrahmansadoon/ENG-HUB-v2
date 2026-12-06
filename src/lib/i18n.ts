@@ -380,7 +380,7 @@ const dict = {
   yourProgress: ['تقدمك في المادة', 'Your progress'],
   weekStudy: ['مذاكرة آخر 7 أيام', 'Study in the last 7 days'],
   subjectActions: ['إجراءات سريعة للمادة', 'Quick subject actions'], studyNow: ['ذاكر الآن', 'Study now'], studyNowOn: ['بدأ المؤقت لهذه المادة', 'Timer started for this subject'], studyNowBusy: ['المؤقت يعمل بالفعل', 'The timer is already running'], askInChat: ['اسأل في الدردشة', 'Ask in chat'], reviewSubjectCards: ['راجع بطاقات المادة', 'Review subject cards'],
-  restudy: ['أعد دراسة هذه المحاضرات', 'Study these lectures again'], cardSource: ['المحاضرة المصدر', 'Source lecture'], discussSubject: ['نقاش المادة', 'Subject discussion'],
+  restudy: ['أعد دراسة هذه المحاضرات', 'Study these lectures again'], cardSource: ['المحاضرة المصدر', 'Source lecture'], weakSpot: ['أضعف نقطة', 'Weakest spot'], weakSpotHint: ['نتيجتك', 'Your score'], discussSubject: ['نقاش المادة', 'Subject discussion'],
   lectureFiles: ['مرفقات المحاضرات', 'Lecture attachments'],
   openLibrary: ['كل ملفات المادة', 'All subject files'],
   noSubjectNotes: ['لا توجد ملاحظات لك في هذه المادة بعد.', 'You have no notes in this subject yet.'],

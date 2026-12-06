@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { weakSpot } from '../src/lib/weak';
 import { createLocalStore } from '../src/data/localStore';
 import { NOW } from '../src/data/store';
 import { addDays } from '../src/lib/dates';
@@ -255,5 +256,19 @@ describe('سجل الأخطاء', () => {
     for (let i = 0; i < 10; i++) shouldReport(`e${i}`, seen);
     expect(seen.size).toBe(5);
     expect(clip('a  b\n c', 5)).toBe('a b c');
+  });
+});
+
+describe('weakSpot', () => {
+  const r = (quizId: string, score: number, total = 10) => ({ quizId, title: quizId, score, total, itemIds: ['i1'] });
+  it('يختار أقل نسبة تحت الحد', () => {
+    expect(weakSpot([r('a', 9), r('b', 4), r('c', 6)])?.quizId).toBe('b');
+  });
+  it('لا شيء إن كانت كلها فوق الحد أو بلا درجة', () => {
+    expect(weakSpot([r('a', 9), r('b', 7)])).toBeNull();
+    expect(weakSpot([r('a', 0, 0)])).toBeNull();
+  });
+  it('عند التساوي يبقى الأول (الأحدث)', () => {
+    expect(weakSpot([r('a', 5), r('b', 5)])?.quizId).toBe('a');
   });
 });

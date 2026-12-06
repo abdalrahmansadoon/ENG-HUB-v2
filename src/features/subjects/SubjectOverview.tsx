@@ -1,4 +1,4 @@
-import { Megaphone, MessagesSquare, Play } from 'lucide-react';
+import { Megaphone, MessagesSquare, Play, Target } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../../data/context';
 import type { Item, Quiz, Subject, Watch } from '../../data/types';
@@ -8,6 +8,7 @@ import { partsOf } from '../../lib/lectures';
 import { minutesBetween } from '../../lib/planner';
 import { bucketOf } from '../../lib/tasks';
 import { lecturePercent } from '../../lib/watch';
+import { weakSpot } from '../../lib/weak';
 import { Avatar, Meter } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { useAnnouncements } from '../announcements/useAnnouncements';
@@ -33,6 +34,8 @@ export default function SubjectOverview({ subject, lectures, studied, watched, n
   const news = announcements.data.filter((a) => a.subjectId === subject.id).slice(0, 3);
   const minutes = minutesBetween(sessions.data.filter((s) => s.subjectId === subject.id), addDays(now, -6), now);
   const average = percent(quiz.results.reduce((n, r) => n + r.score, 0), quiz.results.reduce((n, r) => n + r.total, 0));
+  const weak = weakSpot(quiz.results.map((r) => ({ quizId: r.quiz.id, title: r.quiz.title, score: r.score, total: r.total, itemIds: r.quiz.itemIds ?? [] })));
+  const weakItem = weak ? lectures.find((i) => weak.itemIds.includes(i.id)) : undefined;
   const seen = next ? lecturePercent(partsOf(next).map((p) => p.id), watched[next.id]) : 0;
   const figures: [string, string | number][] = [
     ...(rules3 ? [[t('weekStudy'), hours(minutes)] as [string, string]] : []),
@@ -49,9 +52,18 @@ export default function SubjectOverview({ subject, lectures, studied, watched, n
             <Link to={`/subjects/${subject.id}/items/${next.id}`} className="btn primary"><Play size={18} aria-hidden />{t('continueWith')}</Link>
           </section>
         )}
+        {weak && (
+        <section className="group">
+          <h2>{t('weakSpot')}</h2>
+          <Link className="card pad row link" to={weakItem ? `/subjects/${subject.id}/items/${weakItem.id}` : `/quizzes/${weak.quizId}`}>
+            <span className="tile small"><Target size={18} aria-hidden /></span>
+            <span className="row-main"><strong dir="auto">{weak.title}</strong><small>{t('weakSpotHint')} <bdi>{weak.percent}%</bdi>{weakItem ? <> · <span dir="auto">{weakItem.title}</span></> : null}</small></span>
+          </Link>
+        </section>
+      )}
         <section className="group">
           <h2>{t('upcomingTasks')}</h2>
-          {upcoming.length ? rows(upcoming, () => ({ date: true })) : <p className="muted">{t('noSubjectTasks')}</p>}
+        {upcoming.length ? rows(upcoming, () => ({ date: true })) : <p className="muted">{t('noSubjectTasks')}</p>}
         </section>
         {news.length > 0 && (
           <section className="group">
