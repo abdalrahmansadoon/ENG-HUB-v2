@@ -874,6 +874,19 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertSucceeds(deleteDoc(at(sara(), 'studyRooms/r1')));
   });
 
+  it('تقدم الطالب في المحاضرات: يقرؤه صاحبه ومن يدير الأعضاء فقط', async () => {
+    await assertSucceeds(getDoc(at(sara(), 'probe15/r15')));
+    await assertSucceeds(setDoc(at(sara(), 'users/sara/progress/i1'), { subjectId: 's1', at: serverTimestamp() }));
+    await assertSucceeds(getDoc(at(sara(), 'users/sara/progress/i1')));
+    await assertSucceeds(getDoc(at(admin(), 'users/sara/progress/i1')));
+    await assertSucceeds(getDoc(at(admin(), 'users/sara/watch/i1')));
+    await assertFails(getDoc(at(omar(), 'users/sara/progress/i1')));
+    await assertFails(getDoc(at(omar(), 'users/sara/watch/i1')));
+    await assertFails(setDoc(at(admin(), 'users/sara/progress/i2'), { subjectId: 's1', at: serverTimestamp() }));
+    // الجلسات تبقى خاصة حتى عن المشرف
+    await assertFails(getDoc(at(admin(), 'users/sara/sessions/x1')));
+  });
+
   it('محاضرة مصدر البطاقة: حقل اختياري نصي', async () => {
     await assertSucceeds(getDoc(at(sara(), 'probe14/r14')));
     const base = { deckId: 'd1', front: 'س', back: 'ج', image: '', tags: [], difficulty: 'medium', ease: 2.5, interval: 0, due: '2026-12-06', reviews: 0, lapses: 0, history: [], createdAt: 1000 };

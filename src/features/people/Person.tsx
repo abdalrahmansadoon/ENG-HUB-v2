@@ -14,6 +14,7 @@ import { memberTone } from '../../ui/tone';
 import { useChat } from '../chat/ChatProvider';
 import ConvAvatar from '../chat/ConvAvatar';
 import ActivityPanel from '../usage/ActivityPanel';
+import StudentDashboard from '../stats/StudentDashboard';
 import { useProfileInfo } from './useProfileInfo';
 
 interface Person { uid: string; name: string }
@@ -102,6 +103,7 @@ export function PersonBody({ person: { uid, name }, onClose }: { person: Person;
         {can('members') && !own && <Link to="/admin?tab=members" className="btn" onClick={onClose}><UserCog size={18} aria-hidden />{t('personManage')}</Link>}
       </div>
       {(own || can('members')) && <ActivityPanel uid={uid} firstSeen={account.data?.firstSeen ?? 0} />}
+      {can('members') && !own && <StudentDashboard uid={uid} firstSeen={account.data?.firstSeen ?? 0} />}
       {shared.length > 0 && <section className="c-section">
         <h3>{t('personGroups')}</h3>
         <ul className="c-people">{shared.map((c) => (

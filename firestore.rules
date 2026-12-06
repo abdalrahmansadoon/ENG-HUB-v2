@@ -760,7 +760,9 @@ service cloud.firestore {
       }
 
       match /users/{uid}/progress/{itemId} {
-        allow read, delete: if isSelf(uid);
+        // r15: من يدير الأعضاء يقرأ تقدم الطالب في المحاضرات لعرض لوحته.
+        allow read: if isSelf(uid) || can('members');
+        allow delete: if isSelf(uid);
         allow create, update: if isSelf(uid)
           && request.resource.data.keys().hasOnly(['subjectId', 'at'])
           && text(request.resource.data.subjectId, 1, 100)
@@ -769,7 +771,8 @@ service cloud.firestore {
 
       // موضع المشاهدة ونسبتها لكل محاضرة: لصاحبها وحده.
       match /users/{uid}/watch/{itemId} {
-        allow read, delete: if isSelf(uid);
+        allow read: if isSelf(uid) || can('members');
+        allow delete: if isSelf(uid);
         allow create, update: if isSelf(uid)
           && request.resource.data.keys().hasOnly(['subjectId', 'parts', 'views', 'at'])
           && text(request.resource.data.subjectId, 1, 100)
@@ -1143,6 +1146,11 @@ service cloud.firestore {
         allow create, update: if isSelf(uid)
           && request.resource.data.keys().hasOnly(['keys'])
           && request.resource.data.keys is list && request.resource.data.keys.size() <= 400;
+      }
+
+      // مستند غير موجود؛ نجاح قراءته يعني أن قراءة المشرف لتقدم الطالب في المحاضرات (r15) منشورة.
+      match /probe15/{docId} {
+        allow read: if signedIn();
       }
 
       // مستند غير موجود؛ نجاح قراءته يعني أن قواعد محاضرة المصدر في البطاقة (r14) منشورة.

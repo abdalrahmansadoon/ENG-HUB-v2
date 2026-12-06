@@ -5,9 +5,10 @@ import { PageHead } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import ClassStats from './ClassStats';
 import MyStats from './MyStats';
+import { DashboardFor } from './StudentDashboard';
 
 export default function StatsPage() {
-  const { isAdmin } = useSession();
+  const { isAdmin, user } = useSession();
   const { t, lang } = usePrefs();
   const [params, setParams] = useSearchParams();
   const period = params.get('days') === '30' ? 30 : 7;
@@ -32,7 +33,7 @@ export default function StatsPage() {
         </div>
       </div>
       <p className="print-only">{t(period === 7 ? 'last7' : 'last30')}</p>
-      {group ? <ClassStats period={period} /> : <MyStats period={period} />}
+      {group ? <ClassStats period={period} /> : <><MyStats period={period} /><DashboardFor uid={user.uid} /></>}
     </>
   );
 }

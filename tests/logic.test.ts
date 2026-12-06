@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { lectureFigures, quizFigures, sinceKey } from '../src/lib/dashboard';
 import { weakSpot } from '../src/lib/weak';
 import { createLocalStore } from '../src/data/localStore';
 import { NOW } from '../src/data/store';
@@ -270,5 +271,23 @@ describe('weakSpot', () => {
   });
   it('عند التساوي يبقى الأول (الأحدث)', () => {
     expect(weakSpot([r('a', 5), r('b', 5)])?.quizId).toBe('a');
+  });
+});
+
+describe('dashboard', () => {
+  it('المحاضرات: المنجز ومتوسط المشاهدة', () => {
+    const f = lectureFigures(['a', 'b', 'c', 'd'], new Set(['a', 'b']), { a: 100, b: 50, c: 30, d: 0 });
+    expect(f).toEqual({ total: 4, studied: 2, rate: 50, watched: 60 });
+    expect(lectureFigures([], new Set(), {})).toEqual({ total: 0, studied: 0, rate: null, watched: null });
+  });
+  it('الاختبارات: المتوسط مرجح وأعلى وأدنى نسبة', () => {
+    expect(quizFigures([{ score: 9, total: 10 }, { score: 5, total: 20 }])).toEqual({ count: 2, average: 47, best: 90, worst: 25 });
+    expect(quizFigures([{ score: 0, total: 0 }])).toEqual({ count: 0, average: null, best: null, worst: null });
+  });
+  it('أول يوم يحسب منه', () => {
+    const key = (d: Date) => d.toISOString().slice(0, 10);
+    expect(sinceKey(Date.parse('2026-12-01T10:00:00Z'), '2026-11-01', key)).toBe('2026-12-01');
+    expect(sinceKey(0, '2026-11-01', key)).toBe('2026-11-01');
+    expect(sinceKey(Date.parse('2026-10-01T10:00:00Z'), '2026-11-01', key)).toBe('2026-11-01');
   });
 });
