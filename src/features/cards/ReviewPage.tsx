@@ -1,8 +1,9 @@
+import { BookOpen, ClipboardList } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { useSession, useStore } from '../../data/context';
+import { useCollection, useDoc, useSession, useStore } from '../../data/context';
 import { NOW } from '../../data/store';
-import type { Card } from '../../data/types';
+import type { Card, Item, Quiz } from '../../data/types';
 import { isDue, schedule, type Rating } from '../../lib/cards';
 import { today } from '../../lib/dates';
 import { useFeedback } from '../../ui/feedback';
@@ -14,6 +15,22 @@ import { ratingKeys } from './labels';
 import { useCards, useDecks } from './useCards';
 
 const ratings: Rating[] = [0, 1, 2, 3];
+
+/** مصدر بطاقة الأخطاء: معرّفها m-{اختبار}-{رقم}، فنفتح الاختبار ومحاضراته. */
+function CardSource({ card }: { card: Card }) {
+  const quizId = /^m-(.+)-\d+$/.exec(card.id)?.[1] ?? null;
+  const quiz = useDoc<Quiz>(quizId ? `quizzes/${quizId}` : null);
+  const q = quiz.data;
+  const items = useCollection<Item>(q?.itemIds?.length ? 'items' : null, { where: ['subjectId', '==', q?.subjectId ?? ''] });
+  if (!q || !quizId) return null;
+  const linked = items.data.filter((i) => q.itemIds?.includes(i.id));
+  return (
+    <p className="related">
+      <Link to={`/quizzes/${quizId}`} dir="auto"><ClipboardList size={16} aria-hidden /> {q.title}</Link>
+      {linked.map((i) => <Link key={i.id} to={`/subjects/${i.subjectId}/items/${i.id}`} dir="auto"><BookOpen size={16} aria-hidden /> {i.title}</Link>)}
+    </p>
+  );
+}
 
 /** جلسة مراجعة. في وضع التمرين لا تتغير المواعيد. */
 function Run({ cards, initial, practice, back }: { cards: Card[]; initial: string[]; practice: boolean; back: string }) {
@@ -69,7 +86,7 @@ function Run({ cards, initial, practice, back }: { cards: Card[]; initial: strin
       {practice && <p className="muted">{t('practiceNote')}</p>}
       <article key={`${card.id}-${queue.length}`} className="flashcard card" aria-live="polite">
         <div><RichText text={card.front} />{card.image && <img src={card.image} alt={t('cardImage')} />}</div>
-        {shown && <div className="answer-side"><RichText text={card.back} /></div>}
+        {shown && <div className="answer-side"><RichText text={card.back} /><CardSource card={card} /></div>}
       </article>
       {!shown ? (
         <button ref={flipButton} type="button" className="btn primary block" onClick={() => setShown(true)}>{t('showAnswer')}</button>
