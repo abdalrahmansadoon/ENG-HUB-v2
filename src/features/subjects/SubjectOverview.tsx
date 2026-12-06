@@ -90,7 +90,7 @@ export default function SubjectOverview({ subject, lectures, studied, watched, n
           <div><span>{t('tasks')}</span><Meter value={tasks.filter((x) => mine(x.id) === 'done').length} total={tasks.length} label={t('tasks')} /></div>
           <Figures items={figures} />
         </section>
-        {rules3 && <SubjectActions subjectId={subject.id} title={subject.name} />}
+        {rules3 && <SubjectActions subjectId={subject.id} title={subject.name} context={`المادة: ${subject.name}`} />}
         <Link to={`/chat/${subject.id}`} className="btn block"><MessagesSquare size={18} aria-hidden />{t('discussSubject')}</Link>
       </div>
     </div>

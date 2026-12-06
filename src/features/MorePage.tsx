@@ -1,10 +1,11 @@
-import { Bell, CalendarDays, ChartColumn, ClipboardList, FolderOpen, Languages, Layers, Megaphone, Moon, NotebookPen, ShieldCheck, Sun, Timer, UserRound } from 'lucide-react';
+import { Bell, CalendarDays, ChartColumn, ClipboardList, FolderOpen, Languages, Layers, Megaphone, Moon, NotebookPen, Sparkles, ShieldCheck, Sun, Timer, UserRound } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../data/context';
 import { Avatar, PageHead } from '../ui/kit';
 import { usePrefs } from '../ui/prefs';
 import { useJoinRequests } from './admin/useJoinRequests';
 import { useInbox } from './inbox/inbox';
+import { aiConfigured } from '../lib/ai';
 
 /** كل أقسام التطبيق على الهاتف، حيث لا يتسع شريط التنقل لها. */
 export default function MorePage() {
@@ -14,6 +15,7 @@ export default function MorePage() {
   const { unread } = useInbox();
   const links = [
     ['/calendar', 'calendar', CalendarDays], ['/study', 'study', Timer], ['/notes', 'notes', NotebookPen], ['/cards', 'flashcards', Layers],
+    ...(aiConfigured ? [['/assistant', 'aiAssistant', Sparkles] as const] : []),
     ['/quizzes', 'quizzes', ClipboardList], ['/files', 'files', FolderOpen], ['/stats', 'stats', ChartColumn], ['/announcements', 'announcements', Megaphone], ['/notifications', 'notifications', Bell],
   ] as const;
   return (

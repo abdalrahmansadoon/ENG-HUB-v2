@@ -34,6 +34,7 @@ const ChatPage = lazy(() => import('./features/chat/ChatPage'));
 const FilesPage = lazy(() => import('./features/files/FilesPage'));
 const NotificationsPage = lazy(() => import('./features/inbox/NotificationsPage'));
 const MorePage = lazy(() => import('./features/MorePage'));
+const AssistantPage = lazy(() => import('./features/ai/AssistantPage'));
 const NewNote = lazy(() => import('./features/notes/NewNote'));
 const NotePage = lazy(() => import('./features/notes/NotePage'));
 const NotesPage = lazy(() => import('./features/notes/NotesPage'));
@@ -122,6 +123,7 @@ function SignedIn({ user }: { user: AuthUser }) {
             <Route path="more" element={<MorePage />} />
             <Route path="calendar" element={<CalendarPage />} />
             <Route path="study" element={<StudyPage />} />
+            <Route path="assistant" element={<AssistantPage />} />
             <Route path="notes" element={<NotesPage />} />
             <Route path="notes/new" element={<NewNote />} />
             <Route path="notes/:noteId" element={<NotePage />} />

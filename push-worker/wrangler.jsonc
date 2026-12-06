@@ -11,5 +11,7 @@
     "FIREBASE_PROJECT": "eng-hub-5c30a",
     "APP_ORIGIN": "https://abdalrahmansadoon.github.io"
   },
+  // مساعد الدراسة (Workers AI): الخطة المجانية تعطي رصيداً يومياً. غيّر النموذج أو الحدود من vars: AI_MODEL, AI_PER_USER, AI_TOTAL
+  "ai": { "binding": "AI" },
   "d1_databases": [{ "binding": "DB", "database_name": "enghub-push" }]
 }

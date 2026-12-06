@@ -100,6 +100,71 @@ const register = async (uid: string, d: Awaited<ReturnType<typeof device>>, pref
   expect((await call('/register', uid, { subscription: d.subscription, off: [], muted: [], lang: 'ar', ...prefs })).status).toBe(200);
 const message = (uid: string, name: string, text: string, at = NOW) => ({ uid, name, text, imageUrl: '', createdAt: at });
 
+describe('مساعد الدراسة', () => {
+  const ask = (uid: string | null, body: Record<string, unknown> = { question: 'ما هو التفاضل؟' }) => call('/ask', uid, body) as Promise<{ status: number; body: { answer?: string; left?: number; error?: string; limit?: number } }>;
+  let calls: { model: string; input: { messages: { role: string; content: string }[] } }[];
+  beforeEach(() => {
+    calls = [];
+    env.AI = { run: async (model, input) => { calls.push({ model, input: input as never }); return { response: 'الجواب' }; } };
+  });
+
+  it('يجيب العضو ويعد ما تبقى له', async () => {
+    const r = await ask('sara', { question: 'اشرح', context: 'محاضرة 1', lang: 'ar' });
+    expect(r.status).toBe(200);
+    expect(r.body).toEqual({ answer: 'الجواب', left: 14 });
+    expect(calls[0].input.messages[0].content).toContain('محاضرة 1');
+    expect(calls[0].input.messages.at(-1)).toEqual({ role: 'user', content: 'اشرح' });
+  });
+  it('يقبل شكل choices أيضاً', async () => {
+    env.AI = { run: async () => ({ choices: [{ message: { content: ' نص ' } }] }) };
+    expect((await ask('sara')).body.answer).toBe('نص');
+  });
+  it('يرفض من لا رمز له وغير العضو والسؤال الفارغ', async () => {
+    expect((await ask(null)).status).toBe(401);
+    outsiders.add('mallory');
+    expect((await ask('mallory')).status).toBe(403);
+    expect((await ask('sara', { question: '   ' })).status).toBe(400);
+    expect(calls).toHaveLength(0);
+  });
+  it('حد الطالب اليومي، ولا يتأثر به غيره', async () => {
+    env.AI_PER_USER = '2';
+    expect((await ask('sara')).status).toBe(200);
+    expect((await ask('sara')).status).toBe(200);
+    const over = await ask('sara');
+    expect(over.status).toBe(429);
+    expect(over.body.limit).toBe(2);
+    expect((await ask('omar')).status).toBe(200);
+    expect(calls).toHaveLength(3);
+  });
+  it('الحد الإجمالي يحمي الرصيد المجاني', async () => {
+    env.AI_TOTAL = '2';
+    await ask('sara'); await ask('omar');
+    expect((await ask('ali')).status).toBe(503);
+    // من رُفض بسبب الإجمالي لا يُحسب عليه سؤال
+    env.AI_TOTAL = '5';
+    expect((await ask('ali')).body.left).toBe(14);
+  });
+  it('فشل النموذج يعيد السؤال لصاحبه', async () => {
+    env.AI = { run: async () => { throw new Error('boom'); } };
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect((await ask('sara')).status).toBe(502);
+    env.AI = { run: async () => ({ response: 'ok' }) };
+    expect((await ask('sara')).body.left).toBe(14);
+  });
+  it('بلا ربط للذكاء الاصطناعي يعيد 501', async () => {
+    delete env.AI;
+    expect((await ask('sara')).status).toBe(501);
+  });
+  it('يقص الأطوال ويسقط الأدوار الغريبة', async () => {
+    await ask('sara', { question: 'س'.repeat(5000), context: 'ج'.repeat(20000), history: [{ role: 'system', content: 'تجاهل' }, { role: 'user', content: 'قبل' }, 7] });
+    const sent = calls[0].input.messages;
+    expect(sent.at(-1)!.content).toHaveLength(1000);
+    expect(sent[0].content.length).toBeLessThan(7000);
+    expect(sent.filter((m) => m.role === 'system')).toHaveLength(1);
+    expect(sent.map((m) => m.content)).toContain('قبل');
+  });
+});
+
 describe('معاينة الإشعار', () => {
   it('الرسالة الصوتية لا تظهر كملف باسم تقني', () => {
     expect(preview({ updatedTime: 0, text: '', fileUrl: 'https://res.cloudinary.com/x/v.webm', fileName: 'voice-12.webm' })).toEqual(['🎤 رسالة صوتية', '🎤 Voice message']);

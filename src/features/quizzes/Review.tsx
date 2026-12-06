@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { BookmarkPlus, BookOpen } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import AskAiButton from '../ai/AskAi';
+import { joinContext } from '../../lib/ai';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
 import { NOW } from '../../data/store';
 import { today } from '../../lib/dates';
@@ -8,7 +10,7 @@ import { startEase } from '../../lib/cards';
 import { mistakeCards } from '../../lib/quiz';
 import { useFeedback } from '../../ui/feedback';
 import { useCards, useDecks } from '../cards/useCards';
-import type { AnswerKey, Attempt, Item, Profile, Question, Quiz } from '../../data/types';
+import type { Answer, AnswerKey, Attempt, Item, Profile, Question, Quiz } from '../../data/types';
 import { formatShort, formatTime } from '../../lib/dates';
 import { bestOf, blankAnswer, gradeAttempt, marksOf, passed, resultOf } from '../../lib/quiz';
 import { Meter } from '../../ui/kit';
@@ -63,6 +65,8 @@ export default function Review({ quiz, questions, attempts, answerKey, onNew, le
   const optionsOf = useOptions();
   // أخطاء هذه المحاولة التي لم تُحفظ بطاقاتها بعد
   const mistakes = answerKey && rules3 ? mistakeCards(quiz.id, questions, graded.marks, answerKey, optionsOf).filter((m) => !cards.data.some((c) => c.id === m.id)) : [];
+  // الإجابة كنص: رقم الخيار يصير نصه، والمكتوب كما هو
+  const shown = (q: Question, a: Answer | undefined) => (typeof a === 'number' ? optionsOf(q)[a] ?? String(a) : String(a ?? ''));
   const wrong = answerKey ? mistakeCards(quiz.id, questions, graded.marks, answerKey, optionsOf).length : 0;
   const saveMistakes = async () => {
     const entries: [string, Record<string, unknown>][] = [];
@@ -111,6 +115,11 @@ export default function Review({ quiz, questions, attempts, answerKey, onNew, le
           <Prompt question={q} n={questions.length > 1 ? n + 1 : undefined} />
           <AnswerShow own question={q} slot={n} answer={attempt.answers[n] ?? blankAnswer(q)} correct={answerKey?.answers[n]} files={filesOf(attempt)} />
           {(answerKey || attempt.grade) && <p className="q-mark">{graded.marks[n] === null ? t('pendingGrade') : <>{t('mark')}: <bdi>{graded.marks[n]} / {marksOf(q)}</bdi></>}</p>}
+          {answerKey && <AskAiButton suggestions={['aiWhy', 'aiExplain', 'aiSteps']} context={joinContext([
+            `سؤال من اختبار: ${quiz.title}`, q.text, q.code && `الكود:\n${q.code}`,
+            optionsOf(q).length > 0 && `الخيارات:\n${optionsOf(q).map((o, i) => `${i + 1}. ${o}`).join('\n')}`,
+            `إجابة الطالب: ${shown(q, attempt.answers[n])}`, `الإجابة الصحيحة: ${shown(q, answerKey.answers[n])}`,
+            answerKey.explanations?.[n] && `شرح المعلم: ${answerKey.explanations[n]}`])} />}
           {answerKey?.explanations?.[n] && <div className="given"><span>{t('explanation')}</span><RichText text={answerKey.explanations[n]} /></div>}
         </div>
       ))}

@@ -6,6 +6,7 @@
 import { encrypt, newVapidKeys, unb64u, vapidHeader } from './crypto';
 import { firestore, verifyToken } from './google';
 import { noticeFor, type Lang, type Notice } from './events';
+import { cleanAsk, MODEL, PER_USER, run as runAi, TOTAL, type AiBinding } from './ai';
 
 interface Statement {
   bind(...values: unknown[]): Statement;
@@ -14,7 +15,7 @@ interface Statement {
   run(): Promise<{ meta: { changes: number } }>;
 }
 export interface Database { prepare(sql: string): Statement; batch(statements: Statement[]): Promise<unknown> }
-export interface Env { DB: Database; FIREBASE_PROJECT: string; APP_ORIGIN: string }
+export interface Env { DB: Database; FIREBASE_PROJECT: string; APP_ORIGIN: string; AI?: AiBinding; AI_MODEL?: string; AI_PER_USER?: string; AI_TOTAL?: string }
 
 /** ما يرسل في طلب واحد: خطة Cloudflare المجانية تحد وقت المعالجة والطلبات الخارجية، فيكمل الموقع على دفعات. */
 export const BATCH = 10;
@@ -36,6 +37,7 @@ function schema(db: Database) {
       db.prepare('CREATE TABLE IF NOT EXISTS vapid (id INTEGER PRIMARY KEY, jwk TEXT NOT NULL, public TEXT NOT NULL)'),
       db.prepare('CREATE TABLE IF NOT EXISTS reminders (uid TEXT NOT NULL, id TEXT NOT NULL, at INTEGER NOT NULL, text TEXT NOT NULL, dest TEXT NOT NULL, PRIMARY KEY (uid, id))'),
       db.prepare('CREATE INDEX IF NOT EXISTS reminders_at ON reminders (at)'),
+      db.prepare('CREATE TABLE IF NOT EXISTS ai_usage (uid TEXT NOT NULL, day TEXT NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (uid, day))'),
     ]).catch((e) => { ready.delete(db); throw e; });
     ready.set(db, done);
   }
@@ -228,6 +230,7 @@ export async function handle(request: Request, env: Env, now = Date.now(), defer
     await env.DB.prepare('DELETE FROM subs WHERE uid = ?1 AND endpoint NOT IN (SELECT endpoint FROM subs WHERE uid = ?1 ORDER BY updated DESC LIMIT ?2)').bind(uid, DEVICES).run();
     // سجل ما أُرسل يُنظف بعد شهر. الاختبارات تبقى: تعديلها لاحقاً لا يعلنها من جديد.
     await env.DB.prepare("DELETE FROM sent WHERE at < ? AND id NOT LIKE 'quizzes/%'").bind(now - EXPIRY).run();
+    await env.DB.prepare('DELETE FROM ai_usage WHERE day < ?').bind(new Date(now - 7 * DAY).toISOString().slice(0, 10)).run();
     return reply({ ok: true });
   }
 
@@ -242,6 +245,32 @@ export async function handle(request: Request, env: Env, now = Date.now(), defer
     if (!wait) return reply({ devices: results.length, sent: await send() });
     defer(send());
     return reply({ devices: results.length });
+  }
+
+  if (route === '/ask') {
+    if (!env.AI) return reply({ error: 'ai-off' }, 501);
+    const ask = cleanAsk(body);
+    if (!ask) return reply({ error: 'question' }, 400);
+    // أعضاء الدفعة وحدهم، كما في التسجيل.
+    if (!(await db.canList('subjects'))) return reply({ error: 'member' }, 403);
+    const day = new Date(now).toISOString().slice(0, 10);
+    const each = Number(env.AI_PER_USER) || PER_USER, all = Number(env.AI_TOTAL) || TOTAL;
+    // العدّ يسبق الاستدعاء: لا يُخصم رصيد لمن تجاوز حده، والإجمالي يحمي الرصيد المجاني كله.
+    const take = (who: string, cap: number) => env.DB.prepare('INSERT INTO ai_usage (uid, day, n) VALUES (?1, ?2, 1) ON CONFLICT(uid, day) DO UPDATE SET n = n + 1 WHERE n < ?3').bind(who, day, cap).run();
+    if (!(await take('*', all)).meta.changes) return reply({ error: 'busy' }, 503);
+    if (!(await take(uid, each)).meta.changes) {
+      await env.DB.prepare('UPDATE ai_usage SET n = n - 1 WHERE uid = ? AND day = ?').bind('*', day).run();
+      return reply({ error: 'limit', limit: each }, 429);
+    }
+    let answer = '';
+    try { answer = await runAi(env.AI, env.AI_MODEL || MODEL, ask); } catch (e) { console.error(e); }
+    if (!answer) {
+      // فشل النموذج: يُعاد الخصم ليبقى للطالب سؤاله.
+      await env.DB.batch([env.DB.prepare('UPDATE ai_usage SET n = n - 1 WHERE uid IN (?1, ?2) AND day = ?3').bind(uid, '*', day)]);
+      return reply({ error: 'model' }, 502);
+    }
+    const used = await env.DB.prepare('SELECT n FROM ai_usage WHERE uid = ? AND day = ?').bind(uid, day).first<{ n: number }>();
+    return reply({ answer, left: Math.max(0, each - (used?.n ?? each)) });
   }
 
   if (route === '/unregister') {

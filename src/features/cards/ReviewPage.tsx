@@ -1,4 +1,6 @@
 import ShareTextButton from '../chat/ShareTextButton';
+import AskAiButton from '../ai/AskAi';
+import { joinContext } from '../../lib/ai';
 import { BookOpen, ClipboardList } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
@@ -90,7 +92,7 @@ function Run({ cards, initial, practice, back }: { cards: Card[]; initial: strin
       {practice && <p className="muted">{t('practiceNote')}</p>}
       <article key={`${card.id}-${queue.length}`} className="flashcard card" aria-live="polite">
         <div><RichText text={card.front} />{card.image && <img src={card.image} alt={t('cardImage')} />}</div>
-        {shown && <div className="answer-side"><RichText text={card.back} /><CardSource card={card} /><ShareTextButton text={`${card.front}\n\n${card.back}`} /></div>}
+        {shown && <div className="answer-side"><RichText text={card.back} /><CardSource card={card} /><AskAiButton suggestions={['aiExplain', 'aiExample', 'aiSteps']} context={joinContext(['بطاقة مراجعة', `السؤال: ${card.front}`, `الجواب: ${card.back}`])} /><ShareTextButton text={`${card.front}\n\n${card.back}`} /></div>}
       </article>
       {!shown ? (
         <button ref={flipButton} type="button" className="btn primary block" onClick={() => setShown(true)}>{t('showAnswer')}</button>
