@@ -181,15 +181,15 @@ describe('مساعد الدراسة', () => {
   it('إن فشل النموذج الأساسي يجرّب الاحتياطي، بثاً وبدونه', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const used: string[] = [];
-    env.AI = { run: async (m) => { used.push(m); return m.includes('qwen') ? { response: '' } : { response: 'من الاحتياطي' }; } };
+    env.AI = { run: async (m) => { used.push(m); return m.includes('llama-4') ? { response: '' } : { response: 'من الاحتياطي' }; } };
     const plain = await ask('sara');
     expect(plain.body.answer).toBe('من الاحتياطي');
     expect(plain.body.left).toBe(14);
     const headers = { origin: ORIGIN, authorization: `Bearer ${await token('sara')}` };
-    env.AI = { run: async (m) => (m.includes('qwen') ? new ReadableStream<Uint8Array>({ start(c) { c.close(); } }) : { response: 'بث احتياطي' }) };
+    env.AI = { run: async (m) => (m.includes('llama-4') ? new ReadableStream<Uint8Array>({ start(c) { c.close(); } }) : { response: 'بث احتياطي' }) };
     const r = await handle(new Request('https://push.test/ask', { method: 'POST', headers, body: JSON.stringify({ question: 'س', stream: true }) }), env, NOW);
     expect((await r.text()).split('\n\n').filter(Boolean).map((x) => JSON.parse(x.slice(6)))).toEqual([{ t: 'بث احتياطي' }, { done: true, left: 13 }]);
-    expect(used).toEqual(['@cf/qwen/qwen3-30b-a3b-fp8', '@cf/google/gemma-4-26b-a4b-it']);
+    expect(used).toEqual(['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/google/gemma-4-26b-a4b-it']);
   });
   it('بلا ربط للذكاء الاصطناعي يعيد 501', async () => {
     delete env.AI;

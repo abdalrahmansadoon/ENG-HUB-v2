@@ -5,13 +5,13 @@
 export interface AiBinding { run(model: string, input: unknown): Promise<unknown> }
 export type Turn = { role: 'user' | 'assistant'; content: string };
 
-/** سريع ورخيص (3B فعّالة من 30B) ويفهم العربية؛ يُبدَّل من المتغير AI_MODEL دون تعديل الكود. */
-export const MODEL = '@cf/qwen/qwen3-30b-a3b-fp8';
+/** لا يفكر قبل الجواب فيأتي سريعاً، والعربية من لغاته الرسمية. يُبدَّل من المتغير AI_MODEL. */
+export const MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
 /** أسئلة الطالب في اليوم، وإجمالي الطلاب في اليوم؛ كلاهما يُعدَّل من vars دون تعديل الكود. */
 /** إن أعاد النموذج الأساسي جواباً فارغاً (أو رفضه) يُجرَّب هذا مرة واحدة. */
 export const FALLBACK = '@cf/google/gemma-4-26b-a4b-it';
 export const PER_USER = 15;
-export const TOTAL = 300;
+export const TOTAL = 100;
 const QUESTION = 1000, CONTEXT = 12000, TURN = 1500, TURNS = 6, ANSWER = 1000;
 
 const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
