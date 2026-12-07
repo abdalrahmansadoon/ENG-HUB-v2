@@ -8,6 +8,8 @@ export type Turn = { role: 'user' | 'assistant'; content: string };
 /** سريع ورخيص (3B فعّالة من 30B) ويفهم العربية؛ يُبدَّل من المتغير AI_MODEL دون تعديل الكود. */
 export const MODEL = '@cf/qwen/qwen3-30b-a3b-fp8';
 /** أسئلة الطالب في اليوم، وإجمالي الطلاب في اليوم؛ كلاهما يُعدَّل من vars دون تعديل الكود. */
+/** إن أعاد النموذج الأساسي جواباً فارغاً (أو رفضه) يُجرَّب هذا مرة واحدة. */
+export const FALLBACK = '@cf/google/gemma-4-26b-a4b-it';
 export const PER_USER = 15;
 export const TOTAL = 300;
 const QUESTION = 1000, CONTEXT = 12000, TURN = 1500, TURNS = 6, ANSWER = 1000;
@@ -68,7 +70,7 @@ const line = (v: unknown) => new TextEncoder().encode(`data: ${JSON.stringify(v)
  * يحوّل بث النموذج إلى أحداث بسيطة {t} ثم {done,left} أو {error}، فيرى الطالب الجواب وهو يُكتب.
  * finish يُستدعى مرة واحدة بالنص الكامل (يعيد الخصم إن كان فارغاً) ويعيد ما يُرسل في الحدث الأخير.
  */
-export function relay(source: unknown, finish: (text: string) => Promise<{ error: string } | { left: number }>): ReadableStream<Uint8Array> {
+export function relay(source: unknown, finish: (text: string) => Promise<{ error: string } | { left: number; late?: string }>): ReadableStream<Uint8Array> {
   return new ReadableStream<Uint8Array>({
     async start(out) {
       let all = '';
@@ -94,7 +96,10 @@ export function relay(source: unknown, finish: (text: string) => Promise<{ error
           eat(rest.trim());
         } else push(textOf(source));
       } catch (e) { console.error(e); }
-      out.enqueue(line({ done: true, ...(await finish(all.trim())) }));
+      const end = await finish(all.trim());
+      // جواب جاء متأخراً من النموذج الاحتياطي: يُكتب كاملاً ثم يُختم.
+      if ('late' in end && end.late) { push(end.late); delete end.late; }
+      out.enqueue(line({ done: true, ...end }));
       out.close();
     },
   });

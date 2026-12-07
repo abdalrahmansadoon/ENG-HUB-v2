@@ -6,7 +6,7 @@
 import { encrypt, newVapidKeys, unb64u, vapidHeader } from './crypto';
 import { firestore, verifyToken } from './google';
 import { noticeFor, type Lang, type Notice } from './events';
-import { call as callAi, cleanAsk, MODEL, PER_USER, relay, TOTAL, textOf, type AiBinding } from './ai';
+import { call as callAi, cleanAsk, FALLBACK, MODEL, PER_USER, relay, TOTAL, textOf, type AiBinding } from './ai';
 
 interface Statement {
   bind(...values: unknown[]): Statement;
@@ -267,18 +267,27 @@ export async function handle(request: Request, env: Env, now = Date.now(), defer
       const used = await env.DB.prepare('SELECT n FROM ai_usage WHERE uid = ? AND day = ?').bind(uid, day).first<{ n: number }>();
       return Math.max(0, each - (used?.n ?? each));
     };
+    const model = env.AI_MODEL || MODEL;
     let result: unknown = null;
-    try { result = await callAi(env.AI, env.AI_MODEL || MODEL, ask, body.stream === true); } catch (e) { console.error(e); }
+    try { result = await callAi(env.AI, model, ask, body.stream === true); } catch (e) { console.error(e); }
+    // النموذج الأساسي فشل أو لم يكتب جواباً (يستهلك حصته في التفكير مثلاً): نجرب الاحتياطي مرة واحدة.
+    const rescue = async () => {
+      console.error('empty answer from', model);
+      if (model === FALLBACK || !env.AI) return '';
+      try { return textOf(await callAi(env.AI, FALLBACK, ask, false)); } catch (e) { console.error(e); return ''; }
+    };
     if (body.stream === true) {
       // بث: يصل الجواب قطعاً فلا ينتظر الطالب اكتماله. الخطأ بعد البدء يصل حدثاً أخيراً.
       const stream = relay(result, async (text) => {
         if (text) return { left: await left() };
+        const late = await rescue();
+        if (late) return { left: await left(), late };
         await refund();
         return { error: 'model' };
       });
       return new Response(stream, { headers: { ...cors, 'content-type': 'text/event-stream', 'cache-control': 'no-store' } });
     }
-    const answer = textOf(result);
+    const answer = textOf(result) || await rescue();
     if (!answer) {
       // فشل النموذج: يُعاد الخصم ليبقى للطالب سؤاله.
       await refund();
