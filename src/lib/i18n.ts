@@ -386,6 +386,7 @@ const dict = {
   dashQuizzes: ['اختبارات أنهاها', 'Quizzes taken'], dashBest: ['أعلى نسبة', 'Best score'], dashWorst: ['أدنى نسبة', 'Lowest score'],
   dashNeedsRules: ['المحاضرات تحتاج نشر القواعد الأحدث (r15) ليراها المشرف', 'Lectures need the latest rules (r15) for admins to see them'],
   aiAssistant: ['المساعد الذكي', 'AI assistant'], aiAsk: ['اسأل المساعد', 'Ask the assistant'], aiPlaceholder: ['اكتب سؤالك', 'Type your question'], aiSend: ['أرسل', 'Send'], aiThinking: ['يفكر…', 'Thinking…'],
+  aiReadFile: ['اجعله يقرأ ملف المحاضرة', 'Let it read the lecture file'], aiFileReading: ['يقرأ الملف…', 'Reading the file…'], aiFileOn: ['يقرأ ملف المحاضرة', 'Reading the lecture file'], aiFileFail: ['تعذرت قراءة الملف (قد يكون صورة ممسوحة أو محمياً)', 'Could not read the file (it may be a scan or protected)'],
   aiLeft: ['تبقى لك اليوم', 'Left today'], aiNote: ['قد يخطئ المساعد، فتحقق من المهم من المحاضرة', 'The assistant can be wrong; check important points in the lecture'], aiEmpty: ['اسأل عن أي شيء في دراستك', 'Ask anything about your studies'],
   aiExplain: ['اشرح لي بتبسيط', 'Explain simply'], aiExample: ['أعطني مثالاً', 'Give me an example'], aiSteps: ['اشرح خطوة بخطوة', 'Explain step by step'], aiWhy: ['لماذا هذه هي الإجابة الصحيحة؟', 'Why is this the right answer?'], aiSummarize: ['لخّص لي هذا', 'Summarize this'], aiQuizMe: ['اختبرني بأسئلة قصيرة', 'Quiz me with short questions'],
   aiUnavailable: ['المساعد غير متاح الآن', 'The assistant is not available right now'],

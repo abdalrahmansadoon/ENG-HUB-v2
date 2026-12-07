@@ -6,7 +6,7 @@
 import { encrypt, newVapidKeys, unb64u, vapidHeader } from './crypto';
 import { firestore, verifyToken } from './google';
 import { noticeFor, type Lang, type Notice } from './events';
-import { cleanAsk, MODEL, PER_USER, run as runAi, TOTAL, type AiBinding } from './ai';
+import { call as callAi, cleanAsk, MODEL, PER_USER, relay, TOTAL, textOf, type AiBinding } from './ai';
 
 interface Statement {
   bind(...values: unknown[]): Statement;
@@ -262,15 +262,29 @@ export async function handle(request: Request, env: Env, now = Date.now(), defer
       await env.DB.prepare('UPDATE ai_usage SET n = n - 1 WHERE uid = ? AND day = ?').bind('*', day).run();
       return reply({ error: 'limit', limit: each }, 429);
     }
-    let answer = '';
-    try { answer = await runAi(env.AI, env.AI_MODEL || MODEL, ask); } catch (e) { console.error(e); }
+    const refund = () => env.DB.prepare('UPDATE ai_usage SET n = n - 1 WHERE uid IN (?1, ?2) AND day = ?3').bind(uid, '*', day).run();
+    const left = async () => {
+      const used = await env.DB.prepare('SELECT n FROM ai_usage WHERE uid = ? AND day = ?').bind(uid, day).first<{ n: number }>();
+      return Math.max(0, each - (used?.n ?? each));
+    };
+    let result: unknown = null;
+    try { result = await callAi(env.AI, env.AI_MODEL || MODEL, ask, body.stream === true); } catch (e) { console.error(e); }
+    if (body.stream === true) {
+      // بث: يصل الجواب قطعاً فلا ينتظر الطالب اكتماله. الخطأ بعد البدء يصل حدثاً أخيراً.
+      const stream = relay(result, async (text) => {
+        if (text) return { left: await left() };
+        await refund();
+        return { error: 'model' };
+      });
+      return new Response(stream, { headers: { ...cors, 'content-type': 'text/event-stream', 'cache-control': 'no-store' } });
+    }
+    const answer = textOf(result);
     if (!answer) {
       // فشل النموذج: يُعاد الخصم ليبقى للطالب سؤاله.
-      await env.DB.batch([env.DB.prepare('UPDATE ai_usage SET n = n - 1 WHERE uid IN (?1, ?2) AND day = ?3').bind(uid, '*', day)]);
+      await refund();
       return reply({ error: 'model' }, 502);
     }
-    const used = await env.DB.prepare('SELECT n FROM ai_usage WHERE uid = ? AND day = ?').bind(uid, day).first<{ n: number }>();
-    return reply({ answer, left: Math.max(0, each - (used?.n ?? each)) });
+    return reply({ answer, left: await left() });
   }
 
   if (route === '/unregister') {
