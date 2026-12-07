@@ -962,6 +962,29 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertFails(deleteDoc(at(sara(), 'profileInfo/sara')));
   });
 
+  it('محادثات المساعد: صاحبها يكتبها، والإدارة تقرأ فقط، وضبط الميزة للمشرف', async () => {
+    await assertSucceeds(getDoc(at(sara(), 'probe16/r16')));
+    const chat = { title: 'مشتقة', about: 'محاضرة 1', model: 'balanced', createdAt: 1000, updatedAt: 2000, messages: [{ role: 'user', content: 'س', at: 1000 }] };
+    await assertSucceeds(setDoc(at(sara(), 'users/sara/aiChats/c1'), chat));
+    await assertSucceeds(getDoc(at(sara(), 'users/sara/aiChats/c1')));
+    await assertSucceeds(getDoc(at(admin(), 'users/sara/aiChats/c1')));
+    await assertFails(getDoc(at(omar(), 'users/sara/aiChats/c1')));
+    await assertFails(setDoc(at(admin(), 'users/sara/aiChats/c2'), chat));
+    await assertFails(setDoc(at(omar(), 'users/sara/aiChats/c2'), chat));
+    await assertFails(deleteDoc(at(admin(), 'users/sara/aiChats/c1')));
+    await assertFails(setDoc(at(sara(), 'users/sara/aiChats/c3'), { ...chat, extra: 1 }));
+    await assertFails(setDoc(at(sara(), 'users/sara/aiChats/c3'), { ...chat, messages: Array.from({ length: 61 }, () => ({ role: 'user', content: 'س', at: 1 })) }));
+    await assertFails(setDoc(at(sara(), 'users/sara/aiChats/c3'), { ...chat, title: 'x'.repeat(121) }));
+    await assertSucceeds(deleteDoc(at(sara(), 'users/sara/aiChats/c1')));
+    // ضبط المساعد: يقرؤه الجميع ويكتبه المشرف فقط
+    const config = { enabled: false, models: ['fast'], perUser: 20, total: 150, notice: 'صيانة', by: 'boss', at: serverTimestamp() };
+    await assertSucceeds(setDoc(at(admin(), 'settings/ai'), config));
+    await assertSucceeds(getDoc(at(omar(), 'settings/ai')));
+    await assertFails(setDoc(at(omar(), 'settings/ai'), { ...config, by: 'omar' }));
+    await assertFails(setDoc(at(admin(), 'settings/ai'), { ...config, perUser: -1 }));
+    await assertFails(setDoc(at(admin(), 'settings/ai'), { ...config, extra: true }));
+  });
+
   it('أي مسار غير معرّف مرفوض', async () => {
     await assertFails(getDoc(doc(admin(), 'v2/other/subjects/calc')));
     await assertFails(setDoc(doc(admin(), 'whatever/x'), { a: 1 }));

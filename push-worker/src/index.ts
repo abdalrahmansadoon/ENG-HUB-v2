@@ -6,7 +6,7 @@
 import { encrypt, newVapidKeys, unb64u, vapidHeader } from './crypto';
 import { firestore, verifyToken } from './google';
 import { noticeFor, type Lang, type Notice } from './events';
-import { call as callAi, cleanAsk, FALLBACK, MODEL, PER_USER, relay, TOTAL, textOf, type AiBinding } from './ai';
+import { allowed, call as callAi, cleanAsk, FALLBACK, PER_USER, pick, readConfig, relay, TOTAL, textOf, type AiBinding } from './ai';
 
 interface Statement {
   bind(...values: unknown[]): Statement;
@@ -254,46 +254,53 @@ export async function handle(request: Request, env: Env, now = Date.now(), defer
     // أعضاء الدفعة وحدهم، كما في التسجيل.
     if (!(await db.canList('subjects'))) return reply({ error: 'member' }, 403);
     const day = new Date(now).toISOString().slice(0, 10);
-    const each = Number(env.AI_PER_USER) || PER_USER, all = Number(env.AI_TOTAL) || TOTAL;
-    // العدّ يسبق الاستدعاء: لا يُخصم رصيد لمن تجاوز حده، والإجمالي يحمي الرصيد المجاني كله.
-    const take = (who: string, cap: number) => env.DB.prepare('INSERT INTO ai_usage (uid, day, n) VALUES (?1, ?2, 1) ON CONFLICT(uid, day) DO UPDATE SET n = n + 1 WHERE n < ?3').bind(who, day, cap).run();
+    // ضبط الإدارة يُقرأ بصلاحية الطالب نفسه (لا مفاتيح عند الخادم)، ويسري فوراً دون نشر.
+    const config = readConfig(await db.get('settings/ai').catch(() => null));
+    if (!config.enabled) return reply({ error: 'disabled', notice: config.notice }, 403);
+    const each = config.perUser ?? (Number(env.AI_PER_USER) || PER_USER), all = config.total ?? (Number(env.AI_TOTAL) || TOTAL);
+    const chosen = allowed(pick(body.model, env.AI_MODEL), config.models);
+    if (!chosen) return reply({ error: 'disabled', notice: config.notice }, 403);
+    if (each < 1 || all < 1) return reply({ error: 'limit', limit: each }, 429);
+    // الثمن نقاط بحسب النموذج. العدّ يسبق الاستدعاء: لا يُخصم رصيد لمن تجاوز حده، والإجمالي يحمي الرصيد المجاني كله.
+    const cost = Math.min(chosen.weight, each, all);
+    const take = (who: string, cap: number) => env.DB.prepare('INSERT INTO ai_usage (uid, day, n) VALUES (?1, ?2, ?4) ON CONFLICT(uid, day) DO UPDATE SET n = n + ?4 WHERE n + ?4 <= ?3').bind(who, day, cap, cost).run();
     if (!(await take('*', all)).meta.changes) return reply({ error: 'busy' }, 503);
     if (!(await take(uid, each)).meta.changes) {
-      await env.DB.prepare('UPDATE ai_usage SET n = n - 1 WHERE uid = ? AND day = ?').bind('*', day).run();
+      await env.DB.prepare('UPDATE ai_usage SET n = n - ? WHERE uid = ? AND day = ?').bind(cost, '*', day).run();
       return reply({ error: 'limit', limit: each }, 429);
     }
-    const refund = () => env.DB.prepare('UPDATE ai_usage SET n = n - 1 WHERE uid IN (?1, ?2) AND day = ?3').bind(uid, '*', day).run();
+    const refund = () => env.DB.prepare('UPDATE ai_usage SET n = n - ?1 WHERE uid IN (?2, ?3) AND day = ?4').bind(cost, uid, '*', day).run();
     const left = async () => {
       const used = await env.DB.prepare('SELECT n FROM ai_usage WHERE uid = ? AND day = ?').bind(uid, day).first<{ n: number }>();
       return Math.max(0, each - (used?.n ?? each));
     };
-    const model = env.AI_MODEL || MODEL;
     let result: unknown = null;
-    try { result = await callAi(env.AI, model, ask, body.stream === true); } catch (e) { console.error(e); }
-    // النموذج الأساسي فشل أو لم يكتب جواباً (يستهلك حصته في التفكير مثلاً): نجرب الاحتياطي مرة واحدة.
+    try { result = await callAi(env.AI, chosen.id, ask, body.stream === true); } catch (e) { console.error(e); }
+    // النموذج المختار فشل أو لم يكتب جواباً (يستهلك حصته في التفكير مثلاً): نجرب الاحتياطي مرة واحدة.
     const rescue = async () => {
-      console.error('empty answer from', model);
-      if (model === FALLBACK || !env.AI) return '';
+      console.error('empty answer from', chosen.id);
+      if (chosen.id === FALLBACK || !env.AI) return '';
       try { return textOf(await callAi(env.AI, FALLBACK, ask, false)); } catch (e) { console.error(e); return ''; }
     };
     if (body.stream === true) {
       // بث: يصل الجواب قطعاً فلا ينتظر الطالب اكتماله. الخطأ بعد البدء يصل حدثاً أخيراً.
       const stream = relay(result, async (text) => {
-        if (text) return { left: await left() };
+        if (text) return { left: await left(), model: chosen.key };
         const late = await rescue();
-        if (late) return { left: await left(), late };
+        if (late) return { left: await left(), late, model: 'fast' };
         await refund();
         return { error: 'model' };
       });
       return new Response(stream, { headers: { ...cors, 'content-type': 'text/event-stream', 'cache-control': 'no-store' } });
     }
-    const answer = textOf(result) || await rescue();
+    let model = chosen.key, answer = textOf(result);
+    if (!answer) { answer = await rescue(); model = 'fast'; }
     if (!answer) {
-      // فشل النموذج: يُعاد الخصم ليبقى للطالب سؤاله.
+      // فشل النموذج: تُعاد النقاط ليبقى للطالب رصيده.
       await refund();
       return reply({ error: 'model' }, 502);
     }
-    return reply({ answer, left: await left() });
+    return reply({ answer, left: await left(), model });
   }
 
   if (route === '/unregister') {

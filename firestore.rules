@@ -1148,6 +1148,42 @@ service cloud.firestore {
           && request.resource.data.keys is list && request.resource.data.keys.size() <= 400;
       }
 
+      // مستند غير موجود؛ نجاح قراءته يعني أن قواعد سجل محادثات المساعد (r16) منشورة.
+      match /probe16/{docId} {
+        allow read: if signedIn();
+      }
+
+      // محادثات المساعد الذكي: محادثة كاملة في مستند، لصاحبها وحده.
+      match /users/{uid}/aiChats/{chatId} {
+        function validAiChat() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['title', 'about', 'model', 'createdAt', 'updatedAt', 'messages'])
+            && text(d.title, 0, 120)
+            && text(d.about, 0, 120)
+            && text(d.model, 0, 30)
+            && d.createdAt is number && d.updatedAt is number
+            && d.messages is list && d.messages.size() <= 60;
+        }
+        // من يدير الأعضاء يطلع على محادثات الطلاب (ويُعلَن ذلك للطالب في الصفحة)؛ لا يكتبها.
+        allow read: if isSelf(uid) || can('members');
+        allow delete: if isSelf(uid);
+        allow create, update: if isSelf(uid) && validAiChat();
+      }
+
+      // ضبط المساعد من الإدارة: يقرؤه الجميع (الواجهة والخادم)، ويكتبه المشرف الكامل.
+      match /settings/ai {
+        allow read: if signedIn();
+        allow write: if v2Admin()
+          && request.resource.data.keys().hasOnly(['enabled', 'models', 'perUser', 'total', 'notice', 'at', 'by'])
+          && request.resource.data.enabled is bool
+          && request.resource.data.models is list && request.resource.data.models.size() <= 8
+          && between(request.resource.data.perUser, 0, 1000)
+          && between(request.resource.data.total, 0, 10000)
+          && text(request.resource.data.notice, 0, 200)
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.at == request.time;
+      }
+
       // مستند غير موجود؛ نجاح قراءته يعني أن قراءة المشرف لتقدم الطالب في المحاضرات (r15) منشورة.
       match /probe15/{docId} {
         allow read: if signedIn();

@@ -6,7 +6,7 @@
 import { chromium } from 'playwright';
 
 const base = process.env.E2E_URL ?? 'http://localhost:4173';
-const routes = ['', 'tasks', 'subjects', 'subjects/calculus-1', 'subjects/calculus-1/items/i1', 'chat', 'chat/general', 'quizzes', 'profile', 'more', 'calendar', 'study', 'notes', 'cards', 'cards/review', 'files', 'stats', 'announcements', 'notifications', 'admin', 'admin?tab=members'];
+const routes = ['', 'tasks', 'subjects', 'subjects/calculus-1', 'subjects/calculus-1/items/i1', 'chat', 'chat/general', 'quizzes', 'profile', 'more', 'calendar', 'study', 'notes', 'cards', 'cards/review', 'files', 'stats', 'announcements', 'notifications', 'admin', 'admin?tab=members', 'admin?tab=ai'];
 const setups = [['light', 'ar', 390], ['dark', 'en', 320], ['light', 'ar', 1280]];
 const problems = [];
 const browser = await chromium.launch({ executablePath: process.env.E2E_CHROMIUM || undefined });

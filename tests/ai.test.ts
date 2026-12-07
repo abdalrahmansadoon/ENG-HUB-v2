@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { AiError, askAi, joinContext } from '../src/lib/ai';
 import { pickPages, platformSummary } from '../src/lib/aiContext';
+import { cleanChats, matches, MAX_TEXT, sections, titleOf, trimChat, type AiChat } from '../src/lib/aiChats';
+import { aiModels, modelOf } from '../src/lib/aiModels';
+import { parseBlocks, parseInline } from '../src/lib/markdown';
+import { MODELS } from '../push-worker/src/ai';
 
 const reply = (status: number, body: unknown) => (async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch;
 const req = { question: 'س', lang: 'ar' as const };
 
 describe('askAi', () => {
   it('يعيد الجواب وما تبقى', async () => {
-    expect(await askAi('t', req, reply(200, { answer: 'ج', left: 3 }))).toEqual({ answer: 'ج', left: 3 });
+    expect(await askAi('t', req, reply(200, { answer: 'ج', left: 3 }))).toMatchObject({ answer: 'ج', left: 3 });
   });
   it('يحول حالات الخادم إلى رموز', async () => {
     for (const [status, code] of [[401, 'auth'], [403, 'member'], [429, 'limit'], [501, 'off'], [503, 'busy'], [502, 'model'], [500, 'model']] as const) {
@@ -31,7 +35,7 @@ describe('askAi بثاً', () => {
   it('يجمع القطع ويبلغ بالتقدم ثم ما تبقى', async () => {
     const seen: string[] = [];
     const r = await askAi('t', req, stream(['data: {"t":"مر"}\n\ndata: {"t":"ح', 'با"}\n\ndata: {"done":true,"left":7}\n\n']), (x) => seen.push(x));
-    expect(r).toEqual({ answer: 'مرحبا', left: 7 });
+    expect(r).toMatchObject({ answer: 'مرحبا', left: 7 });
     expect(seen).toEqual(['مر', 'مرحبا']);
   });
   it('حدث الخطأ الأخير أو البث الفارغ يعطي model', async () => {
@@ -79,5 +83,63 @@ describe('سياق المنصة', () => {
     const out = pickPages(big, 'المعادلة', 100);
     expect(out).toContain('[صفحة 2]');
     expect(out).not.toContain('[صفحة 1]');
+  });
+});
+
+describe('ماركداون الإجابات', () => {
+  it('عناوين وقوائم وكود ومعادلة مستقلة', () => {
+    const blocks = parseBlocks('## الحل\nنص أول\nسطر ثان\n\n- أ\n- ب\n\n1. واحد\n2) اثنان\n\n```py\nx = 1\n```\n$$\nx^2\n$$\n> اقتباس\n---');
+    expect(blocks).toEqual([
+      { type: 'h', level: 2, text: 'الحل' },
+      { type: 'p', text: 'نص أول\nسطر ثان' },
+      { type: 'ul', items: ['أ', 'ب'] },
+      { type: 'ol', items: ['واحد', 'اثنان'] },
+      { type: 'code', text: 'x = 1', lang: 'py' },
+      { type: 'math', text: 'x^2' },
+      { type: 'quote', text: 'اقتباس' },
+      { type: 'hr' },
+    ]);
+  });
+  it('الكود المفتوح بلا إغلاق لا يبتلع الصفحة ولا يسقط', () => {
+    expect(parseBlocks('```\na\nb')).toEqual([{ type: 'code', text: 'a\nb', lang: '' }]);
+    expect(parseBlocks('')).toEqual([]);
+  });
+  it('تأكيد داخل السطر مع حماية المعادلات', () => {
+    expect(parseInline('هذا **مهم** و *مائل* و `x`')).toEqual([
+      { type: 'text', value: 'هذا ' }, { type: 'b', value: 'مهم' }, { type: 'text', value: ' و ' }, { type: 'i', value: 'مائل' }, { type: 'text', value: ' و ' }, { type: 'code', value: 'x' },
+    ]);
+    expect(parseInline('القيمة $a*b*c$ هنا')).toEqual([{ type: 'text', value: 'القيمة ' }, { type: 'math', value: 'a*b*c' }, { type: 'text', value: ' هنا' }]);
+    expect(parseInline('**قانون $F=ma$**')).toEqual([{ type: 'b', value: 'قانون $F=ma$' }]);
+  });
+  it('HTML يبقى نصاً', () => {
+    expect(parseInline('<img src=x onerror=1>')).toEqual([{ type: 'text', value: '<img src=x onerror=1>' }]);
+  });
+});
+
+describe('سجل المحادثات', () => {
+  const chat = (id: string, at: number, content = 'س'): AiChat => ({ id, title: id, about: '', model: 'balanced', createdAt: at, updatedAt: at, messages: [{ role: 'user', content, at }] });
+  it('القص: الأحدث فقط، والنص مقصوص، وتبدأ بسؤال', () => {
+    const messages = Array.from({ length: 70 }, (_, i) => ({ role: (i % 2 ? 'assistant' : 'user') as 'user' | 'assistant', content: 'ا'.repeat(7000), at: i }));
+    const out = trimChat({ ...chat('a', 1), messages });
+    expect(out.messages.length).toBeLessThanOrEqual(60);
+    expect(out.messages[0].role).toBe('user');
+    expect(out.messages.every((m) => m.content.length === MAX_TEXT)).toBe(true);
+  });
+  it('تنظيف المخزَّن: التالف يسقط والمرتب بالأحدث', () => {
+    const out = cleanChats([chat('old', 1), null, { id: 'x' }, { id: 'bad', messages: 5 }, chat('new', 9), { ...chat('mix', 5), messages: [{ role: 'system', content: 'ز' }, { role: 'user', content: 'س', at: 5 }] }]);
+    expect(out.map((c) => c.id)).toEqual(['new', 'mix', 'old']);
+    expect(out[1].messages).toHaveLength(1);
+    expect(cleanChats('nope')).toEqual([]);
+  });
+  it('التجميع بالأيام والبحث بالنص', () => {
+    const now = new Date(2026, 11, 7, 15).getTime(), day = 86_400_000;
+    const list = [chat('t', now - 1000), chat('w', now - 3 * day), chat('o', now - 30 * day, 'تكامل')];
+    expect(sections(list, now).map((g) => [g.section, g.chats.map((c) => c.id)])).toEqual([['today', ['t']], ['week', ['w']], ['older', ['o']]]);
+    expect(list.filter((c) => matches(c, 'تكامل')).map((c) => c.id)).toEqual(['o']);
+    expect(titleOf('  سطر\n\nطويل  ')).toBe('سطر طويل');
+  });
+  it('مفاتيح النماذج وتكلفتها تطابق الخادم', () => {
+    expect(aiModels.map((m) => [m.key, m.cost])).toEqual(Object.entries(MODELS).map(([k, v]) => [k, v.weight]));
+    expect(modelOf('???').key).toBe('balanced');
   });
 });

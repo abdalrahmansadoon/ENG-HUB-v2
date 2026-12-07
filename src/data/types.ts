@@ -209,6 +209,8 @@ export type MemberStatus = 'pending' | 'active' | 'suspended';
 export interface Member { id: string; status: MemberStatus; name: string; email: string; at: number; by: string }
 /** صلاحيات المشرف المساعد. subjects الفارغة تعني كل المواد. */
 export interface Staff { id: string; name: string; perms: Perm[]; subjects: string[]; at: number; by: string }
+/** ضبط المساعد الذكي من الإدارة. غيابه = كل شيء مفعّل بالحدود الافتراضية. */
+export interface AiSettings { id: string; enabled: boolean; models: string[]; perUser: number; total: number; notice: string; at: number; by: string }
 export interface AccessSettings { id: string; approval: boolean; at: number; by: string }
 export const logActions = [
   'member.activate', 'member.suspend', 'member.remove', 'staff.save', 'staff.remove', 'access.on', 'access.off',

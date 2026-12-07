@@ -5,14 +5,48 @@
 export interface AiBinding { run(model: string, input: unknown): Promise<unknown> }
 export type Turn = { role: 'user' | 'assistant'; content: string };
 
-/** لا يفكر قبل الجواب فيأتي سريعاً، والعربية من لغاته الرسمية. يُبدَّل من المتغير AI_MODEL. */
-export const MODEL = '@cf/meta/llama-4-scout-17b-16e-instruct';
-/** أسئلة الطالب في اليوم، وإجمالي الطلاب في اليوم؛ كلاهما يُعدَّل من vars دون تعديل الكود. */
-/** إن أعاد النموذج الأساسي جواباً فارغاً (أو رفضه) يُجرَّب هذا مرة واحدة. */
-export const FALLBACK = '@cf/google/gemma-4-26b-a4b-it';
-export const PER_USER = 15;
-export const TOTAL = 100;
-const QUESTION = 1000, CONTEXT = 12000, TURN = 1500, TURNS = 6, ANSWER = 1000;
+/**
+ * النماذج التي يختار منها الطالب بمفتاحها، فلا يُقبل اسم نموذج من الواجهة (التكلفة بيد الخادم).
+ * weight = كم نقطة يخصم السؤال من رصيد الطالب والإجمالي اليومي؛ النقطة نحو 35 «neuron» من الرصيد المجاني (10000 يومياً).
+ */
+export const MODELS: Record<string, { id: string; weight: number }> = {
+  fast: { id: '@cf/google/gemma-4-26b-a4b-it', weight: 1 },
+  qwen: { id: '@cf/qwen/qwen3-30b-a3b-fp8', weight: 1 },
+  balanced: { id: '@cf/meta/llama-4-scout-17b-16e-instruct', weight: 3 },
+  strong: { id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', weight: 5 },
+};
+export const DEFAULT_MODEL = 'balanced';
+/** إن أعاد النموذج المختار جواباً فارغاً (أو رفضه) يُجرَّب هذا مرة واحدة. */
+export const FALLBACK = MODELS.fast.id;
+/** نقاط الطالب في اليوم، وإجمالي الطلاب في اليوم؛ كلاهما يُعدَّل من vars دون تعديل الكود. */
+export const PER_USER = 40;
+export const TOTAL = 280;
+
+/** ما تضبطه الإدارة في settings/ai؛ غيابه (أو قواعد قديمة تمنع قراءته) يعني الافتراضي: كل شيء مفعّل. */
+export interface AiConfig { enabled: boolean; models: string[] | null; perUser?: number; total?: number; notice: string }
+export function readConfig(doc: Record<string, unknown> | null): AiConfig {
+  const n = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined);
+  const models = Array.isArray(doc?.models) ? doc.models.filter((m): m is string => typeof m === 'string' && Object.hasOwn(MODELS, m)) : null;
+  return { enabled: doc?.enabled !== false, models, perUser: n(doc?.perUser), total: n(doc?.total), notice: typeof doc?.notice === 'string' ? doc.notice.slice(0, 200) : '' };
+}
+
+/** النموذج المطلوب إن سمحت به الإدارة، وإلا أول مسموح (الافتراضي أولاً)؛ null إن أُغلقت كلها. */
+export function allowed(want: ReturnType<typeof pick>, models: string[] | null): ReturnType<typeof pick> | null {
+  if (!models) return want;
+  if (want.key && models.includes(want.key)) return want;
+  const key = models.includes(DEFAULT_MODEL) ? DEFAULT_MODEL : Object.keys(MODELS).find((k) => models.includes(k));
+  return key ? { key, ...MODELS[key] } : null;
+}
+
+/** مفتاح الطلب إن كان معروفاً؛ وإلا المتغير AI_MODEL (مفتاح أو اسم كامل)؛ وإلا الافتراضي. */
+export function pick(key: unknown, fromEnv?: string): { key: string; id: string; weight: number } {
+  const known = (k: unknown) => (typeof k === 'string' && Object.hasOwn(MODELS, k) ? k : '');
+  const k = known(key) || known(fromEnv) || Object.keys(MODELS).find((x) => MODELS[x].id === fromEnv) || '';
+  if (k) return { key: k, ...MODELS[k] };
+  return fromEnv ? { key: '', id: fromEnv, weight: MODELS[DEFAULT_MODEL].weight } : { key: DEFAULT_MODEL, ...MODELS[DEFAULT_MODEL] };
+}
+/** المحادثة كلها تُرسل مع كل سؤال ليكملها أي نموذج يختاره الطالب؛ الأقدم يُقص إن زاد الحجم. */
+const QUESTION = 1000, CONTEXT = 12000, TURN = 4000, TURNS = 30, HISTORY = 24000, ANSWER = 1000;
 
 const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
@@ -20,11 +54,16 @@ const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slic
 export function cleanAsk(body: Record<string, unknown>): { question: string; context: string; history: Turn[]; lang: 'ar' | 'en' } | null {
   const question = clip(body.question, QUESTION);
   if (!question) return null;
-  const history = (Array.isArray(body.history) ? body.history : []).slice(-TURNS).flatMap((t: unknown): Turn[] => {
+  let history = (Array.isArray(body.history) ? body.history : []).slice(-TURNS).flatMap((t: unknown): Turn[] => {
     const { role, content } = (t ?? {}) as Record<string, unknown>;
     const text = clip(content, TURN);
     return (role === 'user' || role === 'assistant') && text ? [{ role, content: text }] : [];
   });
+  let size = 0, from = history.length;
+  while (from > 0 && size + history[from - 1].content.length <= HISTORY) size += history[--from].content.length;
+  history = history.slice(from);
+  // المحادثة تبدأ بسؤال لا بجواب مقطوع.
+  while (history[0]?.role === 'assistant') history.shift();
   return { question, context: clip(body.context, CONTEXT), history, lang: body.lang === 'en' ? 'en' : 'ar' };
 }
 
@@ -70,7 +109,7 @@ const line = (v: unknown) => new TextEncoder().encode(`data: ${JSON.stringify(v)
  * يحوّل بث النموذج إلى أحداث بسيطة {t} ثم {done,left} أو {error}، فيرى الطالب الجواب وهو يُكتب.
  * finish يُستدعى مرة واحدة بالنص الكامل (يعيد الخصم إن كان فارغاً) ويعيد ما يُرسل في الحدث الأخير.
  */
-export function relay(source: unknown, finish: (text: string) => Promise<{ error: string } | { left: number; late?: string }>): ReadableStream<Uint8Array> {
+export function relay(source: unknown, finish: (text: string) => Promise<{ error: string } | { left: number; late?: string; model?: string }>): ReadableStream<Uint8Array> {
   return new ReadableStream<Uint8Array>({
     async start(out) {
       let all = '';

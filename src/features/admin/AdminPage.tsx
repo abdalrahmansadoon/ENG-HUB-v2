@@ -1,16 +1,18 @@
 import ErrorLog from '../errors/ErrorLog';
 import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../../data/context';
+import { aiConfigured } from '../../lib/ai';
 import { Empty, PageHead, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import ActivityLog from './ActivityLog';
+import AiAdmin from './AiAdmin';
 import Members from './Members';
 import Overview from './Overview';
 import Reports from './Reports';
 import Site from './Site';
 import { useDirectory } from './useDirectory';
 
-const tabKeys = { overview: 'overview', site: 'tabSite', members: 'tabMembers', reports: 'tabReports', log: 'tabLog' } as const;
+const tabKeys = { overview: 'overview', site: 'tabSite', members: 'tabMembers', reports: 'tabReports', ai: 'tabAi', log: 'tabLog' } as const;
 export type AdminTab = keyof typeof tabKeys;
 
 export default function AdminPage() {
@@ -27,7 +29,7 @@ function Panel() {
   const { t } = usePrefs();
   const [params, setParams] = useSearchParams();
   const directory = useDirectory();
-  const tabs = (Object.keys(tabKeys) as AdminTab[]).filter((x) => (x === 'reports' ? can('content') || can('chat') : x === 'log' ? isAdmin : true));
+  const tabs = (Object.keys(tabKeys) as AdminTab[]).filter((x) => (x === 'reports' ? can('content') || can('chat') : x === 'log' ? isAdmin : x === 'ai' ? aiConfigured : true));
   const tab = tabs.find((x) => x === params.get('tab')) ?? 'overview';
   const open = (next: AdminTab, filter?: string) => setParams({ ...(next === 'overview' ? {} : { tab: next }), ...(filter ? { show: filter } : {}) }, { replace: true });
   return (
@@ -43,6 +45,7 @@ function Panel() {
       {tab === 'site' && <Site />}
       {tab === 'members' && <Members directory={directory} />}
       {tab === 'reports' && <Reports />}
+      {tab === 'ai' && <AiAdmin directory={directory} />}
       {tab === 'log' && <><ActivityLog /><ErrorLog /></>}
     </>
   );

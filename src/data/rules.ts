@@ -36,6 +36,7 @@ export function useRules() {
   const thirteenth = useProbe('probe13/r13', 'enghub.rules13');
   const fourteenth = useProbe('probe14/r14', 'enghub.rules14');
   const fifteenth = useProbe('probe15/r15', 'enghub.rules15');
+  const sixteenth = useProbe('probe16/r16', 'enghub.rules16');
   // كل إصدار يتضمن ما قبله.
   const rules6 = sixth.ok || seventh.ok;
   const rules5 = fifth.ok || rules6;
@@ -48,13 +49,14 @@ export function useRules() {
     rules5, rules5Old: fifth.refused,
     rules6, rules6Old: sixth.refused,
     rules7: seventh.ok, rules7Old: seventh.refused,
-    rules8: eighth.ok || ninth.ok || tenth.ok || eleventh.ok || twelfth.ok || thirteenth.ok || fourteenth.ok || fifteenth.ok, rules8Old: eighth.refused,
-    rules9: ninth.ok || tenth.ok || eleventh.ok || twelfth.ok || thirteenth.ok || fourteenth.ok || fifteenth.ok, rules9Old: ninth.refused,
-    rules10: tenth.ok || eleventh.ok || twelfth.ok || thirteenth.ok || fourteenth.ok || fifteenth.ok, rules10Old: tenth.refused,
-    rules11: eleventh.ok || twelfth.ok || thirteenth.ok || fourteenth.ok || fifteenth.ok, rules11Old: eleventh.refused,
-    rules12: twelfth.ok || thirteenth.ok || fourteenth.ok || fifteenth.ok, rules12Old: twelfth.refused,
-    rules13: thirteenth.ok || fourteenth.ok || fifteenth.ok, rules13Old: thirteenth.refused,
-    rules14: fourteenth.ok || fifteenth.ok, rules14Old: fourteenth.refused,
-    rules15: fifteenth.ok, rules15Old: fifteenth.refused,
+    rules8: eighth.ok || ninth.ok || tenth.ok || eleventh.ok || twelfth.ok || thirteenth.ok || fourteenth.ok || fifteenth.ok || sixteenth.ok, rules8Old: eighth.refused,
+    rules9: ninth.ok || tenth.ok || eleventh.ok || twelfth.ok || thirteenth.ok || fourteenth.ok || fifteenth.ok || sixteenth.ok, rules9Old: ninth.refused,
+    rules10: tenth.ok || eleventh.ok || twelfth.ok || thirteenth.ok || fourteenth.ok || fifteenth.ok || sixteenth.ok, rules10Old: tenth.refused,
+    rules11: eleventh.ok || twelfth.ok || thirteenth.ok || fourteenth.ok || fifteenth.ok || sixteenth.ok, rules11Old: eleventh.refused,
+    rules12: twelfth.ok || thirteenth.ok || fourteenth.ok || fifteenth.ok || sixteenth.ok, rules12Old: twelfth.refused,
+    rules13: thirteenth.ok || fourteenth.ok || fifteenth.ok || sixteenth.ok, rules13Old: thirteenth.refused,
+    rules14: fourteenth.ok || fifteenth.ok || sixteenth.ok, rules14Old: fourteenth.refused,
+    rules15: fifteenth.ok || sixteenth.ok, rules15Old: fifteenth.refused,
+    rules16: sixteenth.ok, rules16Old: sixteenth.refused,
   };
 }

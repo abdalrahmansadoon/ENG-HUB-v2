@@ -5,7 +5,7 @@ import { Avatar, PageHead } from '../ui/kit';
 import { usePrefs } from '../ui/prefs';
 import { useJoinRequests } from './admin/useJoinRequests';
 import { useInbox } from './inbox/inbox';
-import { aiConfigured } from '../lib/ai';
+import { useAiSettings } from './ai/useAiSettings';
 
 /** كل أقسام التطبيق على الهاتف، حيث لا يتسع شريط التنقل لها. */
 export default function MorePage() {
@@ -13,9 +13,10 @@ export default function MorePage() {
   const requests = useJoinRequests();
   const { t, lang, setLang, dark, setTheme } = usePrefs();
   const { unread } = useInbox();
+  const ai = useAiSettings();
   const links = [
     ['/calendar', 'calendar', CalendarDays], ['/study', 'study', Timer], ['/notes', 'notes', NotebookPen], ['/cards', 'flashcards', Layers],
-    ...(aiConfigured ? [['/assistant', 'aiAssistant', Sparkles] as const] : []),
+    ...(ai.enabled ? [['/assistant', 'aiAssistant', Sparkles] as const] : []),
     ['/quizzes', 'quizzes', ClipboardList], ['/files', 'files', FolderOpen], ['/stats', 'stats', ChartColumn], ['/announcements', 'announcements', Megaphone], ['/notifications', 'notifications', Bell],
   ] as const;
   return (

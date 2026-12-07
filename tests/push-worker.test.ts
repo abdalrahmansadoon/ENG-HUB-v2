@@ -111,7 +111,7 @@ describe('مساعد الدراسة', () => {
   it('يجيب العضو ويعد ما تبقى له', async () => {
     const r = await ask('sara', { question: 'اشرح', context: 'محاضرة 1', lang: 'ar' });
     expect(r.status).toBe(200);
-    expect(r.body).toEqual({ answer: 'الجواب', left: 14 });
+    expect(r.body).toEqual({ answer: 'الجواب', left: 37, model: 'balanced' });
     expect(calls[0].input.messages[0].content).toContain('محاضرة 1');
     expect(calls[0].input.messages.at(-1)).toEqual({ role: 'user', content: 'اشرح' });
   });
@@ -127,29 +127,29 @@ describe('مساعد الدراسة', () => {
     expect(calls).toHaveLength(0);
   });
   it('حد الطالب اليومي، ولا يتأثر به غيره', async () => {
-    env.AI_PER_USER = '2';
+    env.AI_PER_USER = '6';
     expect((await ask('sara')).status).toBe(200);
     expect((await ask('sara')).status).toBe(200);
     const over = await ask('sara');
     expect(over.status).toBe(429);
-    expect(over.body.limit).toBe(2);
+    expect(over.body.limit).toBe(6);
     expect((await ask('omar')).status).toBe(200);
     expect(calls).toHaveLength(3);
   });
   it('الحد الإجمالي يحمي الرصيد المجاني', async () => {
-    env.AI_TOTAL = '2';
+    env.AI_TOTAL = '6';
     await ask('sara'); await ask('omar');
     expect((await ask('ali')).status).toBe(503);
-    // من رُفض بسبب الإجمالي لا يُحسب عليه سؤال
-    env.AI_TOTAL = '5';
-    expect((await ask('ali')).body.left).toBe(14);
+    // من رُفض بسبب الإجمالي لا تُحسب عليه نقاط
+    env.AI_TOTAL = '9';
+    expect((await ask('ali')).body.left).toBe(37);
   });
   it('فشل النموذج يعيد السؤال لصاحبه', async () => {
     env.AI = { run: async () => { throw new Error('boom'); } };
     vi.spyOn(console, 'error').mockImplementation(() => {});
     expect((await ask('sara')).status).toBe(502);
     env.AI = { run: async () => ({ response: 'ok' }) };
-    expect((await ask('sara')).body.left).toBe(14);
+    expect((await ask('sara')).body.left).toBe(37);
   });
   it('يرسل خيار إيقاف التفكير، ويعيد المحاولة بدونه إن رفضه النموذج', async () => {
     const seen: unknown[] = [];
@@ -167,7 +167,7 @@ describe('مساعد الدراسة', () => {
     const response = await handle(new Request('https://push.test/ask', { method: 'POST', headers, body: JSON.stringify({ question: 'س', stream: true }) }), env, NOW);
     expect(response.headers.get('content-type')).toBe('text/event-stream');
     const events = (await response.text()).split('\n\n').filter(Boolean).map((r) => JSON.parse(r.slice(6)));
-    expect(events).toEqual([{ t: 'مر' }, { t: 'حبا' }, { done: true, left: 14 }]);
+    expect(events).toEqual([{ t: 'مر' }, { t: 'حبا' }, { done: true, left: 37, model: 'balanced' }]);
     expect((calls[0].input as unknown as { stream: boolean }).stream).toBe(true);
   });
   it('بث بلا نص يعيد السؤال لصاحبه ويرسل خطأ', async () => {
@@ -176,7 +176,7 @@ describe('مساعد الدراسة', () => {
     const response = await handle(new Request('https://push.test/ask', { method: 'POST', headers, body: JSON.stringify({ question: 'س', stream: true }) }), env, NOW);
     expect(JSON.parse((await response.text()).trim().slice(6))).toEqual({ done: true, error: 'model' });
     env.AI = { run: async () => ({ response: 'ok' }) };
-    expect((await ask('sara')).body.left).toBe(14);
+    expect((await ask('sara')).body.left).toBe(37);
   });
   it('إن فشل النموذج الأساسي يجرّب الاحتياطي، بثاً وبدونه', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -184,12 +184,70 @@ describe('مساعد الدراسة', () => {
     env.AI = { run: async (m) => { used.push(m); return m.includes('llama-4') ? { response: '' } : { response: 'من الاحتياطي' }; } };
     const plain = await ask('sara');
     expect(plain.body.answer).toBe('من الاحتياطي');
-    expect(plain.body.left).toBe(14);
+    expect(plain.body.left).toBe(37);
     const headers = { origin: ORIGIN, authorization: `Bearer ${await token('sara')}` };
     env.AI = { run: async (m) => (m.includes('llama-4') ? new ReadableStream<Uint8Array>({ start(c) { c.close(); } }) : { response: 'بث احتياطي' }) };
     const r = await handle(new Request('https://push.test/ask', { method: 'POST', headers, body: JSON.stringify({ question: 'س', stream: true }) }), env, NOW);
-    expect((await r.text()).split('\n\n').filter(Boolean).map((x) => JSON.parse(x.slice(6)))).toEqual([{ t: 'بث احتياطي' }, { done: true, left: 13 }]);
+    expect((await r.text()).split('\n\n').filter(Boolean).map((x) => JSON.parse(x.slice(6)))).toEqual([{ t: 'بث احتياطي' }, { done: true, left: 34, model: 'fast' }]);
     expect(used).toEqual(['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/google/gemma-4-26b-a4b-it']);
+  });
+  it('الطالب يختار النموذج بمفتاحه، والثمن بحسبه، والاسم الغريب يُهمل', async () => {
+    const r = await ask('sara', { question: 'س', model: 'strong' });
+    expect(calls[0].model).toBe('@cf/meta/llama-3.3-70b-instruct-fp8-fast');
+    expect(r.body).toMatchObject({ left: 35, model: 'strong' });
+    const cheap = await ask('sara', { question: 'س', model: 'fast' });
+    expect(calls[1].model).toBe('@cf/google/gemma-4-26b-a4b-it');
+    expect(cheap.body.left).toBe(34);
+    // اسم نموذج من الواجهة لا يُقبل: يعود الافتراضي
+    await ask('sara', { question: 'س', model: '@cf/meta/llama-3.1-405b' });
+    expect(calls[2].model).toBe('@cf/meta/llama-4-scout-17b-16e-instruct');
+  });
+  it('النموذج الأغلى من رصيد الطالب المتبقي يُرفض دون خصم', async () => {
+    env.AI_PER_USER = '4';
+    expect((await ask('sara', { question: 'س', model: 'balanced' })).body.left).toBe(1);
+    expect((await ask('sara', { question: 'س', model: 'balanced' })).status).toBe(429);
+    expect((await ask('sara', { question: 'س', model: 'fast' })).body.left).toBe(0);
+  });
+  it('تبديل النموذج وسط المحادثة: الجديد يتسلم المحادثة كاملة ثم يجيب', async () => {
+    const history = [{ role: 'user', content: 'ما التفاضل؟' }, { role: 'assistant', content: 'معدل التغير' }, { role: 'user', content: 'مثال' }, { role: 'assistant', content: 'سرعة' }];
+    await ask('sara', { question: 'وماذا بعد؟', history, model: 'strong' });
+    expect(calls[0].input.messages.slice(1).map((m) => m.content)).toEqual(['ما التفاضل؟', 'معدل التغير', 'مثال', 'سرعة', 'وماذا بعد؟']);
+  });
+  it('المحادثة الطويلة تُقص من أولها وتبدأ بسؤال', async () => {
+    const history = Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: `${i}`.padEnd(3900, 'ج') }));
+    await ask('sara', { question: 'س', history });
+    const sent = calls[0].input.messages.slice(1, -1);
+    expect(sent.reduce((n, m) => n + m.content.length, 0)).toBeLessThanOrEqual(24000);
+    expect(sent[0].role).toBe('user');
+    expect(sent.at(-1)!.content.startsWith('19')).toBe(true);
+  });
+  it('تعطيل الإدارة للمساعد يوقفه فوراً مع رسالتها، دون خصم', async () => {
+    docs['settings/ai'] = { enabled: false, notice: 'الميزة متوقفة للصيانة' };
+    const r = await ask('sara');
+    expect(r.status).toBe(403);
+    expect(r.body).toMatchObject({ error: 'disabled', notice: 'الميزة متوقفة للصيانة' });
+    expect(calls).toHaveLength(0);
+    docs['settings/ai'] = { enabled: true };
+    expect((await ask('sara')).body.left).toBe(37);
+  });
+  it('الإدارة تحجب نماذج: الطالب يُحوَّل لأول مسموح، وإن أُغلقت كلها يتوقف', async () => {
+    docs['settings/ai'] = { enabled: true, models: ['fast', 'qwen'] };
+    const r = await ask('sara', { question: 'س', model: 'strong' });
+    expect(calls[0].model).toBe('@cf/google/gemma-4-26b-a4b-it');
+    expect(r.body).toMatchObject({ model: 'fast', left: 39 });
+    docs['settings/ai'] = { enabled: true, models: [] };
+    expect((await ask('sara')).status).toBe(403);
+  });
+  it('حدود الإدارة تتقدم على vars، وصفر يوقف', async () => {
+    env.AI_PER_USER = '40';
+    docs['settings/ai'] = { enabled: true, perUser: 4, total: 100 };
+    expect((await ask('sara', { question: 'س', model: 'balanced' })).body.left).toBe(1);
+    expect((await ask('sara', { question: 'س', model: 'balanced' })).status).toBe(429);
+    docs['settings/ai'] = { enabled: true, perUser: 0 };
+    expect((await ask('omar')).status).toBe(429);
+  });
+  it('لا قراءة لضبط الإدارة (قواعد قديمة): يعمل بالافتراضي', async () => {
+    expect((await ask('sara')).status).toBe(200);
   });
   it('بلا ربط للذكاء الاصطناعي يعيد 501', async () => {
     delete env.AI;
