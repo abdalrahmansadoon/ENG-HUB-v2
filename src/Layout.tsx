@@ -1,8 +1,9 @@
-import { Bell, BookOpen, CalendarDays, ChartColumn, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, MessagesSquare, Moon, NotebookPen, Search, ShieldCheck, Sun, Timer } from 'lucide-react';
+import { Bell, BookOpen, CalendarDays, ChartColumn, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, Lightbulb, MessagesSquare, Moon, NotebookPen, Search, ShieldCheck, Sun, Timer } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useBackend, useSession } from './data/context';
 import { useJoinRequests } from './features/admin/useJoinRequests';
+import { useAiSettings } from './features/ai/useAiSettings';
 import { useChat } from './features/chat/ChatProvider';
 import { useInbox } from './features/inbox/inbox';
 import { useErrorLog } from './features/errors/useErrorLog';
@@ -19,7 +20,7 @@ import { usePrefs } from './ui/prefs';
 
 const SearchDialog = lazy(() => import('./features/search/SearchDialog'));
 /** أقسام تظهر على الهاتف تحت «المزيد». */
-const underMore = /^\/(more|admin|calendar|study|notes|cards|files|quizzes|stats|announcements|notifications|profile)(\/|$)/;
+const underMore = /^\/(more|assistant|admin|calendar|study|notes|cards|files|quizzes|stats|announcements|notifications|profile)(\/|$)/;
 
 export default function Layout() {
   const { demo } = useBackend();
@@ -35,6 +36,7 @@ export default function Layout() {
   const requests = useJoinRequests();
   const { unreadChats } = useChat();
   const main = useRef<HTMLElement>(null);
+  const ai = useAiSettings();
   useUsage();
   useErrorLog();
   // اتجاه آخر انتقال، يُحسب أثناء الرسم ليظهر من أول إطار، ويزول بعد انتهاء الحركة.
@@ -82,6 +84,8 @@ export default function Layout() {
   const chatLink = { to: '/chat', label: t('chat'), Icon: MessagesSquare, badge: unreadChats };
   const calendar = { to: '/calendar', label: t('calendar'), Icon: CalendarDays, badge: 0 };
   const study = { to: '/study', label: t('study'), Icon: Timer, badge: 0 };
+  // نبراس في الشريط الجانبي (الحاسوب) وتحت «المزيد» (الهاتف)، لمن لم توقفه الإدارة.
+  const assistantLink = { to: '/assistant', label: t('aiName'), Icon: Lightbulb, badge: 0 };
   const tools = [
     { to: '/files', label: t('files'), Icon: FolderOpen, badge: 0 },
     { to: '/notes', label: t('notes'), Icon: NotebookPen, badge: 0 },
@@ -104,7 +108,7 @@ export default function Layout() {
       <aside className="side mat">
         <Link to="/" className="brand" dir="ltr"><img src="./icon.svg" alt="" width="38" height="38" />ENG HUB</Link>
         <nav aria-label={t('mainNav')}>
-          {links([home, taskLink, calendar, study, subjects, quizzes, chatLink])}
+          {links([home, taskLink, calendar, study, subjects, quizzes, chatLink, ...(ai.enabled ? [assistantLink] : [])])}
           <hr />
           {links(tools)}
         </nav>
@@ -117,6 +121,7 @@ export default function Layout() {
         <header className="appbar">
           <Link to="/" className="brand" dir="ltr"><img src="./icon.svg" alt="" width="32" height="32" />ENG HUB</Link>
           <div className="appbar-actions">
+            {ai.enabled && <Link to="/assistant" className="icon-btn plain ai-launch wide-only" aria-label={t('aiAsk')} title={t('aiAsk')}><Lightbulb size={20} aria-hidden /></Link>}
             <QuickAdd />
             <button className="icon-btn plain search-btn" aria-label={t('search')} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}>
               <Search size={20} aria-hidden /><span aria-hidden="true">{t('search')}</span><kbd aria-hidden="true" dir="ltr">Ctrl K</kbd>

@@ -75,7 +75,7 @@ export function cleanAsk(body: Record<string, unknown>): { question: string; con
 export function messages(ask: NonNullable<ReturnType<typeof cleanAsk>>): { role: string; content: string | { type: string; text?: string; image_url?: { url: string } }[] }[] {
   const language = ask.lang === 'en' ? 'English' : 'Arabic (Egyptian students; use clear Modern Standard Arabic, keep technical terms and equations in English/LaTeX as in the course)';
   const system = [
-    'You are the study assistant of ENG HUB, a study app for first-year (preparatory) engineering students at Cairo University.',
+    'You are Nibras (نبراس, "the lamp that lights the way"), the study companion built into ENG HUB, a study app for first-year (preparatory) engineering students at Cairo University. If asked who you are, say you are Nibras.',
     `Answer in ${language}. Be accurate, short, and step by step; explain the idea before the result.`,
     'The CONTEXT below comes from the app itself: the student\'s subjects, tasks, lectures, and the page they are on (a lecture and its file text, a quiz question, a note). Rely on it and quote it; it is real data, not an example. If the context does not contain the answer and you are not sure, say so instead of guessing.',
     'Do not give the final answer to a graded quiz that is still open; guide the student instead. Refuse anything unrelated to studying.',

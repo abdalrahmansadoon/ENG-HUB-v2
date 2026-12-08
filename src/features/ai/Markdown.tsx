@@ -1,4 +1,7 @@
-import { Fragment } from 'react';
+import { Check, Copy } from 'lucide-react';
+import { Fragment, useState } from 'react';
+import { useFeedback } from '../../ui/feedback';
+import { usePrefs } from '../../ui/prefs';
 import { parseBlocks, parseInline } from '../../lib/markdown';
 import RichText from '../notes/RichText';
 
@@ -15,7 +18,23 @@ function Inline({ text }: { text: string }) {
   })}</>;
 }
 
-/** إجابة المساعد منسقة: عناوين وقوائم وكود ومعادلات، دون HTML خام. */
+/** كتلة كود بزر نسخ يظهر عليها. */
+function Code({ text }: { text: string }) {
+  const { t } = usePrefs();
+  const { toast } = useFeedback();
+  const [done, setDone] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setDone(true); setTimeout(() => setDone(false), 1500); } catch { toast('errGeneric', true); }
+  };
+  return (
+    <div className="ai-code-wrap">
+      <button type="button" className="ai-code-copy" aria-label={t('aiCopyCode')} title={t('aiCopyCode')} onClick={() => void copy()}>{done ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}</button>
+      <pre dir="ltr" className="ai-code" tabIndex={0}><code>{text}</code></pre>
+    </div>
+  );
+}
+
+/** إجابة نبراس منسقة: عناوين وقوائم وكود ومعادلات، دون HTML خام. */
 export default function Markdown({ text }: { text: string }) {
   return (
     <div className="ai-md">
@@ -24,7 +43,7 @@ export default function Markdown({ text }: { text: string }) {
           case 'h': return <h4 key={i} dir="auto" className={`ai-h ai-h${b.level}`}><Inline text={b.text} /></h4>;
           case 'ul': return <ul key={i} dir="auto">{b.items.map((x, j) => <li key={j}><Inline text={x} /></li>)}</ul>;
           case 'ol': return <ol key={i} dir="auto">{b.items.map((x, j) => <li key={j}><Inline text={x} /></li>)}</ol>;
-          case 'code': return <pre key={i} dir="ltr" className="ai-code" tabIndex={0}><code>{b.text}</code></pre>;
+          case 'code': return <Code key={i} text={b.text} />;
           case 'quote': return <blockquote key={i} dir="auto"><Inline text={b.text} /></blockquote>;
           case 'math': return <RichText key={i} text={`$$${b.text}$$`} />;
           case 'hr': return <hr key={i} />;

@@ -25,15 +25,21 @@ export function useAiChats() {
       const extra = chats.filter((c) => c.id !== id).slice(MAX_CHATS - 1);
       for (const c of extra) await store.remove(`${path}/${c.id}`).catch(() => {});
     } else {
-      setLocal((all) => { const rest = all.filter((c) => c.id !== next.id); const merged = [next, ...rest].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_CHATS); writeLocal(user.uid, merged); return merged; });
+      // من التخزين مباشرة، فيعمل الحفظ حتى لو انتهى الجواب بعد مغادرة الصفحة.
+      const rest = readLocal(user.uid).filter((c) => c.id !== next.id);
+      const merged = [next, ...rest].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_CHATS);
+      writeLocal(user.uid, merged); setLocal(merged);
     }
   }, [rules16, store, path, chats, user.uid]);
 
   const remove = useCallback(async (id: string) => {
     if (rules16) await store.remove(`${path}/${id}`);
-    else setLocal((all) => { const merged = all.filter((c) => c.id !== id); writeLocal(user.uid, merged); return merged; });
+    else { const merged = readLocal(user.uid).filter((c) => c.id !== id); writeLocal(user.uid, merged); setLocal(merged); }
   }, [rules16, store, path, user.uid]);
 
-  return { chats, loading: rules16 ? cloud.loading : false, error: rules16 ? cloud.error : null, cloud: rules16, save, remove };
+  /** إعادة تسمية دون المساس بباقي المحادثة. */
+  const rename = useCallback(async (chat: AiChat, title: string) => { await save({ ...chat, title: title.trim().slice(0, 120) || chat.title }); }, [save]);
+
+  return { chats, rename, loading: rules16 ? cloud.loading : false, error: rules16 ? cloud.error : null, cloud: rules16, save, remove };
 }
 export type ChatStore = ReturnType<typeof useAiChats>;

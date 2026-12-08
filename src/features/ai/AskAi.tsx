@@ -1,5 +1,5 @@
-import { ArrowDown, Copy, FileText, History, Image as ImageIcon, Plus, RefreshCw, Sparkles } from 'lucide-react';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { ArrowDown, ChevronDown, Copy, FileText, History, Image as ImageIcon, Lightbulb, Pencil, Plus, RefreshCw } from 'lucide-react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useBackend } from '../../data/context';
 import { aiConfigured, aiMessage, AiError, askAi, joinContext } from '../../lib/ai';
@@ -12,9 +12,11 @@ import type { Key } from '../../lib/i18n';
 import { useFeedback } from '../../ui/feedback';
 import { Dialog } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
-import Composer from './Composer';
+import AiMark from './AiMark';
+import Composer, { MAX_QUESTION } from './Composer';
 import Markdown from './Markdown';
-import ModelPicker from './ModelPicker';
+import ModelPicker, { ModelSheet } from './ModelPicker';
+import { forgetRun, runOf, runsVersion, startRun, subscribeRuns } from './runs';
 import { useAiChats, type ChatStore } from './useAiChats';
 import { useAiSettings } from './useAiSettings';
 import { useKeyboardViewport } from './useKeyboardViewport';
@@ -23,8 +25,9 @@ import { usePlatformContext } from './usePlatformContext';
 const SUGGESTIONS: Key[] = ['aiExplain', 'aiExample', 'aiSteps'];
 
 /**
- * محادثة مع المساعد تُحفظ في السجل. context ما تراه الصفحة الآن (محاضرة، سؤال، ملاحظة…)؛ about عنوانه في السجل.
- * تبديل الموديل في أي لحظة: الجديد يتسلم المحادثة كاملة (تُرسل مع كل سؤال) ثم يجيب.
+ * محادثة مع نبراس تُحفظ في السجل. context ما تراه الصفحة الآن (محاضرة، سؤال، ملاحظة…)؛ about عنوانه في السجل.
+ * الجواب يستمر في الخلفية (runs.ts) فلا ينتظره القارئ: يصعد وينزل ويغادر المحادثة والصفحة ويجده محفوظاً.
+ * تبديل الموديل في أي لحظة، حتى من فقاعة الجواب: الجديد يتسلم المحادثة كاملة ثم يجيب.
  */
 export function AskAiPanel({ store, initial, about = '', context, suggestions = SUGGESTIONS, autoFocus, file, onNew, onChat, footer }: {
   store: ChatStore; initial?: AiChat | null; about?: string; context?: string; suggestions?: Key[]; autoFocus?: boolean;
@@ -38,25 +41,30 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
   useKeyboardViewport();
   const [chat, setChat] = useState<AiChat>(() => initial ?? blankChat(about, defaultModel));
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [left, setLeft] = useState<number | null>(null);
-  const [live, setLive] = useState('');
   const [switched, setSwitched] = useState('');
+  const [editing, setEditing] = useState<{ at: number; text: string } | null>(null);
+  const [regen, setRegen] = useState(false);
   // مرفقات السؤال القادم: الصور تذهب مع سؤال واحد، والملفات النصية وPDF تبقى مصدراً لكل أسئلة المحادثة.
   const [attached, setAttached] = useState<Attachment[]>([]);
   const [reading, setReading] = useState(0);
   // صور الأسئلة المرسلة (للعرض وللإعادة) بمفتاح وقت الرسالة؛ لا تُحفظ في السجل.
   const [shots, setShots] = useState<Record<number, string[]>>({});
   const announced = useRef(new Set<string>());
-  const abort = useRef<AbortController | null>(null);
   const log = useRef<HTMLDivElement>(null);
-  const stick = useRef(true);
+  // التتبع: يلحق الجواب وهو يُكتب ما دام القارئ في الأسفل، وبمجرد صعوده يتركه يقرأ.
+  const stick = useRef(true), touching = useRef(false), lastTop = useRef(0), lastHeight = useRef(0);
   const [away, setAway] = useState(false);
+  // الجواب الجاري (قد يكون بدأ قبل أن تُفتح هذه الصفحة)
+  useSyncExternalStore(subscribeRuns, () => runsVersion(chat.id));
+  const run = runOf(chat.id);
+  const busy = !!run && !run.done;
+  const live = busy ? run!.partial : '';
   // نموذج حجبته الإدارة بعد حفظ المحادثة يُستبدل بأول مسموح.
   const model = settings.first(chat.model as AiModelKey);
   const info = modelOf(model), i = lang === 'en' ? 1 : 0;
-  // لقراءة الصور نفضّل المتوازن (أدق في المسائل)، وإلا أول موديل يراها.
+  // لقراءة الصور نفضّل نبراس المتوازن (أدق في المسائل)، وإلا أول موديل يراها.
   const seeing = settings.models.find((m) => m.key === 'balanced' && 'vision' in m) ?? settings.models.find((m) => 'vision' in m);
 
   // ملف المحاضرة: يُقرأ عند الطلب فقط (تنزيل الملف)، ثم تُختار منه الصفحات الأقرب لكل سؤال.
@@ -73,13 +81,16 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
   const onScroll = () => {
     const el = log.current;
     if (!el) return;
-    const near = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
-    stick.current = near;
-    setAway((was) => (was === !near ? was : !near));
+    const gap = el.scrollHeight - el.scrollTop - el.clientHeight;
+    // نقصان الارتفاع (استبدال النص الجاري بالنهائي) ليس صعوداً من القارئ.
+    if (el.scrollHeight >= lastHeight.current && el.scrollTop < lastTop.current - 2) stick.current = false;
+    else if (gap < 24) stick.current = true;
+    lastTop.current = el.scrollTop; lastHeight.current = el.scrollHeight;
+    const far = gap > 120;
+    setAway((was) => (was === far ? was : far));
   };
-  // يتبع آخر رسالة إن كان القارئ عندها؛ ومن صعد يقرأ لا يُسحب إلى الأسفل.
-  useEffect(() => { if (stick.current) toBottom(); }, [chat.messages.length, busy, live]);
-  // ظهور لوحة المفاتيح يقصّ السجل: نبقي آخر رسالة ظاهرة.
+  useEffect(() => { if (stick.current && !touching.current) toBottom(); }, [chat.messages.length, busy, live]);
+  // ظهور لوحة المفاتيح يقصّ السجل: نبقي آخر رسالة ظاهرة لمن كان عندها.
   useEffect(() => {
     const vv = window.visualViewport;
     if (!vv) return;
@@ -88,7 +99,14 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
     return () => vv.removeEventListener('resize', keep);
   }, []);
   useEffect(() => { onChat?.(chat.id); }, [chat.id, onChat]);
-  useEffect(() => () => abort.current?.abort(), []);
+  // انتهى الجواب (ولو بعد مغادرة المحادثة ثم العودة): نأخذ نتيجته ونغلق السجل المؤقت.
+  useEffect(() => {
+    if (!run?.done) return;
+    if (run.final) setChat(run.final);
+    if (run.left !== undefined) setLeft(run.left);
+    if (run.error) setError(run.error instanceof AiError && run.error.code === 'disabled' && run.error.notice ? run.error.notice : t(aiMessage(run.error) as Key));
+    forgetRun(chat.id);
+  }, [run, run?.done, chat.id, t]);
 
   const pick = (key: AiModelKey) => {
     if (key === model) return;
@@ -113,58 +131,57 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
   };
   const drop = (id: string) => setAttached((all) => all.filter((a) => a.id !== id));
 
-  /** base = ما قبل السؤال (للإعادة)؛ الافتراضي كل رسائل المحادثة. again = صور ومرفقات سؤال يعاد. */
-  const send = async (question: string, base: AiMessage[] = chat.messages, again?: { images: string[]; files?: AiFile[] }) => {
+  /** base = ما قبل السؤال؛ again = صور ومرفقات سؤال يعاد (تعديل أو إعادة)؛ forced = موديل مختار لهذه الإعادة. */
+  const send = (question: string, base: AiMessage[] = chat.messages, again?: { images: string[]; files?: AiFile[] }, forced?: AiModelKey) => {
     const docs = attached.filter((a) => a.pages);
     const pics = again ? again.images : attached.filter((a) => a.image).map((a) => a.image!);
     const q = question.trim() || (pics.length || docs.length ? t('aiAboutAttach') : '');
     if (!q || busy || reading) return;
     // صورة مع موديل لا يقرؤها: ننتقل لأول موديل يقرؤها (الخادم يفعل ذلك أيضاً).
-    let use = model;
-    if (pics.length && !sees(model)) {
+    let use = forced ?? model;
+    if (pics.length && !sees(use)) {
       if (!seeing) { toast('aiNoVision', true); return; }
-      use = seeing.key; setSwitched(use);
+      use = seeing.key;
     }
+    if (use !== model && chat.messages.length) setSwitched(use);
     const fresh = docs.filter((d) => !announced.current.has(d.id));
-    const files: AiFile[] = again?.files ?? [...attached.filter((a) => a.image).map((a): AiFile => ({ name: a.name, kind: 'image' })), ...fresh.map((a): AiFile => ({ name: a.name, kind: a.kind as 'text' | 'pdf' }))];
+    const files: AiFile[] = again ? (again.files ?? []) : [...attached.filter((a) => a.image).map((a): AiFile => ({ name: a.name, kind: 'image' })), ...fresh.map((a): AiFile => ({ name: a.name, kind: a.kind as 'text' | 'pdf' }))];
     fresh.forEach((d) => announced.current.add(d.id));
     const asked: AiMessage = { role: 'user', content: q, at: Date.now(), ...(files.length ? { files } : {}) };
-    const title = chat.title || titleOf(q);
-    setChat((c) => ({ ...c, title, model: use, messages: [...base, asked] }));
+    // اسم أعاد المستخدم تسميته من السجل يبقى.
+    const title = store.chats.find((c) => c.id === chat.id)?.title || chat.title || titleOf(q);
+    const next: AiChat = { ...chat, title, model: use, messages: [...base, asked], updatedAt: asked.at };
+    setChat(next); setError('');
     if (pics.length) setShots((all) => ({ ...all, [asked.at]: pics }));
-    setText(''); setError(''); setBusy(true); setLive(''); if (!again) setAttached((all) => all.filter((a) => !a.image)); stick.current = true;
-    const controller = new AbortController();
-    abort.current = controller;
-    let partial = '';
-    const finish = (content: string, by: string) => {
-      const answered: AiMessage = { role: 'assistant', content, model: by, at: Date.now() };
-      const next: AiChat = { ...chat, title, model: use, messages: [...base, asked, answered], updatedAt: answered.at };
-      setChat(next);
-      store.save(next).catch((e) => { console.error(e); toast('errGeneric', true); });
-    };
-    try {
-      // ترتيب السياق: الصفحة، فمقاطع الملف، فالمرفقات، فالمنصة؛ فإن قُصّ شيء كان من آخره.
-      const share = Math.max(1500, Math.floor(4000 / Math.max(1, docs.length)));
-      const full = joinContext([
-        context, pages && `من ملف المحاضرة (${file?.name}):\n${pickPages(pages, q)}`,
-        ...docs.map((d) => `من المرفق (${d.name}):\n${pickPages(d.pages!, q, share)}`),
-        platform && `بيانات المنصة:\n${platform}`,
-      ]);
-      const history = base.map((m) => ({ role: m.role, content: m.files?.length ? `${m.content}\n[مرفقات: ${m.files.map((f) => f.name).join('، ')}]` : m.content }));
-      const r = await askAi(await auth.token(), { question: q, context: full, history, lang, model: use, ...(pics.length ? { images: pics } : {}) }, fetch, (x) => { partial = x; setLive(x); }, controller.signal);
-      finish(r.answer, r.model || use);
-      setLeft(r.left);
-    } catch (e) {
-      if (controller.signal.aborted) { if (partial.trim()) finish(`${partial.trim()} …`, use); }
-      else setError(e instanceof AiError && e.code === 'disabled' && e.notice ? e.notice : t(aiMessage(e) as Key));
-    } finally { setBusy(false); setLive(''); abort.current = null; }
+    setText(''); if (!again) setAttached((all) => all.filter((a) => !a.image));
+    stick.current = true;
+    // السؤال يُحفظ فوراً، فيبقى في السجل لو غادر القارئ قبل الجواب.
+    store.save(next).catch((e) => { console.error(e); toast('errGeneric', true); });
+    // ترتيب السياق: الصفحة، فمقاطع الملف، فالمرفقات، فالمنصة؛ فإن قُصّ شيء كان من آخره.
+    const share = Math.max(1500, Math.floor(4000 / Math.max(1, docs.length)));
+    const full = joinContext([
+      context, pages && `من ملف المحاضرة (${file?.name}):\n${pickPages(pages, q)}`,
+      ...docs.map((d) => `من المرفق (${d.name}):\n${pickPages(d.pages!, q, share)}`),
+      platform && `بيانات المنصة:\n${platform}`,
+    ]);
+    const history = base.map((m) => ({ role: m.role, content: m.files?.length ? `${m.content}\n[مرفقات: ${m.files.map((f) => f.name).join('، ')}]` : m.content }));
+    startRun(next, async (signal, progress) => askAi(await auth.token(), { question: q, context: full, history, lang, model: use, ...(pics.length ? { images: pics } : {}) }, fetch, progress, signal), store.save, use);
   };
 
-  const regenerate = () => {
-    const at = chat.messages.map((m) => m.role).lastIndexOf('user');
-    if (at < 0) return;
+  const lastUser = chat.messages.map((m) => m.role).lastIndexOf('user');
+  const regenerate = (forced?: AiModelKey) => {
+    if (lastUser < 0) return;
+    const m = chat.messages[lastUser];
+    send(m.content, chat.messages.slice(0, lastUser), { images: shots[m.at] ?? [], files: m.files }, forced);
+  };
+  const saveEdit = () => {
+    if (!editing) return;
+    const at = chat.messages.findIndex((m) => m.at === editing.at);
+    const q = editing.text.trim();
+    if (at < 0 || !q) return;
     const m = chat.messages[at];
-    void send(m.content, chat.messages.slice(0, at), shots[m.at] || m.files?.length ? { images: shots[m.at] ?? [], files: m.files } : undefined);
+    setEditing(null);
+    send(q, chat.messages.slice(0, at), { images: shots[m.at] ?? [], files: m.files });
   };
   const copy = async (content: string) => {
     try { await navigator.clipboard.writeText(content); toast('aiCopied'); } catch { toast('errGeneric', true); }
@@ -178,32 +195,60 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
     <div className="ai-panel">
       <div className="ai-bar">
         <ModelPicker value={model} onChange={pick} models={settings.models} disabled={busy} />
-        {(about || file) && <p className="ai-ctx" title={t('aiSees')}><Sparkles size={14} aria-hidden /><bdi>{about || file?.name}</bdi></p>}
+        {(about || file) && <p className="ai-ctx" title={t('aiSees')}><Lightbulb size={14} aria-hidden /><bdi>{about || file?.name}</bdi></p>}
         {onNew && <button type="button" className="icon-btn plain ai-bar-new" aria-label={t('aiNewChat')} title={t('aiNewChat')} onClick={onNew}><Plus size={20} aria-hidden /></button>}
       </div>
       <div className="ai-log-wrap">
-        <div ref={log} className="ai-log" role="log" aria-live="polite" aria-relevant="additions" onScroll={onScroll}>
+        <div ref={log} className="ai-log" role="log" aria-live="off" onScroll={onScroll}
+          onTouchStart={() => { touching.current = true; }} onTouchEnd={() => { touching.current = false; }} onTouchCancel={() => { touching.current = false; }}
+          onWheel={(e) => { if (e.deltaY < 0) stick.current = false; }}>
           {empty && (
             <div className="ai-welcome">
-              <span className="ai-welcome-mark" aria-hidden><Sparkles size={26} /></span>
-              <h2>{t('aiWelcome')}</h2>
+              <AiMark size="l" />
+              <h2 className="ai-brand">{t('aiName')}</h2>
+              <p className="ai-hello">{t('aiWelcome')}</p>
               <p className="muted">{t('aiWelcomeHint')}</p>
-              <div className="ai-suggest">{suggestions.map((k) => <button key={k} type="button" className="ai-suggestion" onClick={() => void send(t(k))}>{t(k)}</button>)}</div>
+              <div className="ai-suggest">{suggestions.map((k) => <button key={k} type="button" className="ai-suggestion" onClick={() => send(t(k))}>{t(k)}</button>)}</div>
             </div>
           )}
           {chat.messages.map((m, n) => m.role === 'user' ? (
-            <article key={n} className="ai-msg is-user">
-              {!!shots[m.at]?.length && <div className="ai-shots">{shots[m.at].map((src, k) => <img key={k} src={src} alt={m.files?.[k]?.name ?? ''} />)}</div>}
-              {m.files?.filter((f) => f.kind !== 'image' || !shots[m.at]?.length).map((f, k) => <span key={k} className="ai-chip is-sent">{f.kind === 'image' ? <ImageIcon size={14} aria-hidden /> : <FileText size={14} aria-hidden />}<span dir="auto">{f.name}</span></span>)}
-              <p dir="auto">{m.content}</p>
-            </article>
+            <div key={n} className={`ai-row is-user${editing?.at === m.at ? ' is-editing' : ''}`}>
+              {editing?.at === m.at ? (
+                <form className="ai-edit" onSubmit={(e) => { e.preventDefault(); saveEdit(); }}>
+                  <p className="muted">{t('aiEditing')}</p>
+                  <textarea autoFocus rows={3} dir="auto" maxLength={MAX_QUESTION} value={editing.text} aria-label={t('aiEdit')}
+                    onChange={(e) => setEditing({ at: m.at, text: e.target.value })}
+                    onKeyDown={(e) => { if (e.key === 'Escape') setEditing(null); }} />
+                  <div className="ai-edit-actions">
+                    <button type="button" className="btn small" onClick={() => setEditing(null)}>{t('cancel')}</button>
+                    <button type="submit" className="btn small primary" disabled={!editing.text.trim()}>{t('aiEditSend')}</button>
+                  </div>
+                </form>
+              ) : (
+                <>
+                  <article className="ai-msg is-user">
+                    {!!shots[m.at]?.length && <div className="ai-shots">{shots[m.at].map((src, k) => <img key={k} src={src} alt={m.files?.[k]?.name ?? ''} />)}</div>}
+                    {m.files?.filter((f) => f.kind !== 'image' || !shots[m.at]?.length).map((f, k) => <span key={k} className="ai-chip is-sent">{f.kind === 'image' ? <ImageIcon size={14} aria-hidden /> : <FileText size={14} aria-hidden />}<span dir="auto">{f.name}</span></span>)}
+                    <p dir="auto">{m.content}</p>
+                  </article>
+                  <div className="ai-actions">
+                    <button type="button" className="icon-btn plain" aria-label={t('aiCopy')} title={t('aiCopy')} onClick={() => void copy(m.content)}><Copy size={17} aria-hidden /></button>
+                    {!busy && <button type="button" className="icon-btn plain" aria-label={t('aiEdit')} title={t('aiEdit')} onClick={() => setEditing({ at: m.at, text: m.content })}><Pencil size={17} aria-hidden /></button>}
+                  </div>
+                </>
+              )}
+            </div>
           ) : (
             <article key={n} className="ai-msg is-assistant">
               <Markdown text={m.content} />
               <footer className="ai-msg-foot">
-                <small className="muted">{modelOf(m.model).name[i]}</small>
-                <button type="button" className="icon-btn plain" aria-label={t('aiCopy')} title={t('aiCopy')} onClick={() => void copy(m.content)}><Copy size={18} aria-hidden /></button>
-                {n === lastAssistant && <button type="button" className="icon-btn plain" aria-label={t('aiRegenerate')} title={t('aiRegenerate')} disabled={busy} onClick={regenerate}><RefreshCw size={18} aria-hidden /></button>}
+                {n === lastAssistant && !busy
+                  ? <button type="button" className="ai-by" aria-haspopup="dialog" title={t('aiRegenWith')} aria-label={`${t('aiRegenWith')}: ${modelOf(m.model).name[i]}`} onClick={() => setRegen(true)}><AiMark size="s" />{modelOf(m.model).name[i]}<ChevronDown size={14} aria-hidden /></button>
+                  : <span className="ai-by is-static"><AiMark size="s" />{modelOf(m.model).name[i]}</span>}
+                <span className="ai-actions">
+                  <button type="button" className="icon-btn plain" aria-label={t('aiCopy')} title={t('aiCopy')} onClick={() => void copy(m.content)}><Copy size={17} aria-hidden /></button>
+                  {n === lastAssistant && <button type="button" className="icon-btn plain" aria-label={t('aiRegenerate')} title={t('aiRegenerate')} disabled={busy} onClick={() => regenerate()}><RefreshCw size={17} aria-hidden /></button>}
+                </span>
               </footer>
             </article>
           ))}
@@ -218,13 +263,14 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
         {file && <button type="button" className="ai-lecture" disabled={lectureReading || pages !== null} onClick={() => void readFile()}><FileText size={16} aria-hidden />{pages ? t('aiFileOn') : lectureReading ? t('aiFileReading') : t('aiReadFile')}</button>}
         {readFail && <p className="notice" role="alert">{t('aiFileFail')}</p>}
         <Composer text={text} setText={setText} attachments={attached} onFiles={(f) => void addFiles(f)} onRemove={drop} busy={busy} canSend={canSend}
-          onSend={() => void send(text)} onStop={() => abort.current?.abort()} autoFocus={autoFocus && matchMedia('(hover: hover)').matches} />
+          onSend={() => send(text)} onStop={() => run?.controller.abort()} autoFocus={autoFocus && matchMedia('(hover: hover)').matches} />
         <p className="ai-note muted">
           {left !== null && <><span>{t('aiBalance')}: <bdi>{left}</bdi> {t('aiPointsUnit')}</span> · </>}
           {t('aiNote')} {t(store.cloud ? 'aiPrivacyCloud' : 'aiPrivacyLocal')} {info.cost > 0 && <span>({t('aiCost')} <bdi>{info.cost}</bdi>)</span>}
         </p>
         {footer}
       </div>
+      {regen && <ModelSheet title={t('aiRegenTitle')} hint={t('aiRegenWith')} value={model} models={settings.models} onClose={() => setRegen(false)} onPick={(k) => { setRegen(false); regenerate(k); }} />}
     </div>
   );
 }
@@ -246,7 +292,7 @@ export default function AskAiButton({ context, suggestions, label, small = true,
   if (!aiConfigured || !settings.enabled) return null;
   return (
     <>
-      <button type="button" className={`btn tonal${small ? ' small' : ''}`} aria-haspopup="dialog" onClick={() => setOpen(true)}><Sparkles size={18} aria-hidden />{label ?? t('aiAsk')}</button>
+      <button type="button" className={`btn tonal${small ? ' small' : ''}`} aria-haspopup="dialog" onClick={() => setOpen(true)}><Lightbulb size={18} aria-hidden />{label ?? t('aiAsk')}</button>
       {open && <Dialog title={t('aiAssistant')} onClose={() => setOpen(false)} className="ai-dialog"><DialogChat close={() => setOpen(false)} context={context} about={about ?? (context ?? '').split('\n')[0].slice(0, 80)} suggestions={suggestions} file={file} /></Dialog>}
     </>
   );

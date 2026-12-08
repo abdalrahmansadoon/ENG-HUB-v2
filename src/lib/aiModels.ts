@@ -3,10 +3,10 @@
  * (يتحقق منه اختبار)؛ الخادم وحده يعرف اسم النموذج الفعلي.
  */
 export const aiModels = [
-  { key: 'fast', cost: 1, vision: true, name: ['سريع', 'Fast'], hint: ['إجابات قصيرة وسريعة', 'Quick, short answers'] },
-  { key: 'qwen', cost: 1, name: ['متعدد اللغات', 'Multilingual'], hint: ['خفيف ويفهم العربية', 'Light, good with Arabic'] },
-  { key: 'balanced', cost: 3, vision: true, name: ['متوازن', 'Balanced'], hint: ['الأنسب لمعظم الأسئلة', 'Best for most questions'] },
-  { key: 'strong', cost: 5, name: ['الأقوى', 'Strongest'], hint: ['للمسائل الصعبة والشرح المطوّل', 'Hard problems, long explanations'] },
+  { key: 'fast', cost: 1, vision: true, name: ['نبراس خاطف', 'Nibras Flash'], hint: ['إجابات قصيرة وسريعة، ويقرأ الصور', 'Quick, short answers; reads images'] },
+  { key: 'qwen', cost: 1, name: ['نبراس ترجمان', 'Nibras Polyglot'], hint: ['خفيف ويجيد العربية والإنجليزية', 'Light, fluent in Arabic and English'] },
+  { key: 'balanced', cost: 3, vision: true, name: ['نبراس', 'Nibras'], hint: ['الأنسب لمعظم الأسئلة، ويقرأ الصور', 'Best for most questions; reads images'] },
+  { key: 'strong', cost: 5, name: ['نبراس برهان', 'Nibras Pro'], hint: ['للمسائل الصعبة والشرح المطوّل', 'Hard problems, long explanations'] },
 ] as const;
 export type AiModelKey = (typeof aiModels)[number]['key'];
 /** النماذج التي ترى الصور (تطابق vision في MODELS بالخادم؛ يتحقق منه اختبار). */
