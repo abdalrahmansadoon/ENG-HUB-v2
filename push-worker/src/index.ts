@@ -6,7 +6,7 @@
 import { encrypt, newVapidKeys, unb64u, vapidHeader } from './crypto';
 import { firestore, verifyToken } from './google';
 import { noticeFor, type Lang, type Notice } from './events';
-import { allowed, call as callAi, cleanAsk, FALLBACK, PER_USER, pick, readConfig, relay, TOTAL, textOf, type AiBinding } from './ai';
+import { allowed, call as callAi, cleanAsk, FALLBACK, MODELS, PER_USER, pick, readConfig, relay, TOTAL, textOf, type AiBinding } from './ai';
 
 interface Statement {
   bind(...values: unknown[]): Statement;
@@ -201,7 +201,8 @@ export async function handle(request: Request, env: Env, now = Date.now(), defer
   const uid = token ? await verifyToken(token, env.FIREBASE_PROJECT, now) : null;
   if (!uid) return reply({ error: 'auth' }, 401);
   const raw = await request.text();
-  if (raw.length > 80_000) return reply({ error: 'too-large' }, 413);
+  // صور المساعد تجعل طلب /ask أكبر من غيره.
+  if (raw.length > (route === '/ask' ? 1_500_000 : 80_000)) return reply({ error: 'too-large' }, 413);
   let body: Record<string, unknown>;
   try { body = JSON.parse(raw) ?? {}; } catch { return reply({ error: 'json' }, 400); }
   const db = firestore(env.FIREBASE_PROJECT, token);
@@ -258,8 +259,14 @@ export async function handle(request: Request, env: Env, now = Date.now(), defer
     const config = readConfig(await db.get('settings/ai').catch(() => null));
     if (!config.enabled) return reply({ error: 'disabled', notice: config.notice }, 403);
     const each = config.perUser ?? (Number(env.AI_PER_USER) || PER_USER), all = config.total ?? (Number(env.AI_TOTAL) || TOTAL);
-    const chosen = allowed(pick(body.model, env.AI_MODEL), config.models);
+    let chosen = allowed(pick(body.model, env.AI_MODEL), config.models);
     if (!chosen) return reply({ error: 'disabled', notice: config.notice }, 403);
+    // النماذج التي لا ترى الصور تُستبدل بأول نموذج يراها وتسمح به الإدارة.
+    if (ask.images.length && !MODELS[chosen.key]?.vision) {
+      const key = ['balanced', 'fast'].find((k) => MODELS[k].vision && (!config.models || config.models.includes(k)));
+      if (!key) return reply({ error: 'vision' }, 400);
+      chosen = { key, ...MODELS[key] };
+    }
     if (each < 1 || all < 1) return reply({ error: 'limit', limit: each }, 429);
     // الثمن نقاط بحسب النموذج. العدّ يسبق الاستدعاء: لا يُخصم رصيد لمن تجاوز حده، والإجمالي يحمي الرصيد المجاني كله.
     const cost = Math.min(chosen.weight, each, all);

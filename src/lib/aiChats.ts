@@ -2,7 +2,11 @@ import { defaultModel } from './aiModels';
 import type { Turn } from './ai';
 
 /** سجل محادثات المساعد. المحادثة كلها مستند واحد: يكفي لحفظها ولتسليمها كاملة لأي نموذج يُختار بعدها. */
-export interface AiMessage { role: Turn['role']; content: string; model?: string; at: number }
+/** مرفق السؤال كما يبقى في السجل: الاسم والنوع فقط (الصورة نفسها لا تُحفظ). */
+export interface AiFile { name: string; kind: 'image' | 'text' | 'pdf' }
+export interface AiMessage { role: Turn['role']; content: string; model?: string; at: number; files?: AiFile[] }
+const fileKinds = ['image', 'text', 'pdf'];
+export const cleanFiles = (v: unknown): AiFile[] => (Array.isArray(v) ? v.flatMap((f): AiFile[] => (f && typeof f.name === 'string' && fileKinds.includes(f.kind) ? [{ name: f.name.slice(0, 80), kind: f.kind }] : [])).slice(0, 3) : []);
 export interface AiChat { id: string; title: string; about: string; model: string; createdAt: number; updatedAt: number; messages: AiMessage[] }
 
 export const MAX_MESSAGES = 60;
@@ -29,7 +33,7 @@ export function cleanChats(raw: unknown): AiChat[] {
   return raw.flatMap((x): AiChat[] => {
     const c = (x ?? {}) as Partial<AiChat>;
     if (typeof c.id !== 'string' || !c.id || !Array.isArray(c.messages)) return [];
-    const messages = c.messages.flatMap((m): AiMessage[] => (m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' ? [{ role: m.role, content: m.content, at: Number(m.at) || 0, ...(typeof m.model === 'string' ? { model: m.model } : {}) }] : []));
+    const messages = c.messages.flatMap((m): AiMessage[] => (m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' ? [{ role: m.role, content: m.content, at: Number(m.at) || 0, ...(typeof m.model === 'string' ? { model: m.model } : {}), ...(cleanFiles(m.files).length ? { files: cleanFiles(m.files) } : {}) }] : []));
     return [{ id: c.id, title: String(c.title ?? ''), about: String(c.about ?? ''), model: String(c.model ?? defaultModel), createdAt: Number(c.createdAt) || 0, updatedAt: Number(c.updatedAt) || 0, messages }];
   }).sort((a, b) => b.updatedAt - a.updatedAt);
 }

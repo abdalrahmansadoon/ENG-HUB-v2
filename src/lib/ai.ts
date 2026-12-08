@@ -1,12 +1,12 @@
 import { pushUrl } from './config';
 
 /** مساعد الدراسة: يمر عبر خادم الإشعارات نفسه (المفتاح والحدود هناك، لا في الواجهة). */
-export type AiCode = 'limit' | 'busy' | 'off' | 'member' | 'model' | 'auth' | 'question' | 'network' | 'disabled';
+export type AiCode = 'limit' | 'busy' | 'off' | 'member' | 'model' | 'auth' | 'question' | 'network' | 'disabled' | 'vision';
 export class AiError extends Error {
   constructor(readonly code: AiCode, readonly limit?: number, readonly notice = '') { super(`ai ${code}`); }
 }
 export interface Turn { role: 'user' | 'assistant'; content: string }
-export interface AiRequest { question: string; context?: string; history?: Turn[]; lang: 'ar' | 'en'; model?: string }
+export interface AiRequest { question: string; context?: string; history?: Turn[]; lang: 'ar' | 'en'; model?: string; images?: string[] }
 
 /** يعمل حين يكون عنوان الخادم مضبوطاً؛ الوضع التجريبي بلا خادم فلا يظهر. */
 export const aiConfigured = pushUrl !== '';
@@ -51,7 +51,7 @@ export async function askAi(token: string, request: AiRequest, fetcher: typeof f
   }
   const body = (await response.json().catch(() => ({}))) as { answer?: string; left?: number; limit?: number; model?: string; error?: string; notice?: string };
   // 403 يعني عضواً غير مقبول أو ميزة أوقفتها الإدارة؛ نص الخطأ يفرق.
-  if (!response.ok) throw new AiError(body.error === 'disabled' ? 'disabled' : (CODES[response.status] ?? 'model'), body.limit, body.notice);
+  if (!response.ok) throw new AiError(body.error === 'disabled' ? 'disabled' : body.error === 'vision' ? 'vision' : (CODES[response.status] ?? 'model'), body.limit, body.notice);
   if (!body.answer) throw new AiError('model');
   onText?.(body.answer);
   return { answer: body.answer, left: body.left ?? 0, model: body.model ?? request.model ?? '' };

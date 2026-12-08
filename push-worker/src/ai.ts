@@ -9,10 +9,10 @@ export type Turn = { role: 'user' | 'assistant'; content: string };
  * النماذج التي يختار منها الطالب بمفتاحها، فلا يُقبل اسم نموذج من الواجهة (التكلفة بيد الخادم).
  * weight = كم نقطة يخصم السؤال من رصيد الطالب والإجمالي اليومي؛ النقطة نحو 35 «neuron» من الرصيد المجاني (10000 يومياً).
  */
-export const MODELS: Record<string, { id: string; weight: number }> = {
-  fast: { id: '@cf/google/gemma-4-26b-a4b-it', weight: 1 },
+export const MODELS: Record<string, { id: string; weight: number; vision?: boolean }> = {
+  fast: { id: '@cf/google/gemma-4-26b-a4b-it', weight: 1, vision: true },
   qwen: { id: '@cf/qwen/qwen3-30b-a3b-fp8', weight: 1 },
-  balanced: { id: '@cf/meta/llama-4-scout-17b-16e-instruct', weight: 3 },
+  balanced: { id: '@cf/meta/llama-4-scout-17b-16e-instruct', weight: 3, vision: true },
   strong: { id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', weight: 5 },
 };
 export const DEFAULT_MODEL = 'balanced';
@@ -51,7 +51,12 @@ const QUESTION = 1000, CONTEXT = 12000, TURN = 4000, TURNS = 30, HISTORY = 24000
 const clip = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 /** الطلب كما يصل من الواجهة، بعد قص الأطوال وإسقاط ما ليس نصاً. */
-export function cleanAsk(body: Record<string, unknown>): { question: string; context: string; history: Turn[]; lang: 'ar' | 'en' } | null {
+/** صور السؤال: data URL لصور مصغّرة من الواجهة (حتى صورتين)، وما سواها يسقط. */
+const IMAGE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+export const IMAGES = 2, IMAGE_CHARS = 600_000;
+export const cleanImages = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.length <= IMAGE_CHARS && IMAGE.test(x)).slice(0, IMAGES) : []);
+
+export function cleanAsk(body: Record<string, unknown>): { question: string; context: string; history: Turn[]; lang: 'ar' | 'en'; images: string[] } | null {
   const question = clip(body.question, QUESTION);
   if (!question) return null;
   let history = (Array.isArray(body.history) ? body.history : []).slice(-TURNS).flatMap((t: unknown): Turn[] => {
@@ -64,19 +69,22 @@ export function cleanAsk(body: Record<string, unknown>): { question: string; con
   history = history.slice(from);
   // المحادثة تبدأ بسؤال لا بجواب مقطوع.
   while (history[0]?.role === 'assistant') history.shift();
-  return { question, context: clip(body.context, CONTEXT), history, lang: body.lang === 'en' ? 'en' : 'ar' };
+  return { question, context: clip(body.context, CONTEXT), history, lang: body.lang === 'en' ? 'en' : 'ar', images: cleanImages(body.images) };
 }
 
-export function messages(ask: NonNullable<ReturnType<typeof cleanAsk>>): { role: string; content: string }[] {
+export function messages(ask: NonNullable<ReturnType<typeof cleanAsk>>): { role: string; content: string | { type: string; text?: string; image_url?: { url: string } }[] }[] {
   const language = ask.lang === 'en' ? 'English' : 'Arabic (Egyptian students; use clear Modern Standard Arabic, keep technical terms and equations in English/LaTeX as in the course)';
   const system = [
     'You are the study assistant of ENG HUB, a study app for first-year (preparatory) engineering students at Cairo University.',
     `Answer in ${language}. Be accurate, short, and step by step; explain the idea before the result.`,
     'The CONTEXT below comes from the app itself: the student\'s subjects, tasks, lectures, and the page they are on (a lecture and its file text, a quiz question, a note). Rely on it and quote it; it is real data, not an example. If the context does not contain the answer and you are not sure, say so instead of guessing.',
     'Do not give the final answer to a graded quiz that is still open; guide the student instead. Refuse anything unrelated to studying.',
+    'The student may attach an image (a problem, a diagram, notes): read it carefully, say what you see when it is unclear, and solve step by step. Attached file text appears in the CONTEXT.',
     ask.context ? `CONTEXT:\n${ask.context}` : 'CONTEXT: none',
   ].join('\n');
-  return [{ role: 'system', content: system }, ...ask.history, { role: 'user', content: ask.question }];
+  // الصورة تصحب السؤال الحالي وحده؛ ما قبله نص فقط.
+  const last = ask.images.length ? [{ type: 'text', text: ask.question }, ...ask.images.map((url) => ({ type: 'image_url', image_url: { url } }))] : ask.question;
+  return [{ role: 'system', content: system }, ...ask.history, { role: 'user', content: last }];
 }
 
 /** الرد النصي من أي شكل يعيده Workers AI (response أو choices). */

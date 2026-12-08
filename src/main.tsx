@@ -22,6 +22,7 @@ import './styles/study.css';
 import './styles/lectures.css';
 import './styles/quizzes.css';
 import './styles/admin.css';
+import './styles/ai.css';
 import './styles/chat.css';
 import './styles/motion.css';
 import { FeedbackProvider } from './ui/feedback';

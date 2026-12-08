@@ -18,6 +18,7 @@ export default function ChatList({ chats, current, onOpen, onRemove }: { chats: 
   return (
     <div className="ai-list">
       <label className="search"><Search size={18} aria-hidden /><input type="search" value={query} placeholder={t('aiSearchChats')} aria-label={t('aiSearchChats')} onChange={(e) => setQuery(e.target.value)} /></label>
+      <div className="ai-list-scroll">
       {!groups.length && <Empty title={t('aiHistoryEmpty')} />}
       {groups.map((g) => (
         <section key={g.section} className="ai-list-group">
@@ -35,6 +36,7 @@ export default function ChatList({ chats, current, onOpen, onRemove }: { chats: 
           </ul>
         </section>
       ))}
+      </div>
     </div>
   );
 }

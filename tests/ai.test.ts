@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { AiError, askAi, joinContext } from '../src/lib/ai';
 import { pickPages, platformSummary } from '../src/lib/aiContext';
 import { cleanChats, matches, MAX_TEXT, sections, titleOf, trimChat, type AiChat } from '../src/lib/aiChats';
-import { aiModels, modelOf } from '../src/lib/aiModels';
+import { aiModels, modelOf, sees } from '../src/lib/aiModels';
+import { chunks, fit, kindOf } from '../src/lib/attach';
 import { parseBlocks, parseInline } from '../src/lib/markdown';
 import { MODELS } from '../push-worker/src/ai';
 
@@ -141,5 +142,34 @@ describe('سجل المحادثات', () => {
   it('مفاتيح النماذج وتكلفتها تطابق الخادم', () => {
     expect(aiModels.map((m) => [m.key, m.cost])).toEqual(Object.entries(MODELS).map(([k, v]) => [k, v.weight]));
     expect(modelOf('???').key).toBe('balanced');
+  });
+});
+
+describe('مرفقات المساعد', () => {
+  it('نوع الملف بالنوع أو الامتداد', () => {
+    expect(kindOf({ name: 'a.jpg', type: 'image/jpeg' })).toBe('image');
+    expect(kindOf({ name: 'lec.PDF', type: '' })).toBe('pdf');
+    expect(kindOf({ name: 'main.py', type: '' })).toBe('text');
+    expect(kindOf({ name: 'notes.txt', type: 'text/plain' })).toBe('text');
+    expect(kindOf({ name: 'x.docx', type: 'application/vnd.openxmlformats' })).toBe('other');
+  });
+  it('تقسيم النص إلى مقاطع على حدود الفقرات، وإلا بالحجم', () => {
+    const text = Array.from({ length: 10 }, (_, i) => `فقرة ${i} ${'ك'.repeat(400)}`).join('\n\n');
+    const parts = chunks(text, 1500);
+    expect(parts.length).toBeGreaterThan(2);
+    expect(parts.every((x) => x.length <= 2300)).toBe(true);
+    expect(chunks('س'.repeat(5000), 1500).every((x) => x.length <= 2300)).toBe(true);
+    expect(chunks('   ')).toEqual([]);
+  });
+  it('تصغير الأبعاد يحفظ النسبة ولا يكبّر', () => {
+    expect(fit(4000, 2000, 1280)).toEqual({ w: 1280, h: 640 });
+    expect(fit(600, 400, 1280)).toEqual({ w: 600, h: 400 });
+  });
+  it('الموديلات التي ترى الصور تطابق الخادم', () => {
+    for (const m of aiModels) expect(sees(m.key)).toBe(Boolean(MODELS[m.key].vision));
+  });
+  it('أسماء المرفقات تبقى في السجل بلا صورها', () => {
+    const [chat] = cleanChats([{ id: 'c', messages: [{ role: 'user', content: 'س', at: 1, files: [{ name: 'a.png', kind: 'image' }, { name: 'x', kind: 'exe' }, 7] }] }]);
+    expect(chat.messages[0].files).toEqual([{ name: 'a.png', kind: 'image' }]);
   });
 });

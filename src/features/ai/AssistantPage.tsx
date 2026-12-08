@@ -2,7 +2,7 @@ import { History, Plus } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { aiConfigured } from '../../lib/ai';
 import type { AiChat } from '../../lib/aiChats';
-import { Dialog, Empty, PageHead, Status } from '../../ui/kit';
+import { BackLink, Dialog, Empty, PageHead, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { AskAiPanel } from './AskAi';
 import ChatList from './ChatList';
@@ -28,21 +28,23 @@ export default function AssistantPage() {
   const remove = async (chat: AiChat) => { await store.remove(chat.id); if (chat.id === current) start(); };
   const list = <ChatList chats={store.chats} current={current} onOpen={show} onRemove={remove} />;
   return (
-    <>
-      <PageHead title={t('aiAssistant')}>
+    <div className="ai-app">
+      <header className="ai-top">
+        <span className="ai-back"><BackLink to="/more" /></span>
+        <h1>{t('aiAssistant')}</h1>
         <div className="ai-head-actions">
-          <button type="button" className="btn small ai-history-btn" aria-haspopup="dialog" onClick={() => setHistory(true)}><History size={18} aria-hidden />{t('aiHistory')}</button>
-          <button type="button" className="btn small tonal" onClick={start}><Plus size={18} aria-hidden />{t('aiNewChat')}</button>
+          <button type="button" className="icon-btn plain ai-history-btn" aria-haspopup="dialog" aria-label={t('aiHistory')} title={t('aiHistory')} onClick={() => setHistory(true)}><History size={22} aria-hidden /></button>
+          <button type="button" className="btn small tonal ai-new" aria-label={t('aiNewChat')} onClick={start}><Plus size={18} aria-hidden /><span className="ai-new-label">{t('aiNewChat')}</span></button>
         </div>
-      </PageHead>
+      </header>
       <div className="ai-page">
-        <aside className="ai-side card pad" aria-label={t('aiHistory')}>
+        <aside className="ai-side" aria-label={t('aiHistory')}>
           <h2>{t('aiHistory')}</h2>
           {store.error ? <Status error={store.error} /> : store.loading ? <Status loading /> : list}
         </aside>
         <section className="ai-main"><AskAiPanel key={open?.id ?? `new${round}`} store={store} initial={open} autoFocus onChat={onChat} /></section>
       </div>
-      {history && <Dialog title={t('aiHistory')} onClose={() => setHistory(false)}>{list}</Dialog>}
-    </>
+      {history && <Dialog title={t('aiHistory')} onClose={() => setHistory(false)} className="ai-history">{list}</Dialog>}
+    </div>
   );
 }

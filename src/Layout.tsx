@@ -71,6 +71,8 @@ export default function Layout() {
   const chat = location.pathname.startsWith('/chat');
   // محادثة مفتوحة: تملأ شاشة الهاتف دون الشريطين.
   const conversation = /^\/chat\/./.test(location.pathname);
+  // المساعد يملأ الشاشة كمحادثة: مربع الكتابة ثابت بالأسفل والسجل وحده يتمرر.
+  const assistant = location.pathname === '/assistant';
   // صفحات القراءة (اختبار أو ملاحظة) أضيق من صفحات التصفح.
   const reading = /^\/(quizzes\/[^/]+|notes\/[^/]+|cards(\/[^/]+)?\/review)/.test(location.pathname);
   const home = { to: '/', label: t('home'), Icon: House, badge: 0 };
@@ -97,7 +99,7 @@ export default function Layout() {
   ));
 
   return (
-    <div className={chat ? (conversation ? 'shell in-chat in-conv' : 'shell in-chat') : 'shell'}>
+    <div className={chat ? (conversation ? 'shell in-chat in-conv' : 'shell in-chat') : assistant ? 'shell in-chat in-conv in-ai' : 'shell'}>
       <button className="btn primary skip" onClick={() => main.current?.focus()}>{t('skip')}</button>
       <aside className="side mat">
         <Link to="/" className="brand" dir="ltr"><img src="./icon.svg" alt="" width="38" height="38" />ENG HUB</Link>

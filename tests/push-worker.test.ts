@@ -191,6 +191,22 @@ describe('مساعد الدراسة', () => {
     expect((await r.text()).split('\n\n').filter(Boolean).map((x) => JSON.parse(x.slice(6)))).toEqual([{ t: 'بث احتياطي' }, { done: true, left: 34, model: 'fast' }]);
     expect(used).toEqual(['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/google/gemma-4-26b-a4b-it']);
   });
+  it('الصورة تُرسل مع السؤال الأخير وحده، وموديل لا يرى الصور يُستبدل بمن يراها', async () => {
+    const image = 'data:image/jpeg;base64,/9j/4AAQSkZJRg==';
+    const r = await ask('sara', { question: 'ما هذا؟', model: 'strong', images: [image, 'data:text/html;base64,AAAA', 'javascript:alert(1)', 5] });
+    // strong لا يرى الصور: يصير balanced (3 نقاط)، والمقبول صورة واحدة فقط
+    expect(calls[0].model).toBe('@cf/meta/llama-4-scout-17b-16e-instruct');
+    expect(r.body).toMatchObject({ left: 37, model: 'balanced' });
+    const sent = (calls[0].input as unknown as { messages: { role: string; content: unknown }[] }).messages.at(-1)!;
+    expect(sent.content).toEqual([{ type: 'text', text: 'ما هذا؟' }, { type: 'image_url', image_url: { url: image } }]);
+  });
+  it('لا موديل يرى الصور وتسمح به الإدارة: يرفض دون خصم', async () => {
+    docs['settings/ai'] = { models: ['qwen', 'strong'] };
+    const r = await ask('sara', { question: 'س', images: ['data:image/png;base64,AAAA'] });
+    expect(r.status).toBe(400);
+    expect(r.body.error).toBe('vision');
+    expect(calls).toHaveLength(0);
+  });
   it('الطالب يختار النموذج بمفتاحه، والثمن بحسبه، والاسم الغريب يُهمل', async () => {
     const r = await ask('sara', { question: 'س', model: 'strong' });
     expect(calls[0].model).toBe('@cf/meta/llama-3.3-70b-instruct-fp8-fast');
