@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { setClock, type Clock } from '../lib/dates';
 import { translate, type Key, type Lang } from '../lib/i18n';
 import { useMediaQuery } from './useMediaQuery';
@@ -16,6 +16,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const [clock, setClockState] = useState<Clock>(() => (read('enghub.clock') === '24' ? '24' : '12'));
   // التنسيق يقرأ القيمة وقت العرض، وتغيير الحالة يعيد رسم الواجهة كلها.
   setClock(clock);
+  const themed = useRef(false);
   const [theme, setTheme] = useState<Theme>(() => (read('enghub.theme') as Theme) || 'system');
   const systemDark = useMediaQuery('(prefers-color-scheme: dark)');
   const dark = theme === 'system' ? systemDark : theme === 'dark';
@@ -25,6 +26,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   }, [lang]);
   useEffect(() => {
+    // تدرّج لوني قصير عند تبديل المظهر بدل الوميض (ليس عند أول تحميل)
+    const root = document.documentElement;
+    if (themed.current) { root.classList.add('theme-fade'); setTimeout(() => root.classList.remove('theme-fade'), 600); }
+    themed.current = true;
     write('enghub.theme', theme);
     if (theme === 'system') delete document.documentElement.dataset.theme;
     else document.documentElement.dataset.theme = theme;
