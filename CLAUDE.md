@@ -34,18 +34,19 @@ All tokens are CSS custom properties in `src/styles/tokens.css`. There is no tok
 |---|---|
 | Page | `--bg --surface --surface-2 --ink --soft --line --line-soft --control` |
 | Action | `--primary --primary-strong --on-primary --primary-soft --on-primary-soft` |
-| Identity ("cutting mat") | `--mat --mat-raised --on-mat --on-mat-soft --mat-line --mat-line-strong` |
-| Signal (ruler yellow) | `--signal --on-signal` |
+| Identity (deep panel) | `--mat --mat-raised --on-mat --on-mat-soft --mat-line --mat-line-strong` (solid deep Nile blue, no grid; for chat header, room hero, timer chip, viewer head) |
+| Signal (sun orange, the only accent) | `--signal --on-signal` |
 | Status | `--green --red --amber` and their `-soft` pairs |
 | Charts | `--series-1 --series-2` |
 | Chat | `--c-wall-bg --c-doodle --c-in --c-out --c-read --c-link --c-shadow` |
-| Type | `--font-body` (IBM Plex Sans Arabic), `--font-display` (Reem Kufi) |
-| Shape and motion | `--radius-s/m/l` (8, 12, 18px), `--tabbar-h`, `--appbar-h`, `--ease` (expo-out), `--ease-soft`, `--dur-1/2/3`, `--shadow` |
+| Type | `--font-body` (Inter Variable + Noto Sans Arabic Variable), `--font-display` (Cairo Variable) |
+| Shape and motion | `--radius-s/m/l` (6, 9, 14px), `--tabbar-h`, `--appbar-h`, `--ease` (expo-out), `--ease-soft`, `--dur-1/2/3`, `--shadow` |
 
 - Dark values are declared **twice**: under `prefers-color-scheme: dark` (guarded by `:not([data-theme='light'])`) and under `:root[data-theme='dark']`. Change both. Both are `screen` only, so printing is always light.
 - Subject and member colours: classes `tone-0`…`tone-7` set `--tone` / `--tone-soft`; pick them with `toneOf()` and `memberTone()` in `src/ui/tone.ts`.
-- Reem Kufi is only for `h1`, the brand and large numbers. It is unreadable small.
-- The mat grid (`.mat`, `shell.css`) is the one bold element: sidebar, chat header, heroes. Content surfaces stay quiet.
+- Identity "Nile and Sun": cool graphite neutrals, Nile cyan for action, one sun-orange signal. Feed-style structure (Notion/Linear): `.card` is a hairline-bounded block (borders top/bottom only; `.card.pad` and form cards keep a box), rows divided by lines, pills for tags, home greeting is a calm header (no coloured hero).
+- Cairo is only for `h1`, the brand and large numbers.
+- The sidebar (>=900px) is light, grouped (Study / Class / My tools) and collapses to an icon rail (`.shell.rail`, saved in localStorage `enghub.rail`). `.mat` stays a solid deep panel only for a few bold surfaces.
 - Spacing is written in `rem` directly; there is no spacing scale.
 
 ## 2. Components

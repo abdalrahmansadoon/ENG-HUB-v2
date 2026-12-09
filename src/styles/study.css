@@ -120,7 +120,7 @@ button.plain-row { border: 0; background: none; text-align: start; }
 /* الإعلانات */
 .pinned { display: flex; align-items: center; gap: .75rem; padding: .75rem .9rem; transition: border-color .15s; }
 .pinned:hover { border-color: var(--control); }
-.pinned > svg { box-sizing: content-box; flex: none; padding: 9px; border-radius: var(--radius-s); background: var(--signal); color: var(--on-signal); }
+.pinned > svg { box-sizing: content-box; flex: none; padding: 9px; border-radius: var(--radius-s); background: var(--primary-soft); color: var(--primary); }
 .pinned > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .pinned > span span { color: var(--soft); font-size: .85rem; }
 .announcements { display: grid; gap: .75rem; }

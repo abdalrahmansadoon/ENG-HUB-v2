@@ -1,8 +1,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; min-height: 100dvh; color: var(--ink); background: var(--bg); font: 400 1rem/1.6 var(--font-body); -webkit-tap-highlight-color: transparent; }
 h1, h2, h3 { line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
-/* الكوفي للعناوين الكبيرة والأرقام فقط: يفقد وضوحه في الأحجام الصغيرة. */
-h1 { font: 700 clamp(1.6rem, 1.35rem + 1vw, 2.125rem)/1.45 var(--font-display); word-spacing: .14em; }
+/* القاهرة للعناوين الكبيرة والأرقام والعلامة. */
+h1 { font: 700 clamp(1.5rem, 1.3rem + .9vw, 1.9rem)/1.4 var(--font-display); letter-spacing: -.01em; }
 h2 { font-size: 1.1rem; font-weight: 700; }
 h3 { font-size: 1rem; font-weight: 600; }
 p { margin: 0; }
@@ -68,14 +68,16 @@ legend { font-weight: 600; padding-inline: .4rem; }
 progress { width: 100%; accent-color: var(--primary); }
 
 /* بطاقات وقوائم */
-.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); overflow: hidden; }
+.card { background: transparent; border-block: 1px solid var(--line); border-radius: 0; overflow: hidden; }
+.card.pad, .card:has(> form), .card:has(> .form) { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); }
 .pad { padding: 1.15rem; display: grid; gap: 1rem; align-content: start; }
 .group { display: grid; grid-template-columns: minmax(0, 1fr); gap: .65rem; align-content: start; }
 .group-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; min-height: 32px; }
+.group-head h2 { font: 600 .82rem/1.4 var(--font-body); color: var(--soft); }
 .group-head > span { color: var(--soft); font-size: .85rem; }
 .more { display: inline-flex; align-items: center; min-height: 44px; margin-block: -6px; color: var(--primary); font-weight: 600; font-size: .9rem; }
 .more:hover { text-decoration: underline; text-underline-offset: 4px; }
-.row { display: flex; align-items: center; gap: .75rem; padding: .75rem .9rem; min-height: 68px; }
+.row { display: flex; align-items: center; gap: .75rem; padding: .6rem .25rem; min-height: 56px; }
 .row + .row, li + li > .row { border-top: 1px solid var(--line-soft); }
 .row.link { width: 100%; }
 .row-main { flex: 1; min-width: 0; display: grid; gap: .1rem; overflow-wrap: anywhere; }
@@ -86,7 +88,7 @@ a.row-main { align-self: stretch; align-content: center; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; column-gap: .9rem; row-gap: .25rem; color: var(--soft); font-size: .85rem; }
 .subject-dot { display: inline-flex; align-items: center; gap: .4rem; }
 .subject-dot::before { content: ''; width: 8px; height: 8px; border-radius: 2px; background: var(--tone); }
-.tag { display: inline-flex; align-items: center; gap: .25rem; padding: .05rem .6rem; border-radius: var(--radius-s); background: var(--surface-2); color: var(--soft); font-size: .78rem; font-weight: 600; white-space: nowrap; }
+.tag { display: inline-flex; align-items: center; gap: .25rem; padding: .05rem .55rem; border-radius: 99px; background: var(--surface-2); color: var(--soft); font-size: .78rem; font-weight: 600; white-space: nowrap; }
 .tag.done, .tag.published { background: var(--green-soft); color: var(--green); }
 .tag.accepted { background: var(--primary-soft); color: var(--on-primary-soft); }
 .tag.declined, .tag.late-tag { background: var(--red-soft); color: var(--red); }

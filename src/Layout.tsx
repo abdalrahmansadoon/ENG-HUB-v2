@@ -1,4 +1,4 @@
-import { Bell, BookOpen, CalendarDays, ChartColumn, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, Lightbulb, MessagesSquare, Moon, NotebookPen, Search, ShieldCheck, Sun, Timer } from 'lucide-react';
+import { Bell, PanelLeftClose, PanelLeftOpen, BookOpen, CalendarDays, ChartColumn, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, Lightbulb, MessagesSquare, Moon, NotebookPen, Search, ShieldCheck, Sun, Timer } from 'lucide-react';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useBackend, useSession } from './data/context';
@@ -31,6 +31,9 @@ export default function Layout() {
   const tasks = useTasks();
   const { unread } = useInbox();
   const [searching, setSearching] = useState(false);
+  // طيّ الشريط الجانبي إلى أيقونات، ويُحفظ اختيار العضو.
+  const [rail, setRail] = useState(() => { try { return localStorage.getItem('enghub.rail') === '1'; } catch { return false; } });
+  const fold = () => setRail((v) => { try { localStorage.setItem('enghub.rail', v ? '0' : '1'); } catch { /* التخزين غير متاح */ } return !v; });
   const [online, setOnline] = useState(navigator.onLine);
   const updateReady = useUpdateReady();
   const { byTask } = useResponses();
@@ -104,14 +107,23 @@ export default function Layout() {
   ));
 
   return (
-    <div className={chat ? (conversation ? 'shell in-chat in-conv' : 'shell in-chat') : assistant ? 'shell in-chat in-conv in-ai' : 'shell'}>
+    <div className={`${chat ? (conversation ? 'shell in-chat in-conv' : 'shell in-chat') : assistant ? 'shell in-chat in-conv in-ai' : 'shell'}${rail ? ' rail' : ''}`}>
       <button className="btn primary skip" onClick={() => main.current?.focus()}>{t('skip')}</button>
-      <aside className="side mat">
-        <Link to="/" className="brand" dir="ltr"><img src="./icon.svg" alt="" width="38" height="38" />ENG HUB</Link>
+      <aside className="side">
+        <div className="side-top">
+          <Link to="/" className="brand" dir="ltr"><img src="./icon.svg" alt="" width="30" height="30" />ENG HUB</Link>
+          <button type="button" className="icon-btn plain side-fold" aria-pressed={rail} aria-label={t(rail ? 'navExpand' : 'navCollapse')} title={t(rail ? 'navExpand' : 'navCollapse')} onClick={fold}>
+            {(lang === 'ar') !== rail ? <PanelLeftOpen size={19} aria-hidden /> : <PanelLeftClose size={19} aria-hidden />}
+          </button>
+        </div>
         <nav aria-label={t('mainNav')}>
-          {links([home, taskLink, calendar, study, subjects, quizzes, chatLink, ...(ai.enabled ? [assistantLink] : [])])}
-          <hr />
-          {links(tools)}
+          {links([home, taskLink, calendar])}
+          <h2>{t('navStudy')}</h2>
+          {links([subjects, quizzes, study, ...(ai.enabled ? [assistantLink] : [])])}
+          <h2>{t('navCommunity')}</h2>
+          {links([chatLink, tools[4]])}
+          <h2>{t('navTools')}</h2>
+          {links([tools[0], tools[1], tools[2], tools[3], ...tools.slice(5)])}
         </nav>
         <NavLink to="/profile" className="me" aria-label={`${t('profile')}: ${name}`}>
           <Avatar name={name} url={photoURL} />

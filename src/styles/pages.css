@@ -29,7 +29,7 @@ details.group[open] summary svg { rotate: 180deg; }
   .task-page { grid-template-columns: minmax(0, 1fr) 21rem; grid-template-rows: auto 1fr; grid-template-areas: 'head side' 'talk side'; }
   .task-head { grid-area: head; } .task-side { grid-area: side; } .task-talk { grid-area: talk; }
 }
-.segmented { display: flex; gap: 4px; padding: 4px; border-radius: var(--radius-l); background: var(--surface-2); overflow-x: auto; scrollbar-width: none; }
+.segmented { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-m); background: var(--surface-2); overflow-x: auto; scrollbar-width: none; }
 .segmented > * { flex: 1 0 auto; display: grid; place-items: center; min-height: 44px; padding: 0 .7rem; border: 0; border-radius: var(--radius-m); background: transparent; color: var(--soft); font-size: .9rem; font-weight: 500; white-space: nowrap; transition: background-color .2s var(--ease), color .2s; }
 .segmented > [aria-current='page'], .segmented > [aria-pressed='true'] { background: var(--seg-on); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgb(0 0 0 / .12); }
 .segmented.respond > * { flex: 1 1 0; min-height: 48px; }
@@ -76,8 +76,9 @@ details.group[open] summary svg { rotate: 180deg; }
 /* الاختبارات */
 .card-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .75rem; }
 .card-grid > li { display: grid; }
-.card-grid .row { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); }
-.card-grid li + li > .row { border-top: 1px solid var(--line); }
+.card-grid { gap: 0 1.5rem; }
+.card-grid .row { background: transparent; border: 0; border-bottom: 1px solid var(--line-soft); border-radius: 0; }
+.card-grid li + li > .row { border-top: 0; }
 @media (hover: hover) { .card-grid .row:hover { border-color: var(--control); } }
 .question { padding: 1.1rem; display: grid; gap: .6rem; }
 .q-text { display: flex; gap: .6rem; align-items: flex-start; font-weight: 600; overflow-wrap: anywhere; }

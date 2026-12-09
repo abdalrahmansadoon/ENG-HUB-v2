@@ -81,6 +81,7 @@ const dict = {
   notificationsBlocked: ['المتصفح يمنع الإشعارات. غيّر ذلك من إعداداته.', 'Your browser blocks notifications. Change this in its settings.'],
   notificationsNone: ['هذا المتصفح لا يدعم الإشعارات.', 'This browser does not support notifications.'],
   admin: ['مشرف', 'Admin'], verifyNote: ['أكّد بريدك، ثم سجّل الخروج والدخول من جديد.', 'Verify your email, then sign out and back in.'], sendVerify: ['إرسال رسالة التأكيد', 'Send verification email'], sent: ['تم الإرسال', 'Sent'],
+  navStudy: ['الدراسة', 'Study'], navCommunity: ['الصف', 'Class'], navTools: ['أدواتي', 'My tools'], navCollapse: ['طيّ القائمة', 'Collapse menu'], navExpand: ['توسيع القائمة', 'Expand menu'],
   mainNav: ['التنقل الرئيسي', 'Main navigation'], skip: ['تخطي إلى المحتوى', 'Skip to content'], quickAdd: ['إضافة سريعة', 'Quick add'],
   darkMode: ['الوضع الداكن', 'Dark mode'], lightMode: ['الوضع الفاتح', 'Light mode'], member: ['طالب', 'Student'],
   statTotal: ['كل المهام', 'All tasks'], statPending: ['قيد الانتظار', 'Pending'], statLectures: ['محاضرات ذاكرتها', 'Lectures studied'],
