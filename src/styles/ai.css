@@ -9,9 +9,7 @@
 .ai-head-actions { display: flex; gap: .4rem; }
 .ai-new { min-inline-size: 44px; min-block-size: 44px; }
 @media (max-width: 599.98px) { .ai-new-label { display: none; } .ai-top h1 { display: flex; align-items: center; gap: .5rem; font-size: 1.2rem; } }
-/* الكتابة على الهاتف: نُخلي المساحة للسجل (الشريط العلوي والملاحظات) */
-@media (max-width: 899.98px) { .shell.in-ai:has(.ai-composer:focus-within) .ai-top { display: none; } }
-.ai-dock:has(.ai-composer:focus-within) .ai-note { display: none; }
+/* لا نخفي ولا نُظهر عناصر عند التركيز: تغيّر التخطيط بين الضغط والرفع كان يضيّع الضغطة الأولى */
 .ai-page { flex: 1; min-block-size: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 1rem; }
 .ai-side { display: none; }
 .ai-main { min-block-size: 0; display: flex; flex-direction: column; }

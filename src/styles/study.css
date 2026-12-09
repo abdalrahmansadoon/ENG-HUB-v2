@@ -271,3 +271,4 @@ figure.chart { margin: 0; min-width: 0; }
 }
 .room-hero .btn:not(.signal) { background: transparent; color: var(--on-mat); border-color: var(--mat-line-strong); }
 @media (max-width: 599.98px) { .room-bubble span:not(.room-count) { display: none; } }
+.room-hero .btn.tonal { background: transparent; color: var(--on-mat); border: 1px solid var(--mat-line-strong); }

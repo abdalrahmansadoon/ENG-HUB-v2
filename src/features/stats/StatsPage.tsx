@@ -1,3 +1,4 @@
+import AskAiButton from '../ai/AskAi';
 import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../../data/context';
 import { formatDay, today } from '../../lib/dates';
@@ -22,6 +23,7 @@ export default function StatsPage() {
   return (
     <>
       <PageHead title={t('stats')}><p>{formatDay(today(), lang)}</p></PageHead>
+      {!group && <AskAiButton small={false} label={t('aiAsk')} about={t('stats')} suggestions={['aiStatsReview', 'aiStudyPlan']} context={`صفحة إحصائياتي لآخر ${period} يوماً`} />}
       <div className="stat-switches no-print">
         {isAdmin && <div className="segmented view-switch" role="group" aria-label={t('statsViews')}>
           <button aria-pressed={!group} onClick={() => go(period, false)}>{t('myStats')}</button>

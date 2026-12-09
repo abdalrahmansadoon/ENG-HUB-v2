@@ -67,7 +67,7 @@ export default function Composer({ text, setText, attachments, onFiles, onRemove
         placeholder={listening ? t('aiListening') : t('aiPlaceholder')} aria-label={t('aiPlaceholder')}
         onChange={(e) => { if (dictation.current) dictation.current.stop(); setText(e.target.value); }}
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(hover: hover)').matches) { e.preventDefault(); if (canSend) onSend(); } }} />
-      <div className="ai-tools">
+      <div className="ai-tools" onMouseDown={(e) => { if ((e.target as HTMLElement).closest('button')) e.preventDefault(); }}>
         <input ref={picker} type="file" hidden multiple accept={ACCEPT} onChange={(e) => { onFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
         <button type="button" className="ai-tool" aria-label={t('aiAttach')} title={t('aiAttach')} disabled={busy} onClick={() => picker.current?.click()}><Paperclip size={20} aria-hidden /></button>
         {model}

@@ -1,3 +1,4 @@
+import AskAiButton from '../ai/AskAi';
 import { ChevronLeft, ChevronRight, CircleDashed, ListChecks, Megaphone, Plus, Timer } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -159,6 +160,7 @@ export default function CalendarPage() {
     <>
       <PageHead title={t('calendar')}>
         {rules3 && <button type="button" className="btn primary small" onClick={() => setForm({ date: date < now && view !== 'day' ? now : date })}><Plus size={18} aria-hidden />{t('planSession')}</button>}
+        <AskAiButton label={t('aiAsk')} about={t('calendar')} suggestions={['aiCalendarPlan', 'aiStudyPlan']} context={`صفحة التقويم، العرض: ${view}، التاريخ: ${date}`} />
       </PageHead>
       <div className="segmented view-switch" role="group" aria-label={t('calendarViews')}>
         {views.map(([v, key]) => <button key={v} aria-pressed={view === v} onClick={() => go(v, date)}>{t(key)}</button>)}

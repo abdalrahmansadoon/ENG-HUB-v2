@@ -3,6 +3,8 @@ import {
 } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import AskAiButton from '../ai/AskAi';
+import { joinContext } from '../../lib/ai';
 import { useBackend, useCollection, useDoc, useSession, useStore } from '../../data/context';
 import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
@@ -280,6 +282,7 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
                 : <button type="button" onClick={() => setInfo(true)}><bdi>{conv.title}</bdi></button>}</h1>
               <p>{locked && <Lock size={13} aria-label={t('cLockedRoom')} />}{subtitle}</p>
             </div>
+            {!isChat && list.some((m) => m.text) && <AskAiButton iconOnly label={t('aiChatSummary')} suggestions={['aiChatSummary', 'aiChatTodo']} about={conv.title} context={joinContext([`غرفة دردشة: ${conv.title}`, ...list.filter((m) => m.text).slice(-40).map((m) => `${m.name}: ${m.text}`)], 6000)} />}
             <button ref={searchButton} type="button" className="icon-btn plain" aria-label={t('cSearchIn')} onClick={() => setSearching(true)}><Search size={20} aria-hidden /></button>
             <button type="button" className="icon-btn plain" aria-label={t('cInfo')} aria-haspopup="dialog" onClick={() => setInfo(true)}><Info size={21} aria-hidden /></button>
           </>

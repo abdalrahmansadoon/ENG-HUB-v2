@@ -199,7 +199,7 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
       </div>
       <div className="ai-log-wrap">
         <div ref={log} className="ai-log" role="log" aria-live="off" onScroll={onScroll}
-          onTouchStart={() => { touching.current = true; }} onTouchEnd={() => { touching.current = false; }} onTouchCancel={() => { touching.current = false; }}
+          onTouchStart={() => { touching.current = true; }} onTouchMove={() => { stick.current = false; }} onTouchEnd={() => { touching.current = false; }} onTouchCancel={() => { touching.current = false; }}
           onWheel={(e) => { if (e.deltaY < 0) stick.current = false; }}>
           {empty && (
             <div className="ai-welcome">
@@ -284,14 +284,16 @@ function DialogChat({ close, ...props }: { close(): void; context?: string; abou
 }
 
 /** زر يفتح المساعد وهو يعرف ما في الصفحة. لا يظهر دون خادم (الوضع التجريبي) ولا إن أوقفته الإدارة. */
-export default function AskAiButton({ context, suggestions, label, small = true, file, about }: { context?: string; suggestions?: Key[]; label?: string; small?: boolean; file?: { name: string; url: string }; about?: string }) {
+export default function AskAiButton({ context, suggestions, label, small = true, file, about, iconOnly }: { context?: string; suggestions?: Key[]; label?: string; small?: boolean; file?: { name: string; url: string }; about?: string; iconOnly?: boolean }) {
   const { t } = usePrefs();
   const settings = useAiSettings();
   const [open, setOpen] = useState(false);
   if (!aiConfigured || !settings.enabled) return null;
   return (
     <>
-      <button type="button" className={`btn tonal${small ? ' small' : ''}`} aria-haspopup="dialog" onClick={() => setOpen(true)}><Lightbulb size={18} aria-hidden />{label ?? t('aiAsk')}</button>
+      {iconOnly
+        ? <button type="button" className="icon-btn plain" aria-haspopup="dialog" aria-label={label ?? t('aiAsk')} title={label ?? t('aiAsk')} onClick={() => setOpen(true)}><Lightbulb size={20} aria-hidden /></button>
+        : <button type="button" className={`btn tonal${small ? ' small' : ''}`} aria-haspopup="dialog" onClick={() => setOpen(true)}><Lightbulb size={18} aria-hidden />{label ?? t('aiAsk')}</button>}
       {open && <Dialog title={t('aiAssistant')} onClose={() => setOpen(false)} className="ai-dialog"><DialogChat close={() => setOpen(false)} context={context} about={about ?? (context ?? '').split('\n')[0].slice(0, 80)} suggestions={suggestions} file={file} /></Dialog>}
     </>
   );

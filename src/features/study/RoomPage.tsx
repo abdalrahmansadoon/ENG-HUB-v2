@@ -7,6 +7,7 @@ import { useFeedback } from '../../ui/feedback';
 import { Avatar, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
+import AskAiButton from '../ai/AskAi';
 import { useSubjects } from '../useSubjects';
 import { setActiveRoom } from './activeRoom';
 import type { Room, RoomMessage, RoomPerson } from './roomTypes';
@@ -91,6 +92,7 @@ export default function RoomPage({ id }: { id: string }) {
         <div className="actions">
           {host && !running && <button type="button" className="btn signal" onClick={() => void run(() => store.update(`studyRooms/${id}`, { startedAt: Date.now(), endsAt: Date.now() + r.focusMin * 60_000 }))}><Play size={18} aria-hidden />{t('roomStart')}</button>}
           {host && running && <button type="button" className="btn signal" onClick={() => void run(() => store.update(`studyRooms/${id}`, { startedAt: null, endsAt: null }))}><Pause size={18} aria-hidden />{t('roomStop')}</button>}
+          <AskAiButton small={false} label={t('aiAsk')} about={r.name} suggestions={['aiExplain', 'aiQuizMe', 'aiStudyPlan']} context={`غرفة مذاكرة: ${r.name}، المادة: ${subjects.nameOf(r.subjectId)}، مدة التركيز ${r.focusMin} دقيقة`} />
           <button type="button" className="btn" onClick={() => void leave()}><LogOut size={18} aria-hidden />{t('roomLeave')}</button>
         </div>
       </header>

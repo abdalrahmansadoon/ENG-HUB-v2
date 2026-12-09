@@ -1,3 +1,5 @@
+import AskAiButton from '../ai/AskAi';
+import { joinContext } from '../../lib/ai';
 import { Check, ClipboardList, FileText, NotebookPen, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -129,6 +131,7 @@ function SubjectView({ subject }: { subject: Subject }) {
         <div className="subject-title"><span className="tile large"><SubjectIcon name={subject.icon} size={28} /></span><h1>{label(subject)}</h1></div>
         {items.data.length > 0 && <Meter value={items.data.filter((i) => studied.has(i.id)).length} total={items.data.length} label={t('progress')} />}
       </header>
+      <AskAiButton small={false} label={t('aiAsk')} about={label(subject)} suggestions={['aiSubjectPlan', 'aiQuizMe', 'aiExplain']} context={joinContext([`مادة: ${label(subject)}`, `عدد العناصر: ${items.data.length}`, ...items.data.slice(0, 40).map((i) => `- ${i.title}${studied.has(i.id) ? ' (تمت)' : ''}`)], 4000)} />
       {search === null ? (
         <nav className="segmented subject-tabs" aria-label={t('section')} ref={bar}>
           {tabs.map((x) => (
