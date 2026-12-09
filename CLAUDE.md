@@ -44,9 +44,9 @@ All tokens are CSS custom properties in `src/styles/tokens.css`. There is no tok
 
 - Dark values are declared **twice**: under `prefers-color-scheme: dark` (guarded by `:not([data-theme='light'])`) and under `:root[data-theme='dark']`. Change both. Both are `screen` only, so printing is always light.
 - Subject and member colours: classes `tone-0`…`tone-7` set `--tone` / `--tone-soft`; pick them with `toneOf()` and `memberTone()` in `src/ui/tone.ts`.
-- Identity "Nile and Sun": cool graphite neutrals, Nile cyan for action, one sun-orange signal. Feed-style structure (Notion/Linear): `.card` is a hairline-bounded block (borders top/bottom only; `.card.pad` and form cards keep a box), rows divided by lines, pills for tags, home greeting is a calm header (no coloured hero).
-- Cairo is only for `h1`, the brand and large numbers.
-- The sidebar (>=900px) is light, grouped (Study / Class / My tools) and collapses to an icon rail (`.shell.rail`, saved in localStorage `enghub.rail`). `.mat` stays a solid deep panel only for a few bold surfaces.
+- Identity "Enghub" (brand guide v2): ink navy `#0F172A`, blue `#2563EB` (action), cyan `#06B6D4` (`--signal`, dark surfaces only, never text or buttons on light), paper `#F8FAFC`; success `#059669`, warning `#B45309`, error `#DC2626`. Usage ratio white 60 / navy 25 / blue 12 / cyan 3. Logo = four sharp stripes: `public/mark.svg` (light), `mark-dark.svg`, app icon `icon.svg`; the name is always Plus Jakarta Sans 800, tracking -3% (`.wm`). Pattern tiles `public/pattern-tile-{light,dark,subtle}.svg` (200px, four mirrored cells): full on navy (hero, auth), subtle (7%) behind content only.
+- Fonts: IBM Plex Sans Arabic (Arabic, 400/500/700), Plus Jakarta Sans (English and wordmark), JetBrains Mono (numbers, timers, technical labels: `--font-mono`). Radii 8/10/16/20; shadows are navy at 6-14%. Icons: lucide with sharp joins (`svg.lucide` in base.css).
+- Structure: navy sidebar (>=900px) grouped Study / Class / My tools, collapsible to an icon rail (`.shell.rail`, localStorage `enghub.rail`); white appbar; white tab bar with a top indicator. Cards are white, 1px border, 16px radius, soft shadow; tasks are individual cards with a subject-coloured start edge (`.task-list`); tables and the month calendar use a navy header row; home = navy pattern hero with a TODAY result card (`.dayres`) plus KPI cards with icon tiles.
 - Spacing is written in `rem` directly; there is no spacing scale.
 
 ## 2. Components

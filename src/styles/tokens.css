@@ -14,7 +14,7 @@
 
   --font-body: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans Variable', Tahoma, Arial, sans-serif;
   --font-display: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans Variable', Tahoma, Arial, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', Consolas, monospace;
+  --font-mono: 'JetBrains Mono Variable', 'IBM Plex Sans Arabic', Consolas, monospace;
   --radius-s: 8px; --radius-m: 10px; --radius-l: 16px; --radius-xl: 20px;
   --tabbar-h: calc(4.25rem + env(safe-area-inset-bottom)); --appbar-h: calc(3.75rem + env(safe-area-inset-top));
   --ease: cubic-bezier(.16, 1, .3, 1); --ease-soft: cubic-bezier(.4, 0, .2, 1); --dur-1: .18s; --dur-2: .3s; --dur-3: .5s;

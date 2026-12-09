@@ -1,4 +1,4 @@
-import { Lightbulb, BookOpen, CalendarDays, GraduationCap, ClipboardList, ListChecks, ListPlus, Megaphone, NotebookPen, Pin, Play, SlidersHorizontal, Timer } from 'lucide-react';
+import { CircleCheck, Hourglass, TriangleAlert, Lightbulb, BookOpen, CalendarDays, GraduationCap, ClipboardList, ListChecks, ListPlus, Megaphone, NotebookPen, Pin, Play, SlidersHorizontal, Timer } from 'lucide-react';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { aiConfigured } from '../../lib/ai';
@@ -215,13 +215,13 @@ export default function HomePage() {
   // أقرب امتحان قادم من الإعلانات (التاريخ اليوم أو بعده)
   const exam = announcements.data.filter((a) => a.kind === 'exam' && a.date >= today()).sort((a, b) => a.date.localeCompare(b.date))[0];
   const weekStudy = minutesBetween(sessions.data, activity[0].day, now);
-  const cells: [Key, number, boolean?][] = [
-    ['statTotal', stats.total], ['done', stats.done], ['statPending', stats.pending], ['late', stats.overdue, stats.overdue > 0],
+  const cells: [Key, number, typeof ListChecks, boolean?][] = [
+    ['statTotal', stats.total, ListChecks], ['done', stats.done, CircleCheck], ['statPending', stats.pending, Hourglass], ['late', stats.overdue, TriangleAlert, stats.overdue > 0],
   ];
 
   return (
     <>
-      <header className="hero mat">
+      <header className="hero mat pattern-dark">
         <div className="hero-text">
           <div className="hero-who">
             <Link to="/profile" aria-label={t('profile')}><Avatar name={name} url={photoURL} /></Link>
@@ -232,7 +232,7 @@ export default function HomePage() {
           </div>
           <p className="hero-meta"><span>{t(yearKey)}</span><span>{t(termKey)}</span></p>
           {aiOn && <Link to="/assistant" className="btn tonal hero-ai"><Lightbulb size={18} aria-hidden />{t('aiAsk')}</Link>}
-          {next && <Link to={`/subjects/${next.subjectId}/items/${next.id}`} className="btn signal"><Play size={18} aria-hidden />{t('continueWith')}: {next.title}</Link>}
+          {next && <Link to={`/subjects/${next.subjectId}/items/${next.id}`} className="btn primary"><Play size={18} aria-hidden />{t('continueWith')}: {next.title}</Link>}
         </div>
         <Gauge value={todayOnly.filter((x) => mine(x.id) === 'done').length} total={todayOnly.length} />
       </header>
@@ -253,15 +253,15 @@ export default function HomePage() {
       )}
 
       <nav className={rules3 ? 'titleblock six' : 'titleblock'} aria-label={t('progress')}>
-        {cells.map(([key, value, alert]) => (
-          <Link key={key} to="/tasks" className={alert && !waiting ? 'alert' : undefined}><b>{waiting ? '–' : value}</b><span>{t(key)}</span></Link>
+        {cells.map(([key, value, Icon, alert]) => (
+          <Link key={key} to="/tasks" className={alert && !waiting ? 'alert' : undefined}><span className="tile small"><Icon size={18} aria-hidden /></span><b>{waiting ? '–' : value}</b><span>{t(key)}</span></Link>
         ))}
         <Link to="/subjects">
-          <b>{items.loading || progress.loading ? '–' : <bdi dir="ltr">{lectures.filter((i) => studied.has(i.id)).length}/{lectures.length}</bdi>}</b>
+          <span className="tile small"><BookOpen size={18} aria-hidden /></span><b>{items.loading || progress.loading ? '–' : <bdi dir="ltr">{lectures.filter((i) => studied.has(i.id)).length}/{lectures.length}</bdi>}</b>
           <span>{t('statLectures')}</span>
         </Link>
         {rules3 && <Link to="/stats">
-          <b>{sessions.loading ? '–' : <bdi dir="ltr">{hours(weekStudy)}</bdi>}</b>
+          <span className="tile small"><Timer size={18} aria-hidden /></span><b>{sessions.loading ? '–' : <bdi dir="ltr">{hours(weekStudy)}</bdi>}</b>
           <span>{t('statStudyWeek')}</span>
         </Link>}
       </nav>

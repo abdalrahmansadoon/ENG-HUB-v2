@@ -17,7 +17,7 @@ export function useTaskList() {
   const ready = tasks.data.filter((x) => responses.byTask[x.id]);
   const waiting = tasks.loading || ready.length < tasks.data.length;
   const rows = (list: Task[], extra: (x: Task) => { date?: boolean; dayTag?: string } = () => ({})) => (
-    <ul className="card">
+    <ul className="card task-list">
       {list.map((x) => <TaskRow key={x.id} task={x} mine={response(x.id)} subject={subjects.nameOf(x.subjectId)} tone={subjects.tone(x.subjectId)}
         doneBy={responses.byTask[x.id].filter((r) => r.status === 'done').length} {...extra(x)} />)}
     </ul>

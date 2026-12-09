@@ -297,3 +297,13 @@ dialog.viewer::backdrop { background: var(--mat); }
 
 /* لوحة الرسم ترث اتجاه الصفحة وتباعد الحروف، فيُرسم النص مشوهاً. نعزلها كما رسمها المصدر. */
 .vw-page, .vw-page canvas { direction: ltr; letter-spacing: normal; word-spacing: normal; font-kerning: auto; text-rendering: auto; font-feature-settings: normal; }
+
+/* بطاقات المهام: كل مهمة بطاقة بحافة بلون مادتها، وتتجمع حسب اليوم. */
+.task-list { background: none; border: 0; box-shadow: none; overflow: visible; display: grid; gap: .6rem; }
+.task-list > .row.task { background: var(--surface); border: 1px solid var(--line); border-inline-start: 4px solid var(--tone, var(--line)); border-radius: var(--radius-m); box-shadow: var(--shadow-s); transition: box-shadow var(--dur-1), translate var(--dur-2) var(--ease), border-color var(--dur-1); }
+.task-list > .row.task + .row.task { border-top: 1px solid var(--line); }
+@media (hover: hover) { .task-list > .row.task:hover { box-shadow: var(--shadow); translate: 0 -1px; } }
+.task-list > .row.task.done { background: var(--surface-2); box-shadow: none; }
+.week { border-radius: var(--radius-l); box-shadow: var(--shadow-s); }
+.week button[aria-pressed='true'] { box-shadow: 0 4px 12px rgb(15 23 42 / .25); }
+.week b { font-family: var(--font-mono); }

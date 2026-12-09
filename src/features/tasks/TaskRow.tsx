@@ -32,7 +32,7 @@ export default function TaskRow({ task, mine, doneBy, subject, tone, date, dayTa
   const show = view === 'accepted' || view === 'declined' || view === 'submitted' || view === 'review' || view === 'rejected' || view === 'cancelled' || (task.review && view === 'done');
 
   return (
-    <li className={`row task ${status ?? ''} ${task.cancelled ? 'cancelled' : ''} ${tick || (task.review && assigned) ? '' : 'no-tick'}`}>
+    <li className={`row task tone-${tone} ${status ?? ''} ${task.cancelled ? 'cancelled' : ''} ${tick || (task.review && assigned) ? '' : 'no-tick'}`}>
       {tick && <button className={just ? 'tick just' : 'tick'} aria-pressed={status === 'done'} aria-label={`${t('markDone')}: ${task.title}`} onClick={toggle}><span><Check size={16} strokeWidth={3} aria-hidden /></span></button>}
       {!tick && task.review && assigned && <span className={status === 'done' ? 'tick handin done' : 'tick handin'} aria-hidden="true">{status === 'done' ? <Check size={18} strokeWidth={3} /> : <FileUp size={20} />}</span>}
       <Link to={taskPath(task)} className="row-main">
