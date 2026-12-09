@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useSession } from '../../data/context';
 import type { StudySession } from '../../data/types';
 import { today } from '../../lib/dates';
 import { Empty, PageHead, Status } from '../../ui/kit';
@@ -15,9 +16,13 @@ import SessionList from './SessionList';
 import TimerCard from './TimerCard';
 import WeeklyGoals from './WeeklyGoals';
 import StudyRooms from './StudyRooms';
+import RoomPage from './RoomPage';
+import { useActiveRoom } from './activeRoom';
 
 export default function StudyPage() {
   const { t } = usePrefs();
+  const room = useActiveRoom();
+  const { rules12 } = useSession();
   const planner = usePlanner();
   const [params, setParams] = useSearchParams();
   const plan = params.get('tab') === 'plan';
@@ -30,6 +35,8 @@ export default function StudyPage() {
       {planner.loading || planner.error ? <Status loading={planner.loading} error={planner.error} /> : content()}
     </NeedsRules>
   );
+  // داخل غرفة: الصفحة كلها للغرفة
+  if (room && rules12) return <RoomPage key={room} id={room} />;
   return (
     <>
       <PageHead title={t('study')} />

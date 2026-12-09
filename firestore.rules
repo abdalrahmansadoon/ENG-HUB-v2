@@ -1153,6 +1153,11 @@ service cloud.firestore {
         allow read: if signedIn();
       }
 
+      // مستند غير موجود؛ نجاح قراءته يعني أن قواعد دردشة غرف المذاكرة (r17) منشورة.
+      match /probe17/{docId} {
+        allow read: if signedIn();
+      }
+
       // محادثات المساعد الذكي: محادثة كاملة في مستند، لصاحبها وحده.
       match /users/{uid}/aiChats/{chatId} {
         function validAiChat() {
@@ -1247,6 +1252,16 @@ service cloud.firestore {
             && request.resource.data.keys().hasOnly(['name', 'joinedAt'])
             && text(request.resource.data.name, 1, 80) && request.resource.data.joinedAt is number;
           allow delete: if isSelf(uid) || isSelf(get(/databases/$(database)/documents/v2/main/studyRooms/$(roomId)).data.createdBy) || v2Admin();
+        }
+
+        // دردشة الغرفة (r17): يكتب العضو رسالته باسمه وبوقت الخادم، ويحذفها صاحبها أو صاحب الغرفة أو المشرف.
+        match /messages/{msgId} {
+          allow read: if member();
+          allow create: if member() && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt'])
+            && request.resource.data.uid == request.auth.uid && text(request.resource.data.name, 1, 80)
+            && text(request.resource.data.text, 1, 500) && request.resource.data.createdAt == request.time;
+          allow update: if false;
+          allow delete: if isSelf(resource.data.uid) || isSelf(get(/databases/$(database)/documents/v2/main/studyRooms/$(roomId)).data.createdBy) || v2Admin();
         }
       }
 

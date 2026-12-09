@@ -874,6 +874,25 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)('قواعد Firestore', ()
     await assertSucceeds(deleteDoc(at(sara(), 'studyRooms/r1')));
   });
 
+  it('دردشة غرفة المذاكرة: العضو يكتب باسمه، ويحذف صاحب الرسالة أو الغرفة', async () => {
+    await assertSucceeds(getDoc(at(sara(), 'probe17/r17')));
+    const room = { name: 'مذاكرة', subjectId: '', createdBy: 'sara', createdByName: 'Sara', focusMin: 25, startedAt: null, endsAt: null, createdAt: serverTimestamp() };
+    await assertSucceeds(setDoc(at(sara(), 'studyRooms/m1'), room));
+    const msg = (uid: string, extra = {}) => ({ uid, name: 'Omar', text: 'مرحبا', createdAt: serverTimestamp(), ...extra });
+    await assertSucceeds(setDoc(at(omar(), 'studyRooms/m1/messages/a'), msg('omar')));
+    await assertFails(setDoc(at(omar(), 'studyRooms/m1/messages/b'), msg('sara')));
+    await assertFails(setDoc(at(omar(), 'studyRooms/m1/messages/c'), msg('omar', { text: '' })));
+    await assertFails(setDoc(at(omar(), 'studyRooms/m1/messages/d'), msg('omar', { text: 'x'.repeat(501) })));
+    await assertFails(setDoc(at(omar(), 'studyRooms/m1/messages/e'), msg('omar', { extra: 1 })));
+    await assertFails(setDoc(at(omar(), 'studyRooms/m1/messages/f'), msg('omar', { createdAt: 5 })));
+    await assertFails(setDoc(at(guest(), 'studyRooms/m1/messages/g'), msg('guest')));
+    await assertSucceeds(getDoc(at(sara(), 'studyRooms/m1/messages/a')));
+    await assertFails(updateDoc(at(omar(), 'studyRooms/m1/messages/a'), { text: 'تعديل' }));
+    await assertSucceeds(deleteDoc(at(sara(), 'studyRooms/m1/messages/a')));
+    await assertSucceeds(setDoc(at(omar(), 'studyRooms/m1/messages/h'), msg('omar')));
+    await assertSucceeds(deleteDoc(at(omar(), 'studyRooms/m1/messages/h')));
+  });
+
   it('تقدم الطالب في المحاضرات: يقرؤه صاحبه ومن يدير الأعضاء فقط', async () => {
     await assertSucceeds(getDoc(at(sara(), 'probe15/r15')));
     await assertSucceeds(setDoc(at(sara(), 'users/sara/progress/i1'), { subjectId: 's1', at: serverTimestamp() }));

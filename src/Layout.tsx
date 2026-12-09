@@ -10,6 +10,7 @@ import { useErrorLog } from './features/errors/useErrorLog';
 import { useUsage } from './features/usage/useUsage';
 import QuickAdd from './features/QuickAdd';
 import TimerChip from './features/study/TimerChip';
+import RoomKeeper from './features/study/RoomKeeper';
 import { useResponses } from './features/tasks/responses';
 import { useTasks } from './features/tasks/useTasks';
 import { addDays, today } from './lib/dates';
@@ -148,6 +149,7 @@ export default function Layout() {
       </div>
       <nav className="tabbar" aria-label={t('mainNav')}>{links([home, taskLink, subjects, chatLink, more])}</nav>
       <TimerChip />
+      <RoomKeeper />
       {searching && <Suspense fallback={null}><SearchDialog onClose={() => setSearching(false)} /></Suspense>}
     </div>
   );

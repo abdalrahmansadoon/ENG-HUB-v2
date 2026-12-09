@@ -236,3 +236,38 @@ figure.chart { margin: 0; min-width: 0; }
 /* ساعة الغرفة المشتركة */
 .room-clock { display: grid; justify-items: center; gap: 0.25rem; margin-block: 0.75rem; }
 .room-clock bdi { font-family: var(--font-display); font-size: 3rem; line-height: 1; font-variant-numeric: tabular-nums; }
+
+/* غرفة المذاكرة: صفحة كاملة (مؤقت كبير، أعضاء، دردشة) وفقاعة عائمة خارجها */
+.room-page { display: grid; gap: 1rem; }
+.room-hero { display: grid; justify-items: center; gap: .35rem; padding: 1.5rem 1rem 1.75rem; border-radius: var(--radius-l); text-align: center; }
+.room-hero h1 { margin: 0; font-size: clamp(1.4rem, 1rem + 2vw, 2.2rem); }
+.room-sub, .room-state { margin: 0; color: var(--on-mat-soft); }
+.room-timer bdi { font-family: var(--font-display); font-size: clamp(3.5rem, 2rem + 9vw, 6.5rem); line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--signal); }
+.room-hero .actions { justify-content: center; margin-top: .5rem; }
+.room-body { display: grid; gap: 1rem; align-items: start; }
+.room-people h2, .room-chat h2 { margin: 0 0 .6rem; font-size: 1rem; font-family: var(--font-body); }
+.room-people ul { display: grid; gap: .4rem; margin: 0; padding: 0; list-style: none; }
+.room-people li { display: flex; align-items: center; gap: .6rem; min-block-size: 44px; }
+.room-chat { display: flex; flex-direction: column; gap: .5rem; padding: 1rem; min-block-size: 18rem; }
+.room-log { flex: 1; display: flex; flex-direction: column; gap: .6rem; max-block-size: 22rem; min-block-size: 10rem; overflow-y: auto; overscroll-behavior: contain; }
+.room-empty { margin: auto; }
+.room-msg { display: flex; align-items: flex-end; gap: .5rem; }
+.room-msg.is-mine { flex-direction: row-reverse; }
+.room-bubble-msg { max-inline-size: min(80%, 24rem); padding: .45rem .75rem; border-radius: var(--radius-m); background: var(--surface-2); }
+.room-msg.is-mine .room-bubble-msg { background: var(--primary-soft); color: var(--on-primary-soft); }
+.room-bubble-msg strong { font-size: .78rem; color: var(--soft); }
+.room-msg.is-mine .room-bubble-msg strong { color: inherit; }
+.room-bubble-msg p { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.room-compose { display: flex; gap: .5rem; }
+.room-compose input { flex: 1; min-inline-size: 0; }
+.room-bubble { text-decoration: none; color: var(--on-mat); max-inline-size: calc(100vw - 2rem); }
+.room-bubble span:not(.room-count) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-inline-size: 9rem; }
+.room-bubble .room-count { padding-inline: .45rem; border-radius: 999px; background: var(--mat-raised); font-size: .75rem; }
+.room-bubble:not(.is-running) bdi { color: var(--on-mat-soft); }
+.shell:has(.room-bubble) .timer-chip:not(.room-bubble) { bottom: calc(var(--tabbar-h) + .75rem + 60px); }
+@media (min-width: 900px) {
+  .room-body { grid-template-columns: 18rem minmax(0, 1fr); }
+  .shell:has(.room-bubble) .timer-chip:not(.room-bubble) { bottom: calc(1.5rem + 60px); }
+}
+.room-hero .btn:not(.signal) { background: transparent; color: var(--on-mat); border-color: var(--mat-line-strong); }
+@media (max-width: 599.98px) { .room-bubble span:not(.room-count) { display: none; } }
