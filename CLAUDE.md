@@ -34,18 +34,18 @@ All tokens are CSS custom properties in `src/styles/tokens.css`. There is no tok
 |---|---|
 | Page | `--bg --surface --surface-2 --ink --soft --line --line-soft --control` |
 | Action | `--primary --primary-strong --on-primary --primary-soft --on-primary-soft` |
-| Identity ("drawing sheet") | `--mat --mat-raised --on-mat --on-mat-soft --mat-line --mat-line-strong` |
+| Identity ("cutting mat") | `--mat --mat-raised --on-mat --on-mat-soft --mat-line --mat-line-strong` |
 | Signal (ruler yellow) | `--signal --on-signal` |
 | Status | `--green --red --amber` and their `-soft` pairs |
 | Charts | `--series-1 --series-2` |
 | Chat | `--c-wall-bg --c-doodle --c-in --c-out --c-read --c-link --c-shadow` |
-| Type | `--font-body` (Readex Pro Variable), `--font-display` (Noto Kufi Arabic Variable) |
-| Shape and motion | `--radius-s/m/l` (10, 14, 20px), `--tabbar-h`, `--appbar-h`, `--ease` (expo-out), `--ease-soft`, `--dur-1/2/3`, `--shadow` |
+| Type | `--font-body` (IBM Plex Sans Arabic), `--font-display` (Reem Kufi) |
+| Shape and motion | `--radius-s/m/l` (8, 12, 18px), `--tabbar-h`, `--appbar-h`, `--ease` (expo-out), `--ease-soft`, `--dur-1/2/3`, `--shadow` |
 
 - Dark values are declared **twice**: under `prefers-color-scheme: dark` (guarded by `:not([data-theme='light'])`) and under `:root[data-theme='dark']`. Change both. Both are `screen` only, so printing is always light.
 - Subject and member colours: classes `tone-0`…`tone-7` set `--tone` / `--tone-soft`; pick them with `toneOf()` and `memberTone()` in `src/ui/tone.ts`.
-- Identity ("Lapis & Gold", board published as an artifact): lapis blue `--primary` for action, the deep blue drawing sheet `--mat` for bold surfaces, one gold `--signal` per screen, teal `--green` for success. Logo = pyramid outline + gold half-disc (protractor/sun) + ruler line (`public/icon.svg`, PNGs generated from the same paths, maskable has an 80% safe zone). Noto Kufi Arabic is only for `h1`, the brand and large numbers; Readex Pro for everything else.
-- The mat grid (`.mat`, `shell.css`: blue grid plus compass arcs from the corner) is the one bold element: sidebar, chat header, heroes. Content surfaces stay quiet.
+- Reem Kufi is only for `h1`, the brand and large numbers. It is unreadable small.
+- The mat grid (`.mat`, `shell.css`) is the one bold element: sidebar, chat header, heroes. Content surfaces stay quiet.
 - Spacing is written in `rem` directly; there is no spacing scale.
 
 ## 2. Components

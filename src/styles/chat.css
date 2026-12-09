@@ -204,7 +204,7 @@ dialog.c-menu[open] { display: block; }
 .c-actions .danger, .c-actions .danger svg { color: var(--red); }
 @media (min-width: 700px) {
   dialog.c-menu { position: fixed; inset: auto; margin: 0; width: 22rem; max-height: calc(100dvh - 16px); border: 1px solid var(--line); border-radius: 18px; }
-  dialog.c-menu::backdrop { background: rgb(8 10 40 / .2); }
+  dialog.c-menu::backdrop { background: rgb(5 20 15 / .18); }
   dialog.c-menu[open] { animation: appear .12s ease backwards; }
   .c-menu-body { gap: .4rem; padding: .5rem; }
   .c-actions button { min-height: 40px; }

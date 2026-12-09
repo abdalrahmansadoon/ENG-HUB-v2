@@ -2,7 +2,7 @@
 body { margin: 0; min-height: 100dvh; color: var(--ink); background: var(--bg); font: 400 1rem/1.6 var(--font-body); -webkit-tap-highlight-color: transparent; }
 h1, h2, h3 { line-height: 1.4; margin: 0; overflow-wrap: anywhere; }
 /* الكوفي للعناوين الكبيرة والأرقام فقط: يفقد وضوحه في الأحجام الصغيرة. */
-h1 { font: 700 clamp(1.6rem, 1.35rem + 1vw, 2.125rem)/1.45 var(--font-display); word-spacing: .08em; }
+h1 { font: 700 clamp(1.6rem, 1.35rem + 1vw, 2.125rem)/1.45 var(--font-display); word-spacing: .14em; }
 h2 { font-size: 1.1rem; font-weight: 700; }
 h3 { font-size: 1rem; font-weight: 600; }
 p { margin: 0; }
@@ -133,7 +133,7 @@ dialog { width: min(34rem, 100%); max-width: 100%; max-height: min(92dvh, 48rem)
 @media (min-width: 600px) { dialog { margin: auto; width: min(34rem, calc(100% - 2rem)); border-radius: 22px; } }
 dialog[open] { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-content: start; animation: sheet .28s var(--ease) backwards; }
 @keyframes sheet { from { opacity: 0; translate: 0 2rem; } }
-dialog::backdrop { background: rgb(8 10 40 / .62); }
+dialog::backdrop { background: rgb(5 20 15 / .6); }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: .75rem; }
 .toast-zone { position: fixed; z-index: 20; inset-inline: 1rem; top: calc(.75rem + env(safe-area-inset-top)); display: flex; justify-content: center; pointer-events: none; }
 .toast { padding: .65rem 1.25rem; background: var(--toast); color: var(--on-toast); border-radius: var(--radius-m); font-weight: 600; font-size: .92rem; box-shadow: var(--shadow); text-align: center; animation: drop .25s var(--ease) backwards; }
