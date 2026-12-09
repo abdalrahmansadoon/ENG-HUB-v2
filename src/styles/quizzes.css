@@ -14,7 +14,7 @@
 .q-palette { display: flex; flex-wrap: wrap; gap: .5rem; }
 .q-palette button { min-width: 44px; height: 44px; border: 1.5px solid var(--control); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); font: 700 1rem/1 var(--font-display); }
 .q-palette button.done { border-color: var(--primary); background: var(--primary); color: var(--on-primary); }
-.q-palette button[aria-current] { outline: 3px solid var(--signal); outline-offset: 2px; }
+.q-palette button[aria-current] { outline: 3px solid var(--primary); outline-offset: 2px; }
 .runner-nav { display: flex; flex-wrap: wrap; gap: .6rem; }
 .runner-nav .submit { margin-inline-start: auto; }
 .question:focus { outline: none; }

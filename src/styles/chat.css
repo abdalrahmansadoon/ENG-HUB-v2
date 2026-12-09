@@ -7,7 +7,7 @@
 [dir='rtl'] .c-list-head { padding-inline: .9rem .75rem; }
 .c-list-head :is(h1, h2) { flex: 1; font: 700 1.5rem/1.5 var(--font-display); }
 .c-flag { position: relative; }
-.c-count-badge { position: absolute; top: -2px; inset-inline-end: -2px; display: grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding-inline: .25rem; border-radius: 99px; background: var(--signal); color: var(--on-signal); font-size: .7rem; font-weight: 700; line-height: 1; }
+.c-count-badge { position: absolute; top: -2px; inset-inline-end: -2px; display: grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding-inline: .25rem; border-radius: 99px; background: var(--primary); color: var(--on-primary); font-size: .7rem; font-weight: 700; line-height: 1; }
 .c-find { position: relative; margin-inline: .75rem; }
 .c-find > svg { position: absolute; inset-inline-start: .95rem; top: 50%; translate: 0 -50%; color: var(--soft); pointer-events: none; }
 .c-find input[type='search'] { min-height: 44px; padding-inline-start: 2.75rem; border-radius: 99px; border-color: transparent; background: var(--surface-2); }
@@ -42,9 +42,9 @@
 .c-tick { display: inline-flex; vertical-align: middle; color: var(--soft); }
 .c-preview .c-tick { margin-inline-end: .25rem; }
 .c-tick.read, .c-item[aria-current='page'] .c-tick.read svg { color: var(--c-read); }
-.c-unread-count { flex: none; display: grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding-inline: .35rem; border-radius: 99px; background: var(--signal); color: var(--on-signal); font-size: .75rem; font-weight: 700; line-height: 1; }
+.c-unread-count { flex: none; display: grid; place-items: center; min-width: 1.4rem; height: 1.4rem; padding-inline: .35rem; border-radius: 99px; background: var(--primary); color: var(--on-primary); font-size: .75rem; font-weight: 700; line-height: 1; }
 .c-unread-count.quiet { background: var(--surface-2); color: var(--soft); }
-.c-new { position: absolute; z-index: 3; inset-inline-end: 1rem; bottom: 1rem; display: grid; place-items: center; width: 56px; height: 56px; border: 0; border-radius: 18px; background: var(--signal); color: var(--on-signal); box-shadow: var(--shadow); transition: transform .15s var(--ease); }
+.c-new { position: absolute; z-index: 3; inset-inline-end: 1rem; bottom: 1rem; display: grid; place-items: center; width: 56px; height: 56px; border: 0; border-radius: 18px; background: var(--primary); color: var(--on-primary); box-shadow: var(--shadow); transition: transform .15s var(--ease); }
 .c-new:active { transform: scale(.94); }
 
 /* صورة المحادثة */
@@ -84,7 +84,7 @@
 .c-note { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .75rem; padding: .35rem .75rem; background: var(--surface); border-bottom: 1px solid var(--line); color: var(--soft); font-size: .86rem; }
 .c-pinned { flex: none; display: flex; align-items: center; gap: .6rem; min-height: 52px; padding-inline: .9rem .4rem; background: var(--surface); border-bottom: 1px solid var(--line); }
 .c-pinned > svg { flex: none; color: var(--primary); }
-.c-pinned > button:not(.icon-btn) { flex: 1; min-width: 0; display: grid; padding: .25rem .6rem; border: 0; border-inline-start: 3px solid var(--signal); background: none; text-align: start; line-height: 1.5; }
+.c-pinned > button:not(.icon-btn) { flex: 1; min-width: 0; display: grid; padding: .25rem .6rem; border: 0; border-inline-start: 3px solid var(--primary); background: none; text-align: start; line-height: 1.5; }
 .c-pinned strong { color: var(--primary); font-size: .78rem; }
 .c-pinned span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .86rem; }
 .c-wall { position: relative; flex: 1; min-height: 0; }
@@ -94,12 +94,12 @@
 .c-older { align-self: center; min-height: 44px; margin-bottom: .25rem; padding: 0 1.1rem; border: 0; border-radius: 99px; background: var(--surface); box-shadow: var(--c-shadow); color: var(--primary); font-size: .85rem; font-weight: 600; }
 .c-day { align-self: center; margin-block: .75rem .15rem; font: 600 .75rem/1.6 var(--font-body); word-spacing: normal; }
 .c-day span { display: inline-block; padding: .15rem .8rem; border-radius: 99px; background: var(--surface); box-shadow: var(--c-shadow); color: var(--soft); }
-.c-unread { align-self: stretch; margin-block: .75rem .15rem; text-align: center; border-block: 1px solid color-mix(in srgb, var(--signal) 60%, transparent); background: color-mix(in srgb, var(--signal) 16%, var(--c-wall-bg)); }
+.c-unread { align-self: stretch; margin-block: .75rem .15rem; text-align: center; border-block: 1px solid color-mix(in srgb, var(--primary) 55%, transparent); background: color-mix(in srgb, var(--primary) 12%, var(--c-wall-bg)); }
 .c-unread span { color: var(--ink); font-size: .78rem; font-weight: 700; }
 .c-line { display: flex; align-items: flex-end; gap: .5rem; margin-top: 2px; padding-inline: 8px; border-radius: var(--radius-m); touch-action: pan-y; }
 .c-line.first { margin-top: .6rem; }
 .c-line.own { justify-content: flex-end; }
-.c-line.flash { background: color-mix(in srgb, var(--signal) 35%, transparent); }
+.c-line.flash { background: color-mix(in srgb, var(--primary) 25%, transparent); }
 .c-line > .avatar { margin-inline-end: 2px; }
 .c-gap { flex: none; width: 34px; }
 .c-stack { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; max-width: min(82%, 34rem); }
@@ -135,7 +135,7 @@
 .c-file, .c-shared { display: flex; align-items: center; gap: .6rem; min-height: 52px; margin-block: .15rem .3rem; padding: .45rem .6rem; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); font-weight: 500; }
 .c-file svg { flex: none; color: var(--primary); }
 .c-file bdi { min-width: 0; font-size: .9rem; }
-.c-shared { min-width: min(15rem, 100%); border-inline-start: 3px solid var(--signal); }
+.c-shared { min-width: min(15rem, 100%); border-inline-start: 3px solid var(--primary); }
 .c-shared > span:last-child { display: grid; min-width: 0; line-height: 1.5; }
 .c-shared small { color: var(--soft); font-size: .74rem; }
 .c-shared-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--mat); color: var(--signal); }
@@ -283,13 +283,13 @@ a.c-who:hover { background: var(--surface-2); }
 .c-vm-btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--primary); color: var(--on-primary); cursor: pointer; box-shadow: 0 1px 3px rgb(0 0 0 / .25); transition: background-color .15s, transform .1s var(--ease); }
 .c-vm-btn:hover { background: var(--primary-strong); }
 .c-vm-btn:active { transform: scale(.94); }
-.c-vm-btn:focus-visible, .c-vm-wave:focus-visible, .c-vm-rate:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+.c-vm-btn:focus-visible, .c-vm-wave:focus-visible, .c-vm-rate:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .c-vm-play { translate: -1px 0; }
 .c-vm-main { flex: 1; min-width: 0; display: grid; gap: .1rem; }
 .c-vm-wave { display: flex; align-items: center; gap: 2px; height: 34px; cursor: pointer; touch-action: none; }
 .c-vm-wave i { flex: 1; min-width: 2px; max-width: 5px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 26%, transparent); transition: background-color .12s; }
 .c-vm-wave i.is-played { background: var(--primary); }
-.c-vm.is-on .c-vm-wave i.is-played:last-of-type { background: var(--signal); }
+.c-vm.is-on .c-vm-wave i.is-played:last-of-type { background: var(--primary); }
 .c-vm-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .78rem; color: var(--soft); font-variant-numeric: tabular-nums; }
 .c-vm-rate { min-width: 2.6rem; min-height: 24px; padding: 0 .45rem; border: 0; border-radius: 12px; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); font-size: .74rem; font-weight: 700; cursor: pointer; }
 
@@ -301,7 +301,7 @@ a.c-who:hover { background: var(--surface-2); }
 .c-line.picked { background: color-mix(in srgb, var(--primary) 14%, transparent); }
 .c-check { position: absolute; inset-inline-start: .65rem; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 22px; height: 22px; border: 2px solid var(--control); border-radius: 50%; background: var(--surface); color: var(--on-primary); }
 .c-check.on { background: var(--primary); border-color: var(--primary); }
-.c-check:focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
+.c-check:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 
 /* رسالة محذوفة لدى الجميع: يراها مشرف الشات وحده */
 .c-line.is-trash .c-bubble { background: var(--red-soft); opacity: .92; box-shadow: none; border: 1px dashed var(--red); }

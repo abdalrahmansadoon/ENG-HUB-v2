@@ -111,7 +111,7 @@ export default function Layout() {
       <button className="btn primary skip" onClick={() => main.current?.focus()}>{t('skip')}</button>
       <aside className="side">
         <div className="side-top">
-          <Link to="/" className="brand" dir="ltr"><img src="./icon.svg" alt="" width="30" height="30" />ENG HUB</Link>
+          <Link to="/" className="brand" dir="ltr"><img src="./mark-dark.svg" alt="" width="30" height="30" /><span className="wm">Enghub</span></Link>
           <button type="button" className="icon-btn plain side-fold" aria-pressed={rail} aria-label={t(rail ? 'navExpand' : 'navCollapse')} title={t(rail ? 'navExpand' : 'navCollapse')} onClick={fold}>
             {(lang === 'ar') !== rail ? <PanelLeftOpen size={19} aria-hidden /> : <PanelLeftClose size={19} aria-hidden />}
           </button>
@@ -132,7 +132,7 @@ export default function Layout() {
       </aside>
       <div className="frame">
         <header className="appbar">
-          <Link to="/" className="brand" dir="ltr"><img src="./icon.svg" alt="" width="32" height="32" />ENG HUB</Link>
+          <Link to="/" className="brand" dir="ltr"><img src="./mark.svg" alt="" width="30" height="30" /><span className="wm">Enghub</span></Link>
           <div className="appbar-actions">
             {ai.enabled && <Link to="/assistant" className="icon-btn plain ai-launch wide-only" aria-label={t('aiAsk')} title={t('aiAsk')}><Lightbulb size={20} aria-hidden /></Link>}
             <QuickAdd />

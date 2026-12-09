@@ -5,9 +5,10 @@
 .skip:focus { translate: 0 0; }
 .side { display: none; }
 .frame { min-width: 0; display: flex; flex-direction: column; min-height: 100dvh; }
-.brand { display: inline-flex; align-items: center; gap: .6rem; font: 700 1.25rem/1 var(--font-display); white-space: nowrap; }
-.brand img { border-radius: var(--radius-s); }
-.appbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: var(--appbar-h); padding: env(safe-area-inset-top) 1rem 0; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
+/* اسم Enghub يُكتب دائماً بـ Plus Jakarta Sans وزن 800 وتباعد -3%. */
+.brand .wm, .wm { font: 800 1.3rem/1 'Plus Jakarta Sans Variable', Arial, sans-serif; letter-spacing: -.03em; direction: ltr; unicode-bidi: isolate; }
+.appbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: var(--appbar-h); padding: env(safe-area-inset-top) 1rem 0; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .appbar-actions { display: flex; align-items: center; gap: .35rem; margin-inline-start: auto; }
 .appbar .avatar-link { display: none; }
 @media (max-width: 419px) { .appbar-actions .btn { width: 44px; padding: 0; } .appbar-actions .btn span { display: none; } }
@@ -22,9 +23,10 @@
 
 .tabbar { position: fixed; z-index: 7; inset-inline: 0; bottom: 0; display: flex; height: var(--tabbar-h); padding: .4rem .35rem env(safe-area-inset-bottom); background: var(--surface); border-top: 1px solid var(--line); }
 .tabbar a { flex: 1; min-width: 0; position: relative; display: grid; justify-items: center; align-content: center; gap: .1rem; font-size: .72rem; color: var(--soft); }
-.nav-icon { display: grid; place-items: center; width: 52px; height: 30px; border-radius: var(--radius-m); transition: background-color .2s var(--ease), color .2s; }
-.tabbar a.active { color: var(--ink); font-weight: 600; }
-.tabbar a.active .nav-icon { background: var(--primary-soft); color: var(--primary); animation: pop .3s var(--ease); }
+.nav-icon { display: grid; place-items: center; width: 52px; height: 30px; border-radius: var(--radius-s); transition: background-color .2s var(--ease), color .2s; }
+.tabbar a.active { color: var(--primary); font-weight: 700; }
+.tabbar a.active::before { content: ''; position: absolute; top: -.4rem; width: 28px; height: 3px; border-radius: 0 0 3px 3px; background: var(--primary); animation: pop .3s var(--ease); }
+.tabbar a.active .nav-icon { animation: pop .3s var(--ease); }
 @keyframes pop { 40% { transform: scale(1.12); } }
 .badge { position: absolute; top: 0; inset-inline-start: calc(50% + 8px); min-width: 1.25rem; padding-inline: .3rem; border-radius: 99px; background: var(--red); color: var(--surface); font-size: .7rem; font-weight: 700; line-height: 1.25rem; text-align: center; }
 
@@ -49,31 +51,37 @@
 }
 
 @media (min-width: 900px) {
-  .shell { display: grid; grid-template-columns: 15rem minmax(0, 1fr); transition: grid-template-columns var(--dur-2) var(--ease); }
-  .shell.rail { grid-template-columns: 4.25rem minmax(0, 1fr); }
+  .shell { display: grid; grid-template-columns: 16rem minmax(0, 1fr); transition: grid-template-columns var(--dur-2) var(--ease); }
+  .shell.rail { grid-template-columns: 4.5rem minmax(0, 1fr); }
   .tabbar { display: none; }
-  .side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 1rem; padding: 1rem .6rem; overflow-x: hidden; overflow-y: auto; background: var(--surface); border-inline-end: 1px solid var(--line); }
-  .side-top { display: flex; align-items: center; justify-content: space-between; gap: .25rem; }
-  .side .brand { padding-inline: .4rem; font-size: 1.2rem; min-width: 0; }
-  .side nav { display: grid; gap: 1px; align-content: start; }
-  .side nav h2 { margin: .9rem .6rem .3rem; font: 600 .72rem/1.4 var(--font-body); color: var(--soft); white-space: nowrap; }
-  .side nav a { position: relative; display: flex; align-items: center; gap: .6rem; min-height: 38px; padding-inline: .5rem; border-radius: var(--radius-s); color: var(--soft); font-weight: 500; font-size: .92rem; white-space: nowrap; transition: background-color var(--dur-1), color var(--dur-1); }
-  .side nav a:hover { background: var(--surface-2); color: var(--ink); }
-  .side nav a.active { background: var(--primary-soft); color: var(--on-primary-soft); font-weight: 600; }
-  .side nav a.active .nav-icon { background: none; color: var(--primary); animation: none; }
+  /* الشريط الجانبي كحلي المخططات: الأبيض والسماوي مسموحان فوقه. */
+  .side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 1rem; padding: 1.1rem .75rem; overflow-x: hidden; overflow-y: auto; background: var(--mat); color: var(--on-mat); border-inline-end: 1px solid var(--mat-line-strong); }
+  .side-top { display: flex; align-items: center; justify-content: space-between; gap: .25rem; padding-inline: .35rem; }
+  .side .brand { color: var(--on-mat); min-width: 0; }
+  .side .brand img { width: 30px; height: 30px; }
+  .side .icon-btn.plain { color: var(--on-mat-soft); }
+  .side .icon-btn.plain:hover:not(:disabled) { background: var(--mat-raised); color: var(--on-mat); }
+  .side nav { display: grid; gap: 2px; align-content: start; }
+  .side nav h2 { margin: 1.1rem .7rem .35rem; font: 500 .72rem/1.4 var(--font-mono); letter-spacing: .06em; color: var(--on-mat-soft); opacity: .8; white-space: nowrap; }
+  html[lang='ar'] .side nav h2 { font-family: var(--font-body); letter-spacing: 0; font-size: .78rem; }
+  .side nav a { position: relative; display: flex; align-items: center; gap: .65rem; min-height: 44px; padding-inline: .6rem; border-radius: var(--radius-m); color: var(--on-mat-soft); font-weight: 500; font-size: .95rem; white-space: nowrap; transition: background-color var(--dur-1), color var(--dur-1); }
+  .side nav a:hover { background: var(--mat-raised); color: var(--on-mat); }
+  .side nav a.active { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+  .side nav a.active .nav-icon { animation: none; }
   .side .nav-icon { width: 28px; height: 28px; flex: none; background: none; }
   .side .badge { position: static; margin-inline-start: auto; background: var(--signal); color: var(--on-signal); }
-  .side-fold { flex: none; }
-  .side .me { margin-top: auto; display: flex; align-items: center; gap: .6rem; padding: .45rem; border-radius: var(--radius-s); }
-  .side .me:hover, .side .me.active { background: var(--surface-2); }
+  .side nav a.active .badge { background: #fff; color: #0f172a; }
+  .side .me { margin-top: auto; display: flex; align-items: center; gap: .65rem; padding: .55rem; border-radius: var(--radius-m); background: var(--mat-raised); }
+  .side .me:hover { outline: 1px solid var(--mat-line-strong); }
+  .side .me.active { outline: 2px solid var(--primary); }
   .me span:last-child { min-width: 0; display: grid; line-height: 1.4; }
   .me strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: .9rem; }
-  .me small { color: var(--soft); }
-  .shell.rail .side { align-items: center; padding-inline: .4rem; }
-  .shell.rail .side-top { flex-direction: column; gap: .5rem; }
-  .shell.rail .side .brand { font-size: 0; gap: 0; padding: 0; }
-  .shell.rail .side nav h2 { height: 1px; margin: .6rem .5rem; overflow: hidden; font-size: 0; background: var(--line); }
-  .shell.rail .side nav a { justify-content: center; padding: 0; width: 44px; }
+  .me small { color: var(--on-mat-soft); }
+  .shell.rail .side { align-items: center; padding-inline: .5rem; }
+  .shell.rail .side-top { flex-direction: column; gap: .6rem; padding: 0; }
+  .shell.rail .side .brand .wm { display: none; }
+  .shell.rail .side nav h2 { height: 1px; margin: .7rem .5rem; overflow: hidden; font-size: 0; background: var(--mat-line-strong); }
+  .shell.rail .side nav a { justify-content: center; padding: 0; width: 46px; }
   .shell.rail .side nav a > span:not(.nav-icon), .shell.rail .side .me span:last-child { display: none; }
   .shell.rail .side .badge { position: absolute; top: 2px; inset-inline-end: 2px; min-width: 1rem; font-size: .62rem; padding-inline: .2rem; }
   .appbar { padding-inline: 2rem; }
@@ -103,3 +111,6 @@ html:has(.shell.in-chat), html:has(.shell.in-chat) body { overflow: hidden; over
 .shell.in-chat { height: 100dvh; overflow: hidden; }
 
 .auth-brand h1, .brand { word-spacing: normal; }
+/* باترن الهوية: وحدة 200px من أربع خلايا متعاكسة، تُستعمل خفيفة خلف المحتوى وكاملة على الكحلي. */
+.pattern-dark { background: var(--mat) url('/pattern-tile-dark.svg') 0 0 / 200px 200px; }
+.pattern-dark > * { position: relative; }

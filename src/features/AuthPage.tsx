@@ -19,8 +19,8 @@ export default function AuthPage() {
   return (
     <main className="auth">
       <div className="auth-brand mat">
-        <img src="./icon.svg" alt="" width="64" height="64" />
-        <h1 dir="ltr">ENG HUB</h1>
+        <img src="./mark-dark.svg" alt="" width="72" height="72" />
+        <h1 className="wm" dir="ltr">Enghub</h1>
         <p>{t('tagline')}</p>
         <ul className="auth-points">
           {([['tasks', ListChecks], ['subjects', BookOpen], ['quizzes', ClipboardList], ['chat', MessagesSquare]] as const).map(([key, Icon]) => (

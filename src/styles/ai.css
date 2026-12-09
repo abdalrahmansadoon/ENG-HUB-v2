@@ -179,11 +179,11 @@ dialog.ai-history { block-size: min(80dvh, 40rem); }
 }
 
 /* نبراس: شعار، قائمة السجل، وطيّ العمود الجانبي */
-.ai-mark { display: inline-grid; place-items: center; flex: none; border-radius: 50%; background: var(--signal); color: var(--on-signal); }
+.ai-mark { display: inline-grid; place-items: center; flex: none; border-radius: var(--radius-m); background: var(--mat); color: var(--signal); }
 .ai-mark svg { inline-size: 58%; block-size: 58%; }
 .ai-mark.is-s { inline-size: 22px; block-size: 22px; }
 .ai-mark.is-m { inline-size: 32px; block-size: 32px; }
-.ai-mark.is-l { inline-size: 64px; block-size: 64px; box-shadow: 0 0 0 8px color-mix(in srgb, var(--signal) 22%, transparent); }
+.ai-mark.is-l { inline-size: 64px; block-size: 64px; box-shadow: 0 0 0 8px color-mix(in srgb, var(--primary) 16%, transparent); }
 .ai-side-toggle, .ai-side-new { display: none; }
 .ai-launch { color: var(--ink); }
 .ai-launch svg { color: var(--on-primary-soft); }

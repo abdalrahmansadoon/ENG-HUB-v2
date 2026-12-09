@@ -43,7 +43,7 @@ export default function ChatPage() {
     <div className={['c-app', id && 'is-open', id && folded && 'is-folded'].filter(Boolean).join(' ')}>
       <ChatList active={conv?.key} open={!!id} onFold={conv ? () => fold(true) : undefined} />
       <div className="c-main">
-        {!id ? <div className="c-welcome"><img src="./icon.svg" alt="" width="72" height="72" /><p><strong>{t('cPick')}</strong></p><p className="muted">{t('cPickHint')}</p></div>
+        {!id ? <div className="c-welcome"><img src="./mark.svg" alt="" width="72" height="72" /><p><strong>{t('cPick')}</strong></p><p className="muted">{t('cPickHint')}</p></div>
           : conv ? <Conversation key={conv.key} conv={conv} onUnfold={folded ? () => fold(false) : undefined} />
             : loading || (partner && profile.loading) ? <Status loading />
               : <Empty page title={t(chatId && rules7Old ? 'rules7Chat' : 'notFound')}><Link to="/chat" className="btn">{t('cBackToChats')}</Link></Empty>}

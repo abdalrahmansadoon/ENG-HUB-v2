@@ -1,50 +1,53 @@
-/* ENG HUB: هوية «النيل والشمس». رمادي بارد هادئ للصفحات، سماوي النيل للفعل، وبرتقال الشمس إشارة وحيدة. */
+/* ENG HUB (Enghub): هوية v2. كحلي المخططات للأساس، أزرق للفعل، سماوي لمسات على الداكن فقط، وأبيض ورقي للخلفيات. نسب الاستخدام: أبيض 60% كحلي 25% أزرق 12% سماوي 3%. */
 :root {
   color-scheme: light;
-  --bg: #f7f8fa; --surface: #ffffff; --surface-2: #eef1f4; --ink: #12181f; --soft: #5a6672;
-  --line: #e1e6eb; --line-soft: #eceff3; --control: #8b97a3;
-  --primary: #0a7a96; --primary-strong: #075f76; --on-primary: #ffffff; --primary-soft: #dff2f7; --on-primary-soft: #075a70;
-  --mat: #0f2a35; --mat-raised: #173b49; --on-mat: #f2f8fa; --on-mat-soft: #bcd3dc; --mat-line: rgb(255 255 255 / .0); --mat-line-strong: rgb(255 255 255 / .08);
-  --signal: #ff7a1a; --on-signal: #201000;
-  --green: #1c7040; --on-green: #ffffff; --green-soft: #ddf0e3; --red: #b3261e; --red-soft: #fbe7e5; --amber: #7f4600; --amber-soft: #fdf0d3;
-  --series-1: #0a7a96; --series-2: #e0650a;
-  --c-wall-bg: #eef1f4; --c-doodle: rgb(15 42 53 / .06); --c-in: #ffffff; --c-out: #d6eef5; --c-read: #0a66c2; --c-link: #075f76; --c-shadow: 0 1px 2px rgb(15 30 40 / .12);
+  --bg: #f8fafc; --surface: #ffffff; --surface-2: #f1f5f9; --ink: #0f172a; --soft: #475569;
+  --line: #e2e8f0; --line-soft: #edf1f6; --control: #94a3b8;
+  --primary: #2563eb; --primary-strong: #1d4ed8; --on-primary: #ffffff; --primary-soft: #e8effd; --on-primary-soft: #1e40af;
+  --mat: #0f172a; --mat-raised: #1e293b; --on-mat: #f8fafc; --on-mat-soft: #aab6c8; --mat-line: rgb(255 255 255 / 0); --mat-line-strong: rgb(255 255 255 / .1);
+  --signal: #06b6d4; --on-signal: #0f172a;
+  --green: #059669; --on-green: #ffffff; --green-soft: #dcf5ea; --red: #dc2626; --red-soft: #fde8e8; --amber: #b45309; --amber-soft: #fdf0d3;
+  --series-1: #2563eb; --series-2: #0f172a;
+  --c-wall-bg: #eef2f7; --c-doodle: rgb(15 23 42 / .05); --c-in: #ffffff; --c-out: #dbe7fd; --c-read: #2563eb; --c-link: #1d4ed8; --c-shadow: 0 1px 2px rgb(15 23 42 / .1);
   --plum: #6b2fb8; --plum-soft: #efe5fb;
-  --seg-on: #ffffff; --toast: #12181f; --on-toast: #ffffff; --shadow: 0 8px 28px rgb(15 30 40 / .14);
+  --seg-on: #ffffff; --toast: #0f172a; --on-toast: #ffffff; --shadow: 0 8px 24px rgb(15 23 42 / .12); --shadow-s: 0 1px 2px rgb(15 23 42 / .06), 0 2px 8px rgb(15 23 42 / .06);
 
-  --font-body: 'Inter Variable', 'Noto Sans Arabic Variable', system-ui, sans-serif;
-  --font-display: 'Cairo Variable', 'Inter Variable', system-ui, sans-serif;
-  --radius-s: 6px; --radius-m: 9px; --radius-l: 14px;
+  --font-body: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans Variable', Tahoma, Arial, sans-serif;
+  --font-display: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans Variable', Tahoma, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', Consolas, monospace;
+  --radius-s: 8px; --radius-m: 10px; --radius-l: 16px; --radius-xl: 20px;
   --tabbar-h: calc(4.25rem + env(safe-area-inset-bottom)); --appbar-h: calc(3.75rem + env(safe-area-inset-top));
   --ease: cubic-bezier(.16, 1, .3, 1); --ease-soft: cubic-bezier(.4, 0, .2, 1); --dur-1: .18s; --dur-2: .3s; --dur-3: .5s;
 }
+/* الإنجليزية: Plus Jakarta Sans للعناوين والنص (الاسم Enghub بوزن 800). */
+html[lang='en'] { --font-body: 'Plus Jakarta Sans Variable', 'IBM Plex Sans Arabic', Inter, Arial, sans-serif; --font-display: 'Plus Jakarta Sans Variable', 'IBM Plex Sans Arabic', Inter, Arial, sans-serif; }
 @media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #0d1116; --surface: #141a21; --surface-2: #1c242d; --ink: #e9eef2; --soft: #9aa8b4;
-    --line: #26303a; --line-soft: #1e2730; --control: #6f7f8c;
-    --primary: #4cc3e0; --primary-strong: #82d9ee; --on-primary: #03222b; --primary-soft: #12353f; --on-primary-soft: #a6e6f5;
-    --mat: #0a1c24; --mat-raised: #12303c; --on-mat: #eef6f9; --on-mat-soft: #a9c4cf; --mat-line: rgb(255 255 255 / 0); --mat-line-strong: rgb(255 255 255 / .06);
-    --signal: #ff8a33; --on-signal: #201000;
-    --green: #70d39a; --on-green: #062414; --green-soft: #153524; --red: #ff9a8f; --red-soft: #431f1c; --amber: #f2c46b; --amber-soft: #3a2c10;
-    --series-1: #4cc3e0; --series-2: #ff8a33; --plum: #d3b3ff; --plum-soft: #32234a;
-    --seg-on: #2b3641; --toast: #e9eef2; --on-toast: #12181f; --shadow: 0 8px 28px rgb(0 0 0 / .55);
-    --c-wall-bg: #0a0e12; --c-doodle: rgb(180 220 235 / .05); --c-in: #1a222a; --c-out: #0f3f4d; --c-read: #74c0ff; --c-link: #82d9ee; --c-shadow: 0 1px 2px rgb(0 0 0 / .35);
+    --bg: #0b1222; --surface: #0f172a; --surface-2: #1b2638; --ink: #f1f5f9; --soft: #a3b0c3;
+    --line: #25314a; --line-soft: #1c2740; --control: #64748b;
+    --primary: #5b93f5; --primary-strong: #8ab4f8; --on-primary: #0b1222; --primary-soft: #17264a; --on-primary-soft: #b9d0fb;
+    --mat: #0b1222; --mat-raised: #16213a; --on-mat: #f8fafc; --on-mat-soft: #a3b0c3; --mat-line: rgb(255 255 255 / 0); --mat-line-strong: rgb(255 255 255 / .09);
+    --signal: #06b6d4; --on-signal: #0f172a;
+    --green: #34d399; --on-green: #052e1f; --green-soft: #0f2f27; --red: #fca5a5; --red-soft: #3a1a1e; --amber: #fbbf5a; --amber-soft: #34280f;
+    --series-1: #5b93f5; --series-2: #06b6d4; --plum: #d3b3ff; --plum-soft: #32234a;
+    --seg-on: #25314a; --toast: #f1f5f9; --on-toast: #0f172a; --shadow: 0 8px 24px rgb(0 0 0 / .5); --shadow-s: 0 1px 2px rgb(0 0 0 / .4);
+    --c-wall-bg: #080e1b; --c-doodle: rgb(180 200 235 / .05); --c-in: #16213a; --c-out: #1d3a7a; --c-read: #7db1ff; --c-link: #8ab4f8; --c-shadow: 0 1px 2px rgb(0 0 0 / .35);
   }
 }
 /* الداكن للشاشة فقط: الطباعة بالألوان الفاتحة دائماً. */
 @media screen {
   :root[data-theme='dark'] {
     color-scheme: dark;
-    --bg: #0d1116; --surface: #141a21; --surface-2: #1c242d; --ink: #e9eef2; --soft: #9aa8b4;
-    --line: #26303a; --line-soft: #1e2730; --control: #6f7f8c;
-    --primary: #4cc3e0; --primary-strong: #82d9ee; --on-primary: #03222b; --primary-soft: #12353f; --on-primary-soft: #a6e6f5;
-    --mat: #0a1c24; --mat-raised: #12303c; --on-mat: #eef6f9; --on-mat-soft: #a9c4cf; --mat-line: rgb(255 255 255 / 0); --mat-line-strong: rgb(255 255 255 / .06);
-    --signal: #ff8a33; --on-signal: #201000;
-    --green: #70d39a; --on-green: #062414; --green-soft: #153524; --red: #ff9a8f; --red-soft: #431f1c; --amber: #f2c46b; --amber-soft: #3a2c10;
-    --series-1: #4cc3e0; --series-2: #ff8a33; --plum: #d3b3ff; --plum-soft: #32234a;
-    --seg-on: #2b3641; --toast: #e9eef2; --on-toast: #12181f; --shadow: 0 8px 28px rgb(0 0 0 / .55);
-    --c-wall-bg: #0a0e12; --c-doodle: rgb(180 220 235 / .05); --c-in: #1a222a; --c-out: #0f3f4d; --c-read: #74c0ff; --c-link: #82d9ee; --c-shadow: 0 1px 2px rgb(0 0 0 / .35);
+    --bg: #0b1222; --surface: #0f172a; --surface-2: #1b2638; --ink: #f1f5f9; --soft: #a3b0c3;
+    --line: #25314a; --line-soft: #1c2740; --control: #64748b;
+    --primary: #5b93f5; --primary-strong: #8ab4f8; --on-primary: #0b1222; --primary-soft: #17264a; --on-primary-soft: #b9d0fb;
+    --mat: #0b1222; --mat-raised: #16213a; --on-mat: #f8fafc; --on-mat-soft: #a3b0c3; --mat-line: rgb(255 255 255 / 0); --mat-line-strong: rgb(255 255 255 / .09);
+    --signal: #06b6d4; --on-signal: #0f172a;
+    --green: #34d399; --on-green: #052e1f; --green-soft: #0f2f27; --red: #fca5a5; --red-soft: #3a1a1e; --amber: #fbbf5a; --amber-soft: #34280f;
+    --series-1: #5b93f5; --series-2: #06b6d4; --plum: #d3b3ff; --plum-soft: #32234a;
+    --seg-on: #25314a; --toast: #f1f5f9; --on-toast: #0f172a; --shadow: 0 8px 24px rgb(0 0 0 / .5); --shadow-s: 0 1px 2px rgb(0 0 0 / .4);
+    --c-wall-bg: #080e1b; --c-doodle: rgb(180 200 235 / .05); --c-in: #16213a; --c-out: #1d3a7a; --c-read: #7db1ff; --c-link: #8ab4f8; --c-shadow: 0 1px 2px rgb(0 0 0 / .35);
   }
 }
 
