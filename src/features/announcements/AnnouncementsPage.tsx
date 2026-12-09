@@ -1,3 +1,5 @@
+import AskAiButton from '../ai/AskAi';
+import { joinContext } from '../../lib/ai';
 import { Pencil, Pin, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -58,6 +60,7 @@ function List() {
               </p>
               {a.date && <p className="event-date"><strong>{formatDay(a.date, lang)}</strong><span className={a.date >= now ? 'tag day-tag' : 'tag'}>{relativeDay(a.date, now, lang)}</span></p>}
               {a.body && <p className="pre" dir="auto">{a.body}</p>}
+              {a.body && <AskAiButton label={t('aiAsk')} suggestions={['aiSummarize', 'aiExplain']} context={joinContext([`إعلان: ${a.title}`, a.date && `التاريخ: ${a.date}`, a.body])} />}
             </article>
           </li>
         ))}

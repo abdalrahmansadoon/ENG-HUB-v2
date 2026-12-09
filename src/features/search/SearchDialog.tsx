@@ -1,6 +1,7 @@
 import { BookOpen, ClipboardList, History, Layers, ListChecks, Megaphone, MessagesSquare, NotebookPen, FileText, Search, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
+import AskAiButton from '../ai/AskAi';
 import { useSession } from '../../data/context';
 import type { Key } from '../../lib/i18n';
 import { remember, search, searchTypes, type Entry, type SearchType } from '../../lib/search';
@@ -99,6 +100,7 @@ export default function SearchDialog({ onClose }: { onClose(): void }) {
         </section>
       )}
       {searching && !loading && !flat.length && <p className="empty">{t('noMatches')}</p>}
+      {searching && !loading && query.trim().length > 2 && <div className="actions"><AskAiButton small={false} label={t('aiAskSearch')} suggestions={['aiExplain', 'aiExample']} context={query.trim()} about={query.trim().slice(0, 80)} /></div>}
       <div id="search-results" role="listbox" aria-label={t('results')} className="results">
         {groups.map((g) => (
           <div key={g.kind} role="group" aria-label={t(typeKeys[g.kind])}>

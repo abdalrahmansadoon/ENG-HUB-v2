@@ -1,5 +1,5 @@
-import { File as FileIcon, Image as ImageIcon, Mic, Paperclip, Send, Square, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { ArrowUp, File as FileIcon, Image as ImageIcon, Mic, Paperclip, Square, X } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ACCEPT, type Attachment } from '../../lib/attach';
 import { dictationSupported, startDictation, type Dictation } from '../../lib/dictation';
 import { useFeedback } from '../../ui/feedback';
@@ -11,9 +11,9 @@ export const MAX_QUESTION = 1000;
  * مربع كتابة المساعد: حقل يكبر بكتابتك، ومرفقات (صورة أو ملف)، وإملاء صوتي، وزر إرسال يتحول إلى إيقاف أثناء الجواب.
  * على الهاتف Enter سطر جديد والإرسال بالزر؛ على الحاسوب Enter يرسل وShift+Enter سطر جديد.
  */
-export default function Composer({ text, setText, attachments, onFiles, onRemove, busy, canSend, onSend, onStop, autoFocus }: {
+export default function Composer({ text, setText, attachments, onFiles, onRemove, busy, canSend, onSend, onStop, autoFocus, model }: {
   text: string; setText(v: string): void; attachments: Attachment[]; onFiles(files: File[]): void; onRemove(id: string): void;
-  busy: boolean; canSend: boolean; onSend(): void; onStop(): void; autoFocus?: boolean;
+  busy: boolean; canSend: boolean; onSend(): void; onStop(): void; autoFocus?: boolean; model?: ReactNode;
 }) {
   const { t, lang } = usePrefs();
   const { toast } = useFeedback();
@@ -22,6 +22,8 @@ export default function Composer({ text, setText, attachments, onFiles, onRemove
   const dictation = useRef<Dictation | null>(null);
   const [listening, setListening] = useState(false);
   const mic = dictationSupported();
+  const live = useRef(text);
+  live.current = text;
 
   // ارتفاع الحقل يتبع النص حتى ست أسطر تقريباً ثم يتمرر.
   useEffect(() => {
@@ -35,9 +37,10 @@ export default function Composer({ text, setText, attachments, onFiles, onRemove
 
   const toggleMic = () => {
     if (dictation.current) { dictation.current.stop(); return; }
-    const base = text && !/\s$/.test(text) ? `${text} ` : text;
-    let said = '';
-    const session = startDictation(lang, (final, interim) => { said += final; setText(`${base}${said}${interim}`); }, (error) => {
+    // الإملاء يُلحق بما كُتب، لا يستبدله
+    const cur = live.current;
+    const base = cur && !/\s$/.test(cur) ? `${cur} ` : cur;
+    const session = startDictation(lang, (said, interim) => setText(`${base}${said}${interim}`.slice(0, MAX_QUESTION)), (error) => {
       dictation.current = null; setListening(false);
       if (error === 'not-allowed' || error === 'service-not-allowed') toast('aiMicDenied', true);
       else if (error) toast('aiMicFail', true);
@@ -67,11 +70,13 @@ export default function Composer({ text, setText, attachments, onFiles, onRemove
       <div className="ai-tools">
         <input ref={picker} type="file" hidden multiple accept={ACCEPT} onChange={(e) => { onFiles([...(e.target.files ?? [])]); e.target.value = ''; }} />
         <button type="button" className="ai-tool" aria-label={t('aiAttach')} title={t('aiAttach')} disabled={busy} onClick={() => picker.current?.click()}><Paperclip size={20} aria-hidden /></button>
-        {mic && <button type="button" className={`ai-tool${listening ? ' is-on' : ''}`} aria-pressed={listening} aria-label={t(listening ? 'aiMicStop' : 'aiMic')} title={t(listening ? 'aiMicStop' : 'aiMic')} disabled={busy} onClick={toggleMic}><Mic size={20} aria-hidden /></button>}
+        {model}
+        <span className="ai-tools-gap" />
         {near && <small className="ai-count muted"><bdi>{text.length}/{MAX_QUESTION}</bdi></small>}
+        {mic && <button type="button" className={`ai-tool${listening ? ' is-on' : ''}`} aria-pressed={listening} aria-label={t(listening ? 'aiMicStop' : 'aiMic')} title={t(listening ? 'aiMicStop' : 'aiMic')} disabled={busy} onClick={toggleMic}><Mic size={20} aria-hidden /></button>}
         {busy
           ? <button type="button" className="ai-send is-stop" aria-label={t('aiStop')} title={t('aiStop')} onClick={onStop}><Square size={16} fill="currentColor" aria-hidden /></button>
-          : <button type="submit" className="ai-send" aria-label={t('aiSend')} title={t('aiSend')} disabled={!canSend}><Send size={18} aria-hidden /></button>}
+          : <button type="submit" className="ai-send" aria-label={t('aiSend')} title={t('aiSend')} disabled={!canSend}><ArrowUp size={20} aria-hidden /></button>}
       </div>
     </form>
   );

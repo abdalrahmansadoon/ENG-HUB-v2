@@ -4,6 +4,7 @@ import { useSearchParams } from 'react-router-dom';
 import type { StudySession } from '../../data/types';
 import { today } from '../../lib/dates';
 import { Empty, PageHead, Status } from '../../ui/kit';
+import AskAiButton from '../ai/AskAi';
 import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
 import { usePlanner } from '../planner/usePlanner';
@@ -36,6 +37,7 @@ export default function StudyPage() {
         <button aria-pressed={!plan} onClick={() => setParams({}, { replace: true })}>{t('viewToday')}</button>
         <button aria-pressed={plan} onClick={() => setParams({ tab: 'plan' }, { replace: true })}>{t('viewPlan')}</button>
       </div>
+      <AskAiButton small={false} label={t('aiAsk')} suggestions={['aiStudyPlan', 'aiQuizMe', 'aiExplain']} context={`صفحة المذاكرة (${plan ? 'الخطة' : 'اليوم'}): جلسات اليوم ${todays.length}`} about={t('study')} />
       {plan ? data(() => <PlanView sessions={planner.sessions} onOpen={open} onAdd={(date) => setForm({ date })} />) : (
         <div className="split cols">
           <div>

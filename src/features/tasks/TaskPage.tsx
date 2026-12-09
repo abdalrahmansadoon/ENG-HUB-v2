@@ -12,6 +12,8 @@ import { itemKind, safeUrl } from '../../lib/video';
 import { useFeedback } from '../../ui/feedback';
 import { Avatar, BackLink, Dialog, Empty, Status } from '../../ui/kit';
 import ShareButton from '../chat/ShareButton';
+import AskAiButton from '../ai/AskAi';
+import { joinContext } from '../../lib/ai';
 import { usePrefs } from '../../ui/prefs';
 import { memberTone } from '../../ui/tone';
 import SessionForm from '../study/SessionForm';
@@ -118,6 +120,7 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
               {task.seriesId && <span className="tag">{t('recurring')}</span>}
             </p>
           </header>
+          {!task.cancelled && <AskAiButton label={t('aiAsk')} suggestions={['aiTaskPlan', 'aiExplain', 'aiSteps']} context={joinContext([`مهمة: ${task.title}`, `المادة: ${subjects.nameOf(task.subjectId)}`, `موعد التسليم: ${task.dueDate}`, task.details, task.criteria && `المعايير: ${task.criteria}`])} />}
           {task.cancelled && <p className="notice">{t('cancelledNote')}</p>}
           {task.details && <p className="card pad pre" dir="auto">{task.details}</p>}
           {task.criteria && <section className="group"><h2>{t('criteria')}</h2><p className="card pad pre" dir="auto">{task.criteria}</p></section>}

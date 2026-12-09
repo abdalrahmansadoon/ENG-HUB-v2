@@ -1,6 +1,8 @@
-import { BookOpen, CalendarDays, GraduationCap, ClipboardList, ListChecks, ListPlus, Megaphone, NotebookPen, Pin, Play, SlidersHorizontal, Timer } from 'lucide-react';
+import { Lightbulb, BookOpen, CalendarDays, GraduationCap, ClipboardList, ListChecks, ListPlus, Megaphone, NotebookPen, Pin, Play, SlidersHorizontal, Timer } from 'lucide-react';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { aiConfigured } from '../../lib/ai';
+import { useAiSettings } from '../ai/useAiSettings';
 import { useCollection, useSession } from '../../data/context';
 import type { Item, Progress } from '../../data/types';
 import { dailyValues } from '../../lib/analytics';
@@ -43,6 +45,7 @@ function loadLayout(uid: string) {
 export default function HomePage() {
   const { user, name, photoURL, can, rules2, rules3 } = useSession();
   const { t, lang } = usePrefs();
+  const aiOn = useAiSettings().enabled && aiConfigured;
   const { tasks, ready, waiting, mine, rows, byTask } = useTaskList();
   const subjects = useSubjects();
   const items = useCollection<Item>('items');
@@ -228,6 +231,7 @@ export default function HomePage() {
             </div>
           </div>
           <p className="hero-meta"><span>{t(yearKey)}</span><span>{t(termKey)}</span></p>
+          {aiOn && <Link to="/assistant" className="btn tonal hero-ai"><Lightbulb size={18} aria-hidden />{t('aiAsk')}</Link>}
           {next && <Link to={`/subjects/${next.subjectId}/items/${next.id}`} className="btn signal"><Play size={18} aria-hidden />{t('continueWith')}: {next.title}</Link>}
         </div>
         <Gauge value={todayOnly.filter((x) => mine(x.id) === 'done').length} total={todayOnly.length} />

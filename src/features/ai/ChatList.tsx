@@ -47,7 +47,7 @@ export default function ChatList({ chats, current, onOpen, onRemove, onRename }:
                       onChange={(e) => setRenaming({ id: c.id, title: e.target.value })} onBlur={() => void commit(c)}
                       onKeyDown={(e) => { if (e.key === 'Enter') void commit(c); if (e.key === 'Escape') setRenaming(null); }} />
                   ) : (
-                    <button type="button" className="ai-list-open" aria-current={c.id === current ? 'true' : undefined} onClick={() => onOpen(c)}>
+                    <button type="button" className="ai-list-open" title={`${formatShort(c.updatedAt, lang)} · ${modelOf(c.model).name[lang === 'en' ? 1 : 0]}`} aria-current={c.id === current ? 'true' : undefined} onClick={() => onOpen(c)}>
                       <strong dir="auto">{c.title || t('aiNewChat')}</strong>
                       <small className="muted"><bdi>{formatShort(c.updatedAt, lang)}</bdi> · {modelOf(c.model).name[lang === 'en' ? 1 : 0]}{c.about ? ` · ${c.about}` : ''}</small>
                     </button>

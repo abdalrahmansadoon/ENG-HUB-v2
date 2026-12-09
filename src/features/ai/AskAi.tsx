@@ -194,7 +194,6 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
   return (
     <div className="ai-panel">
       <div className="ai-bar">
-        <ModelPicker value={model} onChange={pick} models={settings.models} disabled={busy} />
         {(about || file) && <p className="ai-ctx" title={t('aiSees')}><Lightbulb size={14} aria-hidden /><bdi>{about || file?.name}</bdi></p>}
         {onNew && <button type="button" className="icon-btn plain ai-bar-new" aria-label={t('aiNewChat')} title={t('aiNewChat')} onClick={onNew}><Plus size={20} aria-hidden /></button>}
       </div>
@@ -262,7 +261,7 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
         {switched && !busy && <p className="ai-switch" role="status"><strong>{modelOf(switched).name[i]}</strong> {t('aiSwitchedTail')}</p>}
         {file && <button type="button" className="ai-lecture" disabled={lectureReading || pages !== null} onClick={() => void readFile()}><FileText size={16} aria-hidden />{pages ? t('aiFileOn') : lectureReading ? t('aiFileReading') : t('aiReadFile')}</button>}
         {readFail && <p className="notice" role="alert">{t('aiFileFail')}</p>}
-        <Composer text={text} setText={setText} attachments={attached} onFiles={(f) => void addFiles(f)} onRemove={drop} busy={busy} canSend={canSend}
+        <Composer model={<ModelPicker value={model} onChange={pick} models={settings.models} disabled={busy} />} text={text} setText={setText} attachments={attached} onFiles={(f) => void addFiles(f)} onRemove={drop} busy={busy} canSend={canSend}
           onSend={() => send(text)} onStop={() => run?.controller.abort()} autoFocus={autoFocus && matchMedia('(hover: hover)').matches} />
         <p className="ai-note muted">
           {left !== null && <><span>{t('aiBalance')}: <bdi>{left}</bdi> {t('aiPointsUnit')}</span> · </>}

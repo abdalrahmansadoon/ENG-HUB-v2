@@ -13,7 +13,7 @@ const ctor = (): Ctor | null => {
 export const dictationSupported = () => ctor() !== null;
 
 export interface Dictation { stop(): void }
-/** يبدأ الإملاء. onText يستلم الجزء النهائي (يُضاف للنص) والمؤقت (يُعرض ثم يُستبدل). onEnd مرة واحدة مع سبب الخطأ إن وُجد. */
+/** يبدأ الإملاء. onText يستلم كل المنطوق النهائي حتى الآن والمؤقت (يُعرض ثم يُستبدل). onEnd مرة واحدة مع سبب الخطأ إن وُجد. */
 export function startDictation(lang: 'ar' | 'en', onText: (final: string, interim: string) => void, onEnd: (error?: string) => void): Dictation | null {
   const Recognizer = ctor();
   if (!Recognizer) return null;
@@ -21,9 +21,10 @@ export function startDictation(lang: 'ar' | 'en', onText: (final: string, interi
   r.lang = lang === 'en' ? 'en-US' : 'ar-EG';
   r.continuous = true; r.interimResults = true;
   let error: string | undefined;
+  // يُعاد بناء النص كاملاً من كل النتائج في كل مرة: أندرويد يكرر النتائج النهائية فلا يصح الجمع التدريجي
   r.onresult = (e) => {
     let final = '', interim = '';
-    for (let i = e.resultIndex; i < e.results.length; i++) {
+    for (let i = 0; i < e.results.length; i++) {
       const piece = e.results[i][0]?.transcript ?? '';
       if (e.results[i].isFinal) final += piece; else interim += piece;
     }
