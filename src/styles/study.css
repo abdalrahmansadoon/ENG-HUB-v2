@@ -124,7 +124,12 @@ button.plain-row { border: 0; background: none; text-align: start; }
 .pinned > span { display: grid; min-width: 0; overflow-wrap: anywhere; }
 .pinned > span span { color: var(--soft); font-size: .85rem; }
 .announcements { display: grid; gap: .75rem; }
-.announcement { gap: .6rem; }
+.announcement { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); gap: 0; padding: 0; overflow: hidden; }
+.ann-body { display: grid; gap: .6rem; padding: 1rem 1.1rem; }
+.ann-date { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: .15rem; padding-block: 1rem; background: var(--mat); color: var(--on-mat-soft); font-size: .78rem; }
+.ann-date b { font-size: 1.6rem; line-height: 1; color: var(--on-mat); }
+.announcement.is-pinned .ann-date { background: var(--primary); color: var(--on-primary); }
+.announcement.is-pinned .ann-date b { color: var(--on-primary); }
 .announcement .group-head { align-items: flex-start; }
 .announcement h2 { min-width: 0; }
 .announcement h2 svg { color: var(--primary); }
@@ -132,10 +137,12 @@ button.plain-row { border: 0; background: none; text-align: start; }
 .event-date { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 
 /* الملاحظات */
-.note-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: .75rem; }
-.note-grid > li { display: grid; min-width: 0; }
-.note-card { display: grid; align-content: start; gap: .4rem; padding: 1rem; border-top: 4px solid var(--tone); overflow-wrap: anywhere; transition: border-color .15s; }
+.note-grid { columns: 17rem; column-gap: .9rem; }
+.note-grid > li { display: grid; min-width: 0; break-inside: avoid; margin-block-end: .9rem; }
+.note-card { display: grid; align-content: start; gap: .4rem; padding: 1.1rem 1.1rem 1rem; border: 1px solid var(--line); box-shadow: inset 0 0 0 0 transparent, var(--shadow-s); background-image: repeating-linear-gradient(transparent 0 1.7rem, var(--line-soft) 1.7rem calc(1.7rem + 1px)); background-color: var(--surface); position: relative; overflow-wrap: anywhere; transition: border-color .15s; }
+.note-card::before { content: ''; position: absolute; inset-block-start: 0; inset-inline-start: 0; width: 40px; height: 6px; background: var(--tone); }
 .note-card:hover { border-color: var(--tone); }
+.note-card strong { font-size: 1.05rem; }
 .note-card p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; color: var(--soft); font-size: .9rem; }
 .tag-list { display: flex; flex-wrap: wrap; gap: .35rem; }
 a.tag { min-height: 44px; padding-inline: .8rem; }
@@ -289,3 +296,11 @@ figure.chart { margin: 0; min-width: 0; }
   .search-btn span { display: inline; min-width: 6rem; text-align: start; }
   .search-btn kbd { display: inline-block; }
 }
+
+/* ===== أرقام الإحصاءات: بطاقات مؤشرات منفصلة بدل شريط واحد ===== */
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .75rem; background: none; border: 0; border-radius: 0; overflow: visible; }
+.figures div { position: relative; gap: .5rem; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-s); }
+.figures div::before { content: ''; position: absolute; inset-block-start: 0; inset-inline-start: 1rem; width: 28px; height: 4px; background: var(--primary); }
+.figures dd { font: 800 1.9rem/1.1 var(--font-mono); letter-spacing: -.02em; }
+.chart { border-block-start: 0; }
+.chart figcaption { padding-block-end: .5rem; border-block-end: 1px solid var(--line-soft); }

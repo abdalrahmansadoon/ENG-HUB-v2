@@ -43,7 +43,12 @@ function List() {
       <ul className="announcements">
         {sorted.map((a) => (
           <li key={a.id}>
-            <article id={a.id} tabIndex={-1} className={`card pad announcement ${target === a.id ? 'targeted' : ''}`}>
+            <article id={a.id} tabIndex={-1} className={`card announcement ${a.pinned ? 'is-pinned' : ''} ${target === a.id ? 'targeted' : ''}`}>
+              <time className="ann-date" dateTime={new Date(a.createdAt).toISOString()} dir="ltr">
+                <b className="mono">{new Date(a.createdAt).getDate()}</b>
+                <span>{new Date(a.createdAt).toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { month: 'short' })}</span>
+              </time>
+              <div className="ann-body">
               <header className="group-head">
                 <h2 dir="auto">{a.pinned && <Pin size={16} aria-label={t('pinned')} />} {a.title}</h2>
                 {editor && <span className="tools">
@@ -61,6 +66,7 @@ function List() {
               {a.date && <p className="event-date"><strong>{formatDay(a.date, lang)}</strong><span className={a.date >= now ? 'tag day-tag' : 'tag'}>{relativeDay(a.date, now, lang)}</span></p>}
               {a.body && <p className="pre" dir="auto">{a.body}</p>}
               {a.body && <AskAiButton label={t('aiAsk')} suggestions={['aiSummarize', 'aiExplain']} context={joinContext([`إعلان: ${a.title}`, a.date && `التاريخ: ${a.date}`, a.body])} />}
+              </div>
             </article>
           </li>
         ))}

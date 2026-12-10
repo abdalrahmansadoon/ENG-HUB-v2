@@ -87,11 +87,12 @@ export default function FilesPage() {
       </div>
       <Status loading={loading} error={error} />
       {!loading && !error && overview && withFiles.length > 0 && (
-        <ul className="card-grid">{withFiles.map((s) => (
+        <ul className="subjects">{withFiles.map((s) => (
           <li key={s.id}>
-            <Link to={`?subject=${s.id}`} replace className={`card subject-card tone-${toneOf(s.order)}`}>
-              <span className="subject-art sheet"><SubjectIcon name={s.icon} size={36} /></span>
-              <span className="subject-body"><strong>{subjects.label(s)}</strong><span className="note"><bdi>{counts.get(s.id)}</bdi> {t('filesWord')}</span></span>
+            <Link to={`?subject=${s.id}`} replace className={`card course tone-${toneOf(s.order)}`}>
+              <span className="course-top"><span className="oct"><SubjectIcon name={s.icon} size={26} /></span><bdi className="course-pct mono" dir="ltr">{counts.get(s.id)}</bdi></span>
+              <strong dir="auto">{subjects.label(s)}</strong>
+              <span className="note">{t('filesWord')}</span>
             </Link>
           </li>
         ))}</ul>

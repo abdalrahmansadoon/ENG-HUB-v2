@@ -46,10 +46,16 @@ export default function SubjectsPage() {
       <PageHead title={t('subjects')}>
         {isAdmin && <button className="btn tonal small" onClick={() => setAdding(true)}><Plus size={18} aria-hidden />{t('addSubject')}</button>}
       </PageHead>
-      <label className="search">
-        <Search size={20} aria-hidden />
-        <input type="search" aria-label={t('searchContent')} placeholder={t('searchContent')} value={search} onChange={(e) => setSearch(e.target.value)} />
-      </label>
+      <div className="toolbar">
+        <label className="search">
+          <Search size={20} aria-hidden />
+          <input type="search" aria-label={t('searchContent')} placeholder={t('searchContent')} value={search} onChange={(e) => setSearch(e.target.value)} />
+        </label>
+        {!needle && <div className="filters">
+          <Select aria-label={t('year')} value={year} onChange={(e) => select('year', e.target.value)}>{years.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</Select>
+          <Select aria-label={t('term')} value={term} onChange={(e) => select('term', e.target.value)}>{terms.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</Select>
+        </div>}
+      </div>
       {needle ? (
         <>
           <Status loading={items.loading} error={items.error} />
@@ -66,10 +72,6 @@ export default function SubjectsPage() {
         </>
       ) : (
         <>
-          <div className="filters">
-            <Select aria-label={t('year')} value={year} onChange={(e) => select('year', e.target.value)}>{years.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</Select>
-            <Select aria-label={t('term')} value={term} onChange={(e) => select('term', e.target.value)}>{terms.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</Select>
-          </div>
           <Status loading={subjects.loading} error={subjects.error ?? items.error} />
           {!subjects.loading && !subjects.error && !shown.length && (
             <Empty title={t('noSubjects')}>
@@ -77,23 +79,22 @@ export default function SubjectsPage() {
                 onClick={() => run(() => store.setMany(defaultSubjects.map(({ id, ...s }) => [`subjects/${id}`, s])), 'saved')}>{t('addDefaults')}</button>}
             </Empty>
           )}
+          {shown.length > 0 && <p className="catalog-sum"><bdi>{shown.length}</bdi> {t('subjects')}</p>}
           {shown.length > 0 && <ul className="subjects">
             {shown.map((s) => {
               const own = items.data.filter((i) => i.subjectId === s.id);
               const done = own.filter((i) => studied.has(i.id)).length;
               return (
                 <li key={s.id}>
-                  <Link to={`/subjects/${s.id}`} className={`card subject-card tone-${toneOf(s.order)}`}>
-                    <span className="subject-art sheet">
-                      <SubjectIcon name={s.icon} size={36} />
-                      {own.length > 0 && <bdi className="percent" aria-hidden="true" dir="ltr">{Math.round((done / own.length) * 100)}%</bdi>}
+                  <Link to={`/subjects/${s.id}`} className={`card course tone-${toneOf(s.order)}`}>
+                    <span className="course-top">
+                      <span className="oct"><SubjectIcon name={s.icon} size={26} /></span>
+                      {own.length > 0 && <bdi className="course-pct mono" aria-hidden="true" dir="ltr">{Math.round((done / own.length) * 100)}<small>%</small></bdi>}
                     </span>
-                    <span className="subject-body">
-                      <strong>{subjects.label(s)}</strong>
-                      {own.length
-                        ? <Meter value={done} total={own.length} label={`${t('progress')}: ${subjects.label(s)}`} />
-                        : <span className="note">{t('noItems')}</span>}
-                    </span>
+                    <strong dir="auto">{subjects.label(s)}</strong>
+                    {own.length
+                      ? <Meter value={done} total={own.length} label={`${t('progress')}: ${subjects.label(s)}`} />
+                      : <span className="note">{t('noItems')}</span>}
                   </Link>
                 </li>
               );

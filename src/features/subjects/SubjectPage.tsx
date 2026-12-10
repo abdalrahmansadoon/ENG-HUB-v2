@@ -1,6 +1,6 @@
 import AskAiButton from '../ai/AskAi';
 import { joinContext } from '../../lib/ai';
-import { Check, ClipboardList, FileText, NotebookPen, Pencil, Plus, Search, Trash2 } from '../../ui/brandIcons';
+import { Check, ClipboardList, FileText, NotebookPen, Pencil, Play, Plus, Search, Trash2 } from '../../ui/brandIcons';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
@@ -14,7 +14,7 @@ import { itemKind } from '../../lib/video';
 import { lecturePercent } from '../../lib/watch';
 import { useFeedback } from '../../ui/feedback';
 import { SubjectIcon } from '../../ui/icons';
-import { BackLink, Empty, Meter, Status } from '../../ui/kit';
+import { BackLink, Empty, Status } from '../../ui/kit';
 import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
 import { toneOf } from '../../ui/tone';
@@ -127,13 +127,22 @@ function SubjectView({ subject }: { subject: Subject }) {
           {isAdmin && <button className="icon-btn danger" aria-label={t('delete')} onClick={remove} disabled={items.loading}><Trash2 size={18} aria-hidden /></button>}
         </div>
       </div>
-      <header className={`subject-head sheet tone-${toneOf(subject.order)}`}>
-        <div className="subject-title"><span className="tile large"><SubjectIcon name={subject.icon} size={28} /></span><h1>{label(subject)}</h1></div>
-        {items.data.length > 0 && <Meter value={items.data.filter((i) => studied.has(i.id)).length} total={items.data.length} label={t('progress')} />}
+      <header className={`subject-hero mat pattern-dark tone-${toneOf(subject.order)}`}>
+        <div className="subject-title"><span className="oct large"><SubjectIcon name={subject.icon} size={32} /></span><h1 dir="auto">{label(subject)}</h1></div>
+        {items.data.length > 0 && (() => { const done = items.data.filter((i) => studied.has(i.id)).length; return (
+          <>
+            <dl className="hero-stats">
+              <div><dd className="mono"><bdi>{lectures.length}</bdi></dd><dt>{t('lectures')}</dt></div>
+              <div><dd className="mono"><bdi>{done}</bdi></dd><dt>{t('studied')}</dt></div>
+              <div><dd className="mono"><bdi>{Math.round((done / items.data.length) * 100)}%</bdi></dd><dt>{t('progress')}</dt></div>
+            </dl>
+            {next && <Link to={itemPath(next.id)} className="btn primary hero-go"><Play size={18} aria-hidden />{t('continueWith')}</Link>}
+          </>
+        ); })()}
       </header>
       <AskAiButton small={false} label={t('aiAsk')} about={label(subject)} suggestions={['aiSubjectPlan', 'aiQuizMe', 'aiExplain']} context={joinContext([`مادة: ${label(subject)}`, `عدد العناصر: ${items.data.length}`, ...items.data.slice(0, 40).map((i) => `- ${i.title}${studied.has(i.id) ? ' (تمت)' : ''}`)], 4000)} />
       {search === null ? (
-        <nav className="segmented subject-tabs" aria-label={t('section')} ref={bar}>
+        <nav className="tabline subject-tabs" aria-label={t('section')} ref={bar}>
           {tabs.map((x) => (
             <button key={x} aria-current={tab === x ? 'page' : undefined} onClick={() => open(x)}>{t(tabKeys[x])}</button>
           ))}
@@ -156,7 +165,7 @@ function SubjectView({ subject }: { subject: Subject }) {
           {groups.map((g) => (
             <section key={g.key} className="group">
               {g.title && <h2 dir="auto">{g.title}</h2>}
-              <ul className="card">{g.items.map((i) => row(i))}</ul>
+              <ul className="card lec-list">{g.items.map((i) => row(i))}</ul>
             </section>
           ))}
           {addItem}

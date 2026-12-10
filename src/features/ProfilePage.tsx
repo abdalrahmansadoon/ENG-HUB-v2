@@ -58,8 +58,8 @@ export default function ProfilePage() {
         </div>
       </header>
       <nav className="prof-links" aria-label={t('profileShortcuts')}>
-        {shortcuts.map(([to, label, icon]) => <Link key={to} to={to} className="btn tonal">{icon}{label}</Link>)}
-        {can('members') && <Link to="/admin" className="btn tonal"><ShieldCheck size={18} aria-hidden />{t('adminPage')}</Link>}
+        {shortcuts.map(([to, label, icon]) => <Link key={to} to={to} className="prof-link"><span className="oct small">{icon}</span><span>{label}</span></Link>)}
+        {can('members') && <Link to="/admin" className="prof-link"><span className="oct small"><ShieldCheck size={18} aria-hidden /></span><span>{t("adminPage")}</span></Link>}
       </nav>
       {!user.emailVerified && <div className="notice"><p>{t('verifyNote')}</p><button className="btn small" onClick={() => run(() => auth.verifyEmail(), 'sent')}>{t('sendVerify')}</button></div>}
       <div className="profile-grid">

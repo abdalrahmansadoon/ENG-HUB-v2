@@ -1,4 +1,4 @@
-import { Layers, Play, Plus } from '../../ui/brandIcons';
+import { Play, Plus } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { isDue } from '../../lib/cards';
@@ -27,18 +27,20 @@ function List() {
       {!decks.data.length ? (
         <Empty title={t('noDecks')}><span>{t('noDecksHint')}</span><button type="button" className="btn primary" onClick={() => setAdding(true)}>{t('newDeck')}</button></Empty>
       ) : (
-        <ul className="card-grid">{decks.data.map((d) => {
+        <ul className="deck-grid">{decks.data.map((d) => {
           const own = cards.data.filter((c) => c.deckId === d.id);
           const waiting = own.filter((c) => isDue(c, now)).length;
           return (
             <li key={d.id}>
-              <Link to={`/cards/${d.id}`} className="row link">
-                <span className={`tile tone-${subjects.tone(d.subjectId)}`}><Layers size={20} aria-hidden /></span>
-                <span className="row-main">
-                  <strong>{d.name}</strong>
-                  <span className="meta"><span>{subjects.nameOf(d.subjectId)}</span><span>{t('cardsCount')}: <bdi>{own.length}</bdi></span></span>
+              <Link to={`/cards/${d.id}`} className={`deck tone-${subjects.tone(d.subjectId)}`}>
+                <span className="deck-face">
+                  <span className="chip">{subjects.nameOf(d.subjectId)}</span>
+                  <strong dir="auto">{d.name}</strong>
+                  <span className="deck-foot">
+                    <span><b className="mono"><bdi>{own.length}</bdi></b> {t('cardsCount')}</span>
+                    {waiting > 0 && <span className="tag day-tag">{t('dueNow')}: <bdi>{waiting}</bdi></span>}
+                  </span>
                 </span>
-                {waiting > 0 && <span className="tag day-tag">{t('dueNow')}: <bdi>{waiting}</bdi></span>}
               </Link>
             </li>
           );

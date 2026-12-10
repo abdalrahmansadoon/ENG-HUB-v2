@@ -180,3 +180,12 @@ dialog::backdrop { background: rgb(5 20 15 / .6); }
 .timer-fields .choice-list li:hover, .timer-fields .choice-list li:focus-visible { background: var(--mat-line); }
 .timer-fields .choice-list li[aria-selected='true'] { background: var(--primary); color: var(--on-primary); }
 @media (prefers-reduced-motion: reduce) { .choice-btn svg { transition: none; } }
+
+/* مبدّل الأقسام: إطار بخط خارجي وتعبئة كحلية للنشط (هوية Enghub) */
+.segmented { background: transparent; border: 1.5px solid var(--line); padding: 2px; border-radius: var(--radius-m); gap: 0; }
+.segmented > * { border-radius: calc(var(--radius-m) - 3px); }
+.segmented > [aria-current='page'], .segmented > [aria-pressed='true'] { background: var(--ink); color: var(--bg); box-shadow: none; font-weight: 700; }
+.segmented.admin-tabs { border: 0; border-radius: 0; padding: 0; border-block-end: 1px solid var(--line); }
+.segmented.admin-tabs > * { border-radius: 0; position: relative; }
+.segmented.admin-tabs > [aria-current='page'] { background: transparent; color: var(--primary); }
+.segmented.admin-tabs > [aria-current='page']::after { content: ''; position: absolute; inset-inline: .4rem; inset-block-end: -1px; height: 3px; background: var(--primary); }

@@ -31,19 +31,25 @@ export default function QuizzesPage() {
       </div>
       <Status loading={quizzes.loading} error={quizzes.error} />
       {!quizzes.loading && !quizzes.error && !shown.length && <Empty title={t('noQuizzes')} />}
-      {shown.length > 0 && <ul className="card-grid">
+      {shown.length > 0 && <ul className="exam-grid">
         {shown.map((q) => { const state = windowState(q, Date.now()); return (
           <li key={q.id}>
-            <Link to={`/quizzes/${q.id}`} className="row link">
-              <span className={`tile tone-${subjects.tone(q.subjectId)}`}>{q.kind === 'pdf' ? <FileText size={22} aria-hidden /> : <ClipboardList size={22} aria-hidden />}</span>
-              <span className="row-main"><strong>{q.title}</strong>
-                <span className="meta"><span>{subjects.nameOf(q.subjectId)}</span>{quizTypeKey(q) !== 'modeExam' && <span>{t(quizTypeKey(q))}</span>}
-                  {q.kind !== 'pdf' && <span>{t('questions')}: <bdi>{q.count ?? q.questions.length}</bdi></span>}
-                  {Boolean(q.duration) && <span><bdi>{q.duration}</bdi> {t('minutes')}</span>}
-                  {state === 'open' && Boolean(q.closesAt) && <span>{t('closesOn')} {stamp(q.closesAt!, lang)}</span>}</span>
+            <Link to={`/quizzes/${q.id}`} className={`card exam tone-${subjects.tone(q.subjectId)}`}>
+              <span className="exam-top">
+                <span className="chip">{subjects.nameOf(q.subjectId)}</span>
+                <span className="exam-tags">
+                  {state !== 'open' && <span className="tag">{t(state === 'soon' ? 'soonTag' : 'closedTag')}</span>}
+                  {can('quizzes', q.subjectId) && <span className={`tag ${q.published ? 'done' : ''}`}>{t(q.published ? 'published' : 'draft')}</span>}
+                </span>
               </span>
-              {state !== 'open' && <span className="tag">{t(state === 'soon' ? 'soonTag' : 'closedTag')}</span>}
-              {can('quizzes', q.subjectId) && <span className={`tag ${q.published ? 'done' : ''}`}>{t(q.published ? 'published' : 'draft')}</span>}
+              <strong dir="auto">{q.title}</strong>
+              <span className="exam-facts">
+                <span className="oct small">{q.kind === 'pdf' ? <FileText size={18} aria-hidden /> : <ClipboardList size={18} aria-hidden />}</span>
+                {quizTypeKey(q) !== 'modeExam' && <span>{t(quizTypeKey(q))}</span>}
+                {q.kind !== 'pdf' && <span><b className="mono"><bdi>{q.count ?? q.questions.length}</bdi></b> {t('questions')}</span>}
+                {Boolean(q.duration) && <span><b className="mono"><bdi>{q.duration}</bdi></b> {t('minutes')}</span>}
+              </span>
+              {state === 'open' && Boolean(q.closesAt) && <span className="exam-foot">{t('closesOn')} {stamp(q.closesAt!, lang)}</span>}
             </Link>
           </li>
         ); })}
