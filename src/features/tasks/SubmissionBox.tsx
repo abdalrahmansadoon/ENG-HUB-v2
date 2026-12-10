@@ -1,4 +1,4 @@
-import { ChevronDown, Trash2, Upload } from 'lucide-react';
+import { ChevronDown, Trash2, Upload } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { useCollection, useSession } from '../../data/context';
 import type { Submission, Task, TaskResponse } from '../../data/types';

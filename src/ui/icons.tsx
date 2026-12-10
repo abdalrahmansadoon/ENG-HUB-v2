@@ -1,4 +1,4 @@
-import { Atom, BookOpen, Code2, Cog, FlaskConical, Languages, Lightbulb, Ruler, Scale, Sigma, Variable, Wrench, type LucideIcon } from 'lucide-react';
+import { Atom, BookOpen, Code2, Cog, FlaskConical, Languages, Lightbulb, Ruler, Scale, Sigma, Variable, Wrench, type LucideIcon } from './brandIcons';
 
 export const subjectIcons: Record<string, LucideIcon> = {
   sigma: Sigma, atom: Atom, code: Code2, scale: Scale, variable: Variable, bulb: Lightbulb, ruler: Ruler,

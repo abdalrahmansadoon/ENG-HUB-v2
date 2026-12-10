@@ -1,4 +1,4 @@
-import { Smartphone } from 'lucide-react';
+import { Smartphone } from './brandIcons';
 import { apkUrl, offersApk } from '../lib/pwa';
 import { usePrefs } from './prefs';
 

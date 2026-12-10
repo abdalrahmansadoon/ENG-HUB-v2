@@ -1,4 +1,4 @@
-import { Check, Copy } from 'lucide-react';
+import { Check, Copy } from '../../ui/brandIcons';
 import { Fragment, useState } from 'react';
 import { useFeedback } from '../../ui/feedback';
 import { usePrefs } from '../../ui/prefs';

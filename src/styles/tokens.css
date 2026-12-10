@@ -12,6 +12,7 @@
   --plum: #6b2fb8; --plum-soft: #efe5fb;
   --seg-on: #ffffff; --toast: #0f172a; --on-toast: #ffffff; --shadow: 0 8px 24px rgb(15 23 42 / .12); --shadow-s: 0 1px 2px rgb(15 23 42 / .06), 0 2px 8px rgb(15 23 42 / .06);
 
+  --logo-a: #0f172a; --logo-b: #2563eb; --icon-accent: #2563eb;
   --font-body: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans Variable', Tahoma, Arial, sans-serif;
   --font-display: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans Variable', Tahoma, Arial, sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'IBM Plex Sans Arabic', Consolas, monospace;
@@ -31,6 +32,7 @@ html[lang='en'] { --font-body: 'Plus Jakarta Sans Variable', 'IBM Plex Sans Arab
     --signal: #06b6d4; --on-signal: #0f172a;
     --green: #34d399; --on-green: #052e1f; --green-soft: #0f2f27; --red: #fca5a5; --red-soft: #3a1a1e; --amber: #fbbf5a; --amber-soft: #34280f;
     --series-1: #5b93f5; --series-2: #06b6d4; --plum: #d3b3ff; --plum-soft: #32234a;
+    --logo-a: #f8fafc; --logo-b: #06b6d4; --icon-accent: #06b6d4;
     --seg-on: #25314a; --toast: #f1f5f9; --on-toast: #0f172a; --shadow: 0 8px 24px rgb(0 0 0 / .5); --shadow-s: 0 1px 2px rgb(0 0 0 / .4);
     --c-wall-bg: #080e1b; --c-doodle: rgb(180 200 235 / .05); --c-in: #16213a; --c-out: #1d3a7a; --c-read: #7db1ff; --c-link: #8ab4f8; --c-shadow: 0 1px 2px rgb(0 0 0 / .35);
   }
@@ -46,6 +48,7 @@ html[lang='en'] { --font-body: 'Plus Jakarta Sans Variable', 'IBM Plex Sans Arab
     --signal: #06b6d4; --on-signal: #0f172a;
     --green: #34d399; --on-green: #052e1f; --green-soft: #0f2f27; --red: #fca5a5; --red-soft: #3a1a1e; --amber: #fbbf5a; --amber-soft: #34280f;
     --series-1: #5b93f5; --series-2: #06b6d4; --plum: #d3b3ff; --plum-soft: #32234a;
+    --logo-a: #f8fafc; --logo-b: #06b6d4; --icon-accent: #06b6d4;
     --seg-on: #25314a; --toast: #f1f5f9; --on-toast: #0f172a; --shadow: 0 8px 24px rgb(0 0 0 / .5); --shadow-s: 0 1px 2px rgb(0 0 0 / .4);
     --c-wall-bg: #080e1b; --c-doodle: rgb(180 200 235 / .05); --c-in: #16213a; --c-out: #1d3a7a; --c-read: #7db1ff; --c-link: #8ab4f8; --c-shadow: 0 1px 2px rgb(0 0 0 / .35);
   }

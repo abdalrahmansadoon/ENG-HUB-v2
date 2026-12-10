@@ -1,4 +1,4 @@
-import { Eye, Pencil, Trash2, X } from 'lucide-react';
+import { Eye, Pencil, Trash2, X } from '../../ui/brandIcons';
 import ShareTextButton from '../chat/ShareTextButton';
 import AskAiButton from '../ai/AskAi';
 import { joinContext } from '../../lib/ai';

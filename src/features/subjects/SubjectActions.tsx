@@ -1,4 +1,4 @@
-import { Layers, MessagesSquare, NotebookPen, Timer } from 'lucide-react';
+import { Layers, MessagesSquare, NotebookPen, Timer } from '../../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import { isDue } from '../../lib/cards';
 import { today } from '../../lib/dates';

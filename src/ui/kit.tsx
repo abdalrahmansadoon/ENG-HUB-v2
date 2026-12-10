@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Check, ChevronDown, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, ChevronDown, X } from './brandIcons';
 import { Children, isValidElement, useEffect, useId, useRef, useState, type ChangeEvent, type FormEvent, type ReactElement, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { usePrefs } from './prefs';

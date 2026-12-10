@@ -1,4 +1,4 @@
-import { ChevronsUp, ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronsUp, ChevronDown, ChevronUp } from '../../ui/brandIcons';
 import type { Priority } from '../../data/types';
 import type { Key } from '../../lib/i18n';
 import type { ViewStatus } from '../../lib/tasks';

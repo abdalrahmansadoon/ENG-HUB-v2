@@ -1,4 +1,4 @@
-import { Download, Printer } from 'lucide-react';
+import { Download, Printer } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { useCollection, useSession } from '../../data/context';
 import { useLog } from '../../data/log';

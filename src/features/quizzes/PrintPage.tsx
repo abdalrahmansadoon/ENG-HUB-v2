@@ -1,4 +1,4 @@
-import { Printer } from 'lucide-react';
+import { Printer } from '../../ui/brandIcons';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useDoc, useSession } from '../../data/context';
 import type { AnswerKey, Question, Quiz, QuizPaper } from '../../data/types';

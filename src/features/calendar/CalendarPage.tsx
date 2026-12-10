@@ -1,5 +1,5 @@
 import AskAiButton from '../ai/AskAi';
-import { ChevronLeft, ChevronRight, CircleDashed, ListChecks, Megaphone, Plus, Timer } from 'lucide-react';
+import { ChevronLeft, ChevronRight, CircleDashed, ListChecks, Megaphone, Plus, Timer } from '../../ui/brandIcons';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSession } from '../../data/context';

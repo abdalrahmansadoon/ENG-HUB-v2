@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardList, History, Layers, ListChecks, Megaphone, MessagesSquare, NotebookPen, FileText, Search, X } from 'lucide-react';
+import { BookOpen, ClipboardList, History, Layers, ListChecks, Megaphone, MessagesSquare, NotebookPen, FileText, Search, X } from '../../ui/brandIcons';
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AskAiButton from '../ai/AskAi';

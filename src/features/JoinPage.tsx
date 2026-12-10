@@ -1,4 +1,4 @@
-import { Clock, Languages, LogOut, Send, ShieldOff, UserPlus } from 'lucide-react';
+import { Clock, Languages, LogOut, Send, ShieldOff, UserPlus } from '../ui/brandIcons';
 import { useEffect, useState } from 'react';
 import { useBackend } from '../data/context';
 import { NOW, type AuthUser } from '../data/store';

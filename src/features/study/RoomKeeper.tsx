@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react';
+import { Users } from '../../ui/brandIcons';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useDoc, useSession, useStore, useCollection } from '../../data/context';

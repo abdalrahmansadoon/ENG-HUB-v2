@@ -1,4 +1,4 @@
-import { Check, FileText, Trash2, X } from 'lucide-react';
+import { Check, FileText, Trash2, X } from '../../ui/brandIcons';
 import { ViewLink } from '../viewer/ViewerProvider';
 import type { Answer, Question } from '../../data/types';
 import type { Key } from '../../lib/i18n';

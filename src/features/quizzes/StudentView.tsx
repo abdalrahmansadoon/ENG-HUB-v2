@@ -1,4 +1,4 @@
-import { Clock } from 'lucide-react';
+import { Clock } from '../../ui/brandIcons';
 import { useEffect, useRef, useState } from 'react';
 import { useDoc, useSession, useStore } from '../../data/context';
 import { NOW } from '../../data/store';

@@ -1,4 +1,4 @@
-import { Lock, MessageCircle, Pencil, UserCog, Volume2, VolumeX } from 'lucide-react';
+import { Lock, MessageCircle, Pencil, UserCog, Volume2, VolumeX } from '../../ui/brandIcons';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useDoc, useSession, useStore } from '../../data/context';

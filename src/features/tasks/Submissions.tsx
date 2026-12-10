@@ -1,4 +1,4 @@
-import { ExternalLink, FileText } from 'lucide-react';
+import { ExternalLink, FileText } from '../../ui/brandIcons';
 import { ViewLink } from '../viewer/ViewerProvider';
 import type { Submission } from '../../data/types';
 import { formatShort, formatTime } from '../../lib/dates';

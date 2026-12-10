@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp } from 'lucide-react';
+import { ArrowDown, ArrowUp } from '../../ui/brandIcons';
 import { defaultLayout, moveSection, type HomeLayout, type HomeSection } from '../../lib/home';
 import type { Key } from '../../lib/i18n';
 import { Dialog } from '../../ui/kit';

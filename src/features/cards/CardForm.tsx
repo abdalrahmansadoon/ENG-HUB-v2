@@ -1,4 +1,4 @@
-import { Trash2, X } from 'lucide-react';
+import { Trash2, X } from '../../ui/brandIcons';
 import { useRef, useState } from 'react';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
 import { NOW } from '../../data/store';

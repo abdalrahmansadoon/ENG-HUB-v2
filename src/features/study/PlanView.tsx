@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, ListChecks, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ListChecks, Plus } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { StudySession } from '../../data/types';

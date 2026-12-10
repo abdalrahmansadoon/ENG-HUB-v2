@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react';
+import { Trash2 } from '../../ui/brandIcons';
 import { useCollection, useSession, useStore } from '../../data/context';
 import { useFeedback } from '../../ui/feedback';
 import { Empty, Status } from '../../ui/kit';

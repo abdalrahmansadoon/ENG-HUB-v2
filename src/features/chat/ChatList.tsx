@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Bell, BellOff, CheckCheck as ReadAll, UserRound, PinOff, Check, CheckCheck, Clock, Flag, Lock, MessageSquarePlus, PanelLeftClose, PanelRightClose, Pin, Search } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, ArrowRight, Bell, BellOff, CheckCheck as ReadAll, UserRound, PinOff, Check, CheckCheck, Clock, Flag, Lock, MessageSquarePlus, PanelLeftClose, PanelRightClose, Pin, Search } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../../data/context';

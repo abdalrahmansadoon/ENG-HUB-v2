@@ -1,4 +1,4 @@
-import { CalendarPlus, ChevronDown, ClipboardList, Copy, ExternalLink, Pencil, SendHorizontal, Trash2 } from 'lucide-react';
+import { CalendarPlus, ChevronDown, ClipboardList, Copy, ExternalLink, Pencil, SendHorizontal, Trash2 } from '../../ui/brandIcons';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ViewLink } from '../viewer/ViewerProvider';

@@ -1,4 +1,4 @@
-import { NotebookPen, Play } from 'lucide-react';
+import { NotebookPen, Play } from '../../ui/brandIcons';
 import { useState, type MutableRefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession, useStore } from '../../data/context';

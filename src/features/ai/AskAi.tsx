@@ -1,4 +1,4 @@
-import { ArrowDown, ChevronDown, Copy, FileText, History, Image as ImageIcon, Lightbulb, Pencil, Plus, RefreshCw } from 'lucide-react';
+import { ArrowDown, ChevronDown, Copy, FileText, History, Image as ImageIcon, Lightbulb, Pencil, Plus, RefreshCw } from '../../ui/brandIcons';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useBackend } from '../../data/context';

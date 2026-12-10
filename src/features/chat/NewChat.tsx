@@ -1,4 +1,4 @@
-import { ImagePlus } from 'lucide-react';
+import { ImagePlus } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useBackend, useSession } from '../../data/context';

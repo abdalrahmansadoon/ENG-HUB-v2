@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, Bell, BellOff, FileText, ImagePlus, Link2, Lock, LockOpen, LogOut, Pencil, Pin, PinOff, Search, Shield, ShieldOff, UserMinus, UserPlus, VolumeX } from 'lucide-react';
+import { Archive, ArchiveRestore, Bell, BellOff, FileText, ImagePlus, Link2, Lock, LockOpen, LogOut, Pencil, Pin, PinOff, Search, Shield, ShieldOff, UserMinus, UserPlus, VolumeX } from '../../ui/brandIcons';
 import { ViewLink } from '../viewer/ViewerProvider';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';

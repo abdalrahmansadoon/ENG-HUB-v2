@@ -1,4 +1,4 @@
-import { Trash2, EyeOff } from 'lucide-react';
+import { Trash2, EyeOff } from '../../ui/brandIcons';
 import { Dialog } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 

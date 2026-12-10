@@ -1,4 +1,4 @@
-import { Megaphone, MessagesSquare, Play, Target } from 'lucide-react';
+import { Megaphone, MessagesSquare, Play, Target } from '../../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import { useSession } from '../../data/context';
 import type { Item, Quiz, Subject, Watch } from '../../data/types';

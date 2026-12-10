@@ -1,4 +1,4 @@
-import { Minus, Plus, RotateCcw } from 'lucide-react';
+import { Minus, Plus, RotateCcw } from '../../ui/brandIcons';
 import { useRef, useState } from 'react';
 import { usePrefs } from '../../ui/prefs';
 

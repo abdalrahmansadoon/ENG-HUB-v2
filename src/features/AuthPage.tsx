@@ -1,4 +1,5 @@
-import { BookOpen, ClipboardList, ListChecks, MessagesSquare } from 'lucide-react';
+import Logo from '../ui/Logo';
+import { BookOpen, ClipboardList, ListChecks, MessagesSquare } from '../ui/brandIcons';
 import { useState } from 'react';
 import { useBackend } from '../data/context';
 import { isAndroid } from '../lib/pwa';
@@ -19,7 +20,7 @@ export default function AuthPage() {
   return (
     <main className="auth">
       <div className="auth-brand mat">
-        <img src="./mark-dark.svg" alt="" width="72" height="72" />
+        <Logo size={76} />
         <h1 className="wm" dir="ltr">Enghub</h1>
         <p>{t('tagline')}</p>
         <ul className="auth-points">

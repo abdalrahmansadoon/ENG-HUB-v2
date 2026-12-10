@@ -1,4 +1,4 @@
-import { Pause, Play, RotateCcw, Save, SkipForward, SlidersHorizontal } from 'lucide-react';
+import { Pause, Play, RotateCcw, Save, SkipForward, SlidersHorizontal } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { clock, limits, type Phase, type PomodoroSettings } from '../../lib/pomodoro';
 import { Dialog, Field, Form, Select } from '../../ui/kit';

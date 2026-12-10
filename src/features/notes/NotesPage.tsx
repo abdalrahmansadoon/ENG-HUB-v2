@@ -1,4 +1,4 @@
-import { NotebookPen, Plus, Search } from 'lucide-react';
+import { NotebookPen, Plus, Search } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { formatShort } from '../../lib/dates';

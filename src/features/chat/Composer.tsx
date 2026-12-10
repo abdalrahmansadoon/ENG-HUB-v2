@@ -1,4 +1,4 @@
-import { Check, FileText, ImagePlus, Mic, Paperclip, Pencil, Reply, SendHorizontal, Smile, Trash2, X } from 'lucide-react';
+import { Check, FileText, ImagePlus, Mic, Paperclip, Pencil, Reply, SendHorizontal, Smile, Trash2, X } from '../../ui/brandIcons';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { mentionOf } from '../../lib/chat';
 import { normalize } from '../../lib/search';

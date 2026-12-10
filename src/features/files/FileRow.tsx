@@ -1,4 +1,4 @@
-import { Download, Eye, ExternalLink, File, FileArchive, FileImage, FileText, FileVideo, FolderOpen, Link2, Presentation, Share2, Copy } from 'lucide-react';
+import { Download, Eye, ExternalLink, File, FileArchive, FileImage, FileText, FileVideo, FolderOpen, Link2, Presentation, Share2, Copy } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatShort } from '../../lib/dates';

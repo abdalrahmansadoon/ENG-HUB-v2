@@ -1,4 +1,4 @@
-import { Download, Printer } from 'lucide-react';
+import { Download, Printer } from '../../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import { useCollection } from '../../data/context';
 import type { Profile } from '../../data/types';

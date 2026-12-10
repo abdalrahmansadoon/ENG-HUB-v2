@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Search } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
 import { NOW } from '../../data/store';

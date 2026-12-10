@@ -1,4 +1,4 @@
-import { History, PanelRight, Plus } from 'lucide-react';
+import { History, PanelRight, Plus } from '../../ui/brandIcons';
 import { useCallback, useState } from 'react';
 import { aiConfigured } from '../../lib/ai';
 import type { AiChat } from '../../lib/aiChats';

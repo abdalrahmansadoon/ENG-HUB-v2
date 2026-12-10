@@ -1,4 +1,4 @@
-import { Pencil, Play, Plus, Repeat, Trash2 } from 'lucide-react';
+import { Pencil, Play, Plus, Repeat, Trash2 } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDoc, useSession, useStore } from '../../data/context';

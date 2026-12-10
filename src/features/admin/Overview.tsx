@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, DoorClosed, DoorOpen } from 'lucide-react';
+import { ChevronLeft, ChevronRight, DoorClosed, DoorOpen } from '../../ui/brandIcons';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useCollection, useSession } from '../../data/context';

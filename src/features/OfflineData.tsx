@@ -1,5 +1,5 @@
 import { useHour12 } from '../lib/dates';
-import { CloudDownload } from 'lucide-react';
+import { CloudDownload } from '../ui/brandIcons';
 import { useEffect, useState } from 'react';
 import { useBackend, useSession } from '../data/context';
 import { keepStorage, lastSync, prefetch } from '../lib/offline';

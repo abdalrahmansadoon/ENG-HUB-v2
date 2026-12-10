@@ -1,4 +1,4 @@
-import { Target } from 'lucide-react';
+import { Target } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { useDoc, useSession, useStore } from '../../data/context';
 import type { StudySession } from '../../data/types';

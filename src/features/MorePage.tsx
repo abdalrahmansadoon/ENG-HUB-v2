@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, ChartColumn, ClipboardList, FolderOpen, Languages, Layers, Megaphone, Moon, NotebookPen, Lightbulb, ShieldCheck, Sun, Timer, UserRound } from 'lucide-react';
+import { Bell, CalendarDays, ChartColumn, ClipboardList, FolderOpen, Languages, Layers, Megaphone, Moon, NotebookPen, Lightbulb, ShieldCheck, Sun, Timer, UserRound } from '../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import { useSession } from '../data/context';
 import { Avatar, PageHead } from '../ui/kit';

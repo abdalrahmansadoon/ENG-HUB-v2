@@ -1,4 +1,4 @@
-import { Download, Eye, ExternalLink } from 'lucide-react';
+import { Download, Eye, ExternalLink } from '../../ui/brandIcons';
 import { downloadUrl } from '../../lib/files';
 import { safeUrl } from '../../lib/video';
 import { usePrefs } from '../../ui/prefs';

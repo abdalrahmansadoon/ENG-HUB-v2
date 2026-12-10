@@ -1,4 +1,4 @@
-import { Check, Download, FileUp, Search, ShieldCheck, UserRound } from 'lucide-react';
+import { Check, Download, FileUp, Search, ShieldCheck, UserRound } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSession, useStore } from '../../data/context';

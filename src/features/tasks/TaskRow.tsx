@@ -1,4 +1,4 @@
-import { Check, FileUp, Repeat } from 'lucide-react';
+import { Check, FileUp, Repeat } from '../../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import { useSession } from '../../data/context';
 import type { Task, TaskResponse } from '../../data/types';

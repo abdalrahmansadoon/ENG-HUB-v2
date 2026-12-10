@@ -1,4 +1,4 @@
-import { Check } from 'lucide-react';
+import { Check } from '../../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import { useCollection, useSession, useStore } from '../../data/context';
 import { useLog } from '../../data/log';

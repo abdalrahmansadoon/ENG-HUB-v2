@@ -1,4 +1,4 @@
-import { ArrowUp, File as FileIcon, Image as ImageIcon, Mic, Paperclip, Square, X } from 'lucide-react';
+import { ArrowUp, File as FileIcon, Image as ImageIcon, Mic, Paperclip, Square, X } from '../../ui/brandIcons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ACCEPT, type Attachment } from '../../lib/attach';
 import { dictationSupported, startDictation, type Dictation } from '../../lib/dictation';

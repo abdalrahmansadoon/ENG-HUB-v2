@@ -18,7 +18,12 @@ button:disabled { cursor: not-allowed; }
 .muted { color: var(--soft); font-size: .9rem; }
 
 /* أيقونات الهوية: خط 2px، نهايات حادة وزوايا miter (قصّات 45°). */
-svg.lucide { stroke-linecap: butt; stroke-linejoin: miter; }
+/* التمييز الأزرق يصير بلون النص فوق الأسطح الملونة، وسماوياً على اللوحات الكحلية. */
+.btn.primary, .btn.signal, .btn.dark, .fab, .badge, .icon-btn[aria-pressed='true'] { --icon-accent: currentColor; }
+.mat, .pattern-dark { --icon-accent: var(--signal); --logo-a: #f8fafc; --logo-b: #06b6d4; }
+.logo .lg-a { fill: var(--logo-a); }
+.logo .lg-b { fill: var(--logo-b); }
+.bi { flex: none; }
 /* الأرقام والبيانات التقنية بخط JetBrains Mono. */
 .mono, bdi.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 

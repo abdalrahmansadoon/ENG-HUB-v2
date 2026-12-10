@@ -1,4 +1,4 @@
-import { Search } from 'lucide-react';
+import { Search } from '../../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import { SubjectIcon } from '../../ui/icons';
 import { toneOf } from '../../ui/tone';

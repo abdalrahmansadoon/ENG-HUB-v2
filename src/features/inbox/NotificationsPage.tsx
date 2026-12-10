@@ -1,4 +1,4 @@
-import { Bell, BellOff, CalendarClock, CheckCheck, ChevronDown, ClipboardCheck, ClipboardList, FileText, Flag, ListChecks, Mail, MailOpen, Megaphone, Settings2, Trash2, Undo2 } from 'lucide-react';
+import { Bell, BellOff, CalendarClock, CheckCheck, ChevronDown, ClipboardCheck, ClipboardList, FileText, Flag, ListChecks, Mail, MailOpen, Megaphone, Settings2, Trash2, Undo2 } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatDate, formatShort, formatTime, today, toKey } from '../../lib/dates';

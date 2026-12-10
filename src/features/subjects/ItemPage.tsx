@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, NotebookPen, Pencil, Trash2 } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, NotebookPen, Pencil, Trash2 } from '../../ui/brandIcons';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useDoc, useSession, useStore } from '../../data/context';

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { BookmarkPlus, BookOpen } from 'lucide-react';
+import { BookmarkPlus, BookOpen } from '../../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import AskAiButton from '../ai/AskAi';
 import { joinContext } from '../../lib/ai';

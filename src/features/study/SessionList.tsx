@@ -1,4 +1,4 @@
-import { Check, CircleDashed, SkipForward, Timer } from 'lucide-react';
+import { Check, CircleDashed, SkipForward, Timer } from '../../ui/brandIcons';
 import type { StudySession } from '../../data/types';
 import { formatClock } from '../../lib/dates';
 import { usePrefs } from '../../ui/prefs';

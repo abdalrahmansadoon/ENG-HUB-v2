@@ -1,7 +1,7 @@
 import ShareTextButton from '../chat/ShareTextButton';
 import AskAiButton from '../ai/AskAi';
 import { joinContext } from '../../lib/ai';
-import { BookOpen, ClipboardList } from 'lucide-react';
+import { BookOpen, ClipboardList } from '../../ui/brandIcons';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';

@@ -1,4 +1,4 @@
-import { Check, ChevronDown, Eye } from 'lucide-react';
+import { Check, ChevronDown, Eye } from '../../ui/brandIcons';
 import { useEffect, useRef, useState } from 'react';
 import { aiModels, modelOf, type AiModelKey } from '../../lib/aiModels';
 import { Dialog } from '../../ui/kit';

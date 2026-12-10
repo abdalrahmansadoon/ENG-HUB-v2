@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from '../../ui/brandIcons';
 import { useRef, useState } from 'react';
 import { useCollection, useSession, useStore } from '../../data/context';
 import { useLog } from '../../data/log';

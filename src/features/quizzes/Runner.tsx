@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Clock } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock } from '../../ui/brandIcons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSession, useStore } from '../../data/context';
 import { NOW, type Data } from '../../data/store';

@@ -1,4 +1,4 @@
-import { Bell, PanelLeftClose, PanelLeftOpen, BookOpen, CalendarDays, ChartColumn, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, Lightbulb, MessagesSquare, Moon, NotebookPen, Search, ShieldCheck, Sun, Timer } from 'lucide-react';
+import { Bell, ChevronDown, Languages, BookOpen, CalendarDays, ChartColumn, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, Lightbulb, MessagesSquare, Moon, NotebookPen, Search, ShieldCheck, Sun, Timer } from './ui/brandIcons';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useBackend, useSession } from './data/context';
@@ -17,6 +17,7 @@ import { addDays, today } from './lib/dates';
 import { navKind, type NavKind } from './lib/nav';
 import { applyUpdate, useUpdateReady } from './lib/pwa';
 import { Avatar, Status } from './ui/kit';
+import Logo from './ui/Logo';
 import { usePrefs } from './ui/prefs';
 
 const SearchDialog = lazy(() => import('./features/search/SearchDialog'));
@@ -25,15 +26,13 @@ const underMore = /^\/(more|assistant|admin|calendar|study|notes|cards|files|qui
 
 export default function Layout() {
   const { demo } = useBackend();
-  const { user, name, photoURL, isAdmin, staff, can } = useSession();
+  const { user, name, photoURL, isAdmin, can } = useSession();
   const { t, lang, setLang, dark, setTheme } = usePrefs();
   const location = useLocation();
   const tasks = useTasks();
   const { unread } = useInbox();
   const [searching, setSearching] = useState(false);
-  // طيّ الشريط الجانبي إلى أيقونات، ويُحفظ اختيار العضو.
-  const [rail, setRail] = useState(() => { try { return localStorage.getItem('enghub.rail') === '1'; } catch { return false; } });
-  const fold = () => setRail((v) => { try { localStorage.setItem('enghub.rail', v ? '0' : '1'); } catch { /* التخزين غير متاح */ } return !v; });
+  const [menu, setMenu] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const updateReady = useUpdateReady();
   const { byTask } = useResponses();
@@ -62,7 +61,15 @@ export default function Layout() {
     return () => { removeEventListener('online', update); removeEventListener('offline', update); };
   }, []);
   // الانتقال (ومنه زر الرجوع) يغلق نافذة البحث.
-  useEffect(() => { window.scrollTo(0, 0); setSearching(false); }, [location.pathname]);
+  useEffect(() => { window.scrollTo(0, 0); setSearching(false); setMenu(false); }, [location.pathname]);
+  // قائمة «المزيد» العلوية تُغلق بالنقر خارجها أو بـ Esc.
+  useEffect(() => {
+    if (!menu) return;
+    const out = (e: Event) => { if (!(e.target as Element).closest('.more-menu')) setMenu(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenu(false); };
+    addEventListener('pointerdown', out); addEventListener('keydown', esc);
+    return () => { removeEventListener('pointerdown', out); removeEventListener('keydown', esc); };
+  }, [menu]);
   useEffect(() => {
     // Ctrl+K أو ⌘K يفتح البحث من أي صفحة.
     const keys = (e: KeyboardEvent) => {
@@ -107,34 +114,26 @@ export default function Layout() {
   ));
 
   return (
-    <div className={`${chat ? (conversation ? 'shell in-chat in-conv' : 'shell in-chat') : assistant ? 'shell in-chat in-conv in-ai' : 'shell'}${rail ? ' rail' : ''}`}>
+    <div className={chat ? (conversation ? 'shell in-chat in-conv' : 'shell in-chat') : assistant ? 'shell in-chat in-conv in-ai' : 'shell'}>
       <button className="btn primary skip" onClick={() => main.current?.focus()}>{t('skip')}</button>
-      <aside className="side">
-        <div className="side-top">
-          <Link to="/" className="brand" dir="ltr"><img src="./mark-dark.svg" alt="" width="30" height="30" /><span className="wm">Enghub</span></Link>
-          <button type="button" className="icon-btn plain side-fold" aria-pressed={rail} aria-label={t(rail ? 'navExpand' : 'navCollapse')} title={t(rail ? 'navExpand' : 'navCollapse')} onClick={fold}>
-            {(lang === 'ar') !== rail ? <PanelLeftOpen size={19} aria-hidden /> : <PanelLeftClose size={19} aria-hidden />}
-          </button>
-        </div>
-        <nav aria-label={t('mainNav')}>
-          {links([home, taskLink, calendar])}
-          <h2>{t('navStudy')}</h2>
-          {links([subjects, quizzes, study, ...(ai.enabled ? [assistantLink] : [])])}
-          <h2>{t('navCommunity')}</h2>
-          {links([chatLink, tools[4]])}
-          <h2>{t('navTools')}</h2>
-          {links([tools[0], tools[1], tools[2], tools[3], ...tools.slice(5)])}
-        </nav>
-        <NavLink to="/profile" className="me" aria-label={`${t('profile')}: ${name}`}>
-          <Avatar name={name} url={photoURL} />
-          <span><strong><bdi>{name}</bdi></strong><small>{t(isAdmin ? 'admin' : staff ? 'helper' : 'member')}</small></span>
-        </NavLink>
-      </aside>
       <div className="frame">
         <header className="appbar">
-          <Link to="/" className="brand" dir="ltr"><img src="./mark.svg" alt="" width="30" height="30" /><span className="wm">Enghub</span></Link>
+          <Link to="/" className="brand" dir="ltr" aria-label="Enghub"><Logo size={32} /><span className="wm">Enghub</span></Link>
+          <nav className="topnav" aria-label={t('mainNav')}>
+            {links([home, taskLink, calendar, subjects, quizzes, study, chatLink, ...(ai.enabled ? [assistantLink] : [])])}
+            <div className="more-menu">
+              <button type="button" className={`topnav-more${tools.some((x) => location.pathname.startsWith(x.to)) ? ' active' : ''}`} aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu((v) => !v)}>
+                <span>{t('more')}</span><ChevronDown size={18} aria-hidden />
+              </button>
+              {menu && <div className="menu-pop" role="group" aria-label={t('more')}>{links(tools)}
+                <hr />
+                <button type="button" className="menu-act" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}><span className="nav-icon"><Languages size={21} aria-hidden /></span><span>{lang === 'ar' ? 'English' : 'العربية'}</span></button>
+                <button type="button" className="menu-act" onClick={() => setTheme(dark ? 'light' : 'dark')}><span className="nav-icon">{dark ? <Sun size={21} aria-hidden /> : <Moon size={21} aria-hidden />}</span><span>{t(dark ? 'lightMode' : 'darkMode')}</span></button>
+              </div>}
+            </div>
+          </nav>
           <div className="appbar-actions">
-            {ai.enabled && <Link to="/assistant" className="icon-btn plain ai-launch wide-only" aria-label={t('aiAsk')} title={t('aiAsk')}><Lightbulb size={20} aria-hidden /></Link>}
+            {ai.enabled && <Link to="/assistant" className="icon-btn plain ai-launch mobile-only wide-only" aria-label={t('aiAsk')} title={t('aiAsk')}><Lightbulb size={20} aria-hidden /></Link>}
             <QuickAdd />
             <button className="icon-btn plain search-btn" aria-label={t('search')} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}>
               <Search size={20} aria-hidden /><span aria-hidden="true">{t('search')}</span><kbd aria-hidden="true" dir="ltr">Ctrl K</kbd>
@@ -142,9 +141,9 @@ export default function Layout() {
             <Link to="/notifications" className="icon-btn plain bell" aria-label={unread ? `${t('notifications')}: ${unread} ${t('unreadOne')}` : t('notifications')}>
               <Bell size={20} aria-hidden />{unread > 0 && <bdi className="badge" aria-hidden="true">{unread > 9 ? '9+' : unread}</bdi>}
             </Link>
-            <button className="icon-btn plain lang-btn wide-only" lang={lang === 'ar' ? 'en' : 'ar'} aria-label={lang === 'ar' ? 'EN: English' : 'ع: العربية'}
+            <button className="icon-btn plain lang-btn mobile-only" lang={lang === 'ar' ? 'en' : 'ar'} aria-label={lang === 'ar' ? 'EN: English' : 'ع: العربية'}
               onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'EN' : 'ع'}</button>
-            <button className="icon-btn plain wide-only" aria-label={t(dark ? 'lightMode' : 'darkMode')} onClick={() => setTheme(dark ? 'light' : 'dark')}>
+            <button className="icon-btn plain mobile-only" aria-label={t(dark ? 'lightMode' : 'darkMode')} onClick={() => setTheme(dark ? 'light' : 'dark')}>
               {dark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}
             </button>
             <Link to="/profile" className="avatar-link" aria-label={t('profile')}><Avatar name={name} url={photoURL} size="small" /></Link>

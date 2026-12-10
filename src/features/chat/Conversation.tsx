@@ -1,6 +1,6 @@
 import {
   AtSign, CheckSquare, ChevronDown, ChevronUp, Copy, Flag, Forward, Info, Link2, Lock, PanelLeftOpen, PanelRightOpen, Pencil, Pin, PinOff, Reply, Search, Trash2, VolumeX, X, ArrowDown, ArrowLeft, ArrowRight,
-} from 'lucide-react';
+} from '../../ui/brandIcons';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import AskAiButton from '../ai/AskAi';

@@ -1,4 +1,4 @@
-import { BookPlus, ClipboardPlus, ListPlus, Megaphone, Plus } from 'lucide-react';
+import { BookPlus, ClipboardPlus, ListPlus, Megaphone, Plus } from '../ui/brandIcons';
 import { lazy, Suspense, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSession } from '../data/context';

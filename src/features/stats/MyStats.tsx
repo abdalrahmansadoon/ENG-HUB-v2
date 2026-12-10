@@ -1,4 +1,4 @@
-import { Download, Printer } from 'lucide-react';
+import { Download, Printer } from '../../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import { useCollection, useSession } from '../../data/context';
 import type { Item, Progress } from '../../data/types';

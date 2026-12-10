@@ -1,4 +1,4 @@
-import { Users } from 'lucide-react';
+import { Users } from '../../ui/brandIcons';
 import { Avatar } from '../../ui/kit';
 import { memberTone } from '../../ui/tone';
 import type { Conv } from './ChatProvider';

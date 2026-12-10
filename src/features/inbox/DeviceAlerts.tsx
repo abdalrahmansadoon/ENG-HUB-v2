@@ -1,4 +1,4 @@
-import { BellRing, X } from 'lucide-react';
+import { BellRing, X } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { disablePush, enablePush, pushConfigured, testPush, usePushStatus } from '../../lib/push';
 import { isIos, isStandalone } from '../../lib/pwa';

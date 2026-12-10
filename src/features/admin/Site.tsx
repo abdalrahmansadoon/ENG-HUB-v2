@@ -1,4 +1,4 @@
-import { BookOpen, ClipboardList, FolderOpen, ListChecks, Megaphone, MessagesSquare, type LucideIcon } from 'lucide-react';
+import { BookOpen, ClipboardList, FolderOpen, ListChecks, Megaphone, MessagesSquare, type LucideIcon } from '../../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import { useCollection, useSession } from '../../data/context';
 import type { Announcement, Item, Quiz, Room, Subject, Task } from '../../data/types';

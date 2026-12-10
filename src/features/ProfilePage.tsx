@@ -1,4 +1,4 @@
-import { BadgeCheck, Bell, Camera, Lock, ChartColumn, CloudDownload, Download, KeyRound, LogOut, NotebookPen, Palette, ShieldCheck, Smartphone, UserRound } from 'lucide-react';
+import { BadgeCheck, Bell, Camera, Lock, ChartColumn, CloudDownload, Download, KeyRound, LogOut, NotebookPen, Palette, ShieldCheck, Smartphone, UserRound } from '../ui/brandIcons';
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useBackend, useSession } from '../data/context';

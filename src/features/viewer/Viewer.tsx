@@ -1,4 +1,4 @@
-import { Copy, Download, ExternalLink, X } from 'lucide-react';
+import { Copy, Download, ExternalLink, X } from '../../ui/brandIcons';
 import { useEffect, useId, useRef, useState } from 'react';
 import { downloadUrl } from '../../lib/files';
 import { officeEmbed, previewUrl, viewKind } from '../../lib/viewer';

@@ -1,4 +1,4 @@
-import { CircleCheck, Hourglass, TriangleAlert, Lightbulb, BookOpen, CalendarDays, GraduationCap, ClipboardList, ListChecks, ListPlus, Megaphone, NotebookPen, Pin, Play, SlidersHorizontal, Timer } from 'lucide-react';
+import { CircleCheck, Hourglass, TriangleAlert, Lightbulb, BookOpen, CalendarDays, GraduationCap, ClipboardList, ListChecks, ListPlus, Megaphone, NotebookPen, Pin, Play, SlidersHorizontal, Timer } from '../../ui/brandIcons';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { aiConfigured } from '../../lib/ai';

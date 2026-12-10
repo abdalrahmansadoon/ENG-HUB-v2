@@ -1,4 +1,4 @@
-import { Check, Flag } from 'lucide-react';
+import { Check, Flag } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { useCollection, useSession, useStore } from '../../data/context';
 import { useLog } from '../../data/log';

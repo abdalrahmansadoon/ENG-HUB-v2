@@ -1,4 +1,4 @@
-import { FileText, FolderOpen, Link2, Play } from 'lucide-react';
+import { FileText, FolderOpen, Link2, Play } from '../../ui/brandIcons';
 import type { ItemKind } from '../../lib/video';
 
 const icons = { video: Play, pdf: FileText, drive: FolderOpen, link: Link2 };

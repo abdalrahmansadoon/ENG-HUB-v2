@@ -1,4 +1,4 @@
-import { Plus, Users } from 'lucide-react';
+import { Plus, Users } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { useCollection, useSession, useStore } from '../../data/context';
 import { NOW } from '../../data/store';

@@ -10,10 +10,10 @@
   .side { gap: 1rem; }
   .side nav { gap: .15rem; }
   .side nav a { min-height: 44px; }
-  .appbar .search-btn { width: auto; gap: .6rem; padding-inline: .8rem .5rem; margin-inline-end: .4rem; border-color: var(--line); background: var(--surface); font-size: .9rem; }
+  .appbar .search-btn { width: 44px; }
   .appbar .search-btn:hover { border-color: var(--control); }
-  .search-btn span { display: inline; min-width: 8rem; text-align: start; }
-  .search-btn kbd { display: inline-block; padding: 0 .4rem; border: 1px solid var(--line); border-radius: 6px; font: 600 .72rem/1.7 var(--font-body); color: var(--soft); }
+  .search-btn span { display: none; }
+  .search-btn kbd { display: none; padding: 0 .4rem; border: 1px solid var(--line); border-radius: 6px; font: 600 .72rem/1.7 var(--font-body); color: var(--soft); }
 }
 
 /* مؤقت المذاكرة على سطح القص */
@@ -283,3 +283,9 @@ figure.chart { margin: 0; min-width: 0; }
 .month-grid b { font-family: var(--font-mono); font-size: .95rem; }
 .month-grid .now b { border-radius: 50%; }
 .month-grid button[aria-pressed='true'] { box-shadow: inset 0 0 0 2px var(--primary); }
+
+@media (min-width: 1400px) {
+  .appbar .search-btn { width: auto; gap: .6rem; padding-inline: .8rem .5rem; border: 1px solid var(--line); background: var(--surface-2); font-size: .9rem; }
+  .search-btn span { display: inline; min-width: 6rem; text-align: start; }
+  .search-btn kbd { display: inline-block; }
+}

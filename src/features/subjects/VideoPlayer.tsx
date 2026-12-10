@@ -1,6 +1,6 @@
 // مشغل الفيديو: واجهته (PlayerShell) من تصميم التطبيق فوق ملف الفيديو أو يوتيوب.
 // يستدعي PlayerEvents ليستمر حفظ الموضع ونسبة المشاهدة. درايف وفيميو لا يسمحان بالتحكم فيبقى مشغلهما.
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { Maximize2, Minimize2 } from '../../ui/brandIcons';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { loadPlayer, savePlayer } from '../../lib/playerPrefs';
 import { driveId, isVimeo, type Media } from '../../lib/video';

@@ -1,5 +1,5 @@
-import type { LucideIcon } from 'lucide-react';
-import { MoreHorizontal } from 'lucide-react';
+import type { LucideIcon } from '../../ui/brandIcons';
+import { MoreHorizontal } from '../../ui/brandIcons';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 

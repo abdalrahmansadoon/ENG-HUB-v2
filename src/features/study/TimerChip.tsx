@@ -1,4 +1,4 @@
-import { Pause, Timer } from 'lucide-react';
+import { Pause, Timer } from '../../ui/brandIcons';
 import { Link, useLocation } from 'react-router-dom';
 import { clock } from '../../lib/pomodoro';
 import { usePrefs } from '../../ui/prefs';

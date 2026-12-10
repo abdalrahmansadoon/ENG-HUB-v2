@@ -1,4 +1,4 @@
-import { Check, CheckCheck, ChevronDown, ClipboardList, Clock, FileText, Forward, ListChecks, PlayCircle, Reply, Trash2 } from 'lucide-react';
+import { Check, CheckCheck, ChevronDown, ClipboardList, Clock, FileText, Forward, ListChecks, PlayCircle, Reply, Trash2 } from '../../ui/brandIcons';
 import { useRef, useState, type PointerEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { Message } from '../../data/types';

@@ -1,4 +1,4 @@
-import { Copy, Pencil, Search, Trash2 } from 'lucide-react';
+import { Copy, Pencil, Search, Trash2 } from '../../ui/brandIcons';
 import { useMemo, useState } from 'react';
 import { matches, sections, type AiChat } from '../../lib/aiChats';
 import { modelOf } from '../../lib/aiModels';

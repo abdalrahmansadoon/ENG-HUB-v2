@@ -1,4 +1,4 @@
-import { Pause, Play } from 'lucide-react';
+import { Pause, Play } from '../../ui/brandIcons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { clock } from '../../lib/voice';
 import { usePrefs } from '../../ui/prefs';

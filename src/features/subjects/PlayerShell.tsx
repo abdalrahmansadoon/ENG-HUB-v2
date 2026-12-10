@@ -1,5 +1,5 @@
 // واجهة المشغل الخاصة بالتطبيق: تعمل فوق <video> أو مصدر آخر عبر PlayerApi، فيبدو الكل مشغلاً واحداً.
-import { AlertTriangle, Captions, Check, Moon, ChevronLeft, ChevronRight, ExternalLink, FastForward, Gauge, Maximize, Minimize, Pause, PictureInPicture2, Play, Repeat, RotateCcw, RotateCw, Settings, SkipBack, SkipForward, SlidersHorizontal, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, Captions, Check, Moon, ChevronLeft, ChevronRight, ExternalLink, FastForward, Gauge, Maximize, Minimize, Pause, PictureInPicture2, Play, Repeat, RotateCcw, RotateCw, Settings, SkipBack, SkipForward, SlidersHorizontal, Volume2, VolumeX } from '../../ui/brandIcons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { rateMin, rateMax, rates } from '../../lib/playerPrefs';

@@ -43,7 +43,7 @@ details.group[open] summary svg { rotate: 180deg; }
 @media (min-width: 900px) { .subjects { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; } }
 .subject-card { display: grid; grid-template-rows: auto 1fr; height: 100%; transition: translate .2s var(--ease), border-color .15s, box-shadow .2s; }
 @media (hover: hover) { a.subject-card:hover { translate: 0 -3px; border-color: var(--tone); box-shadow: var(--shadow); } }
-.sheet { background-color: var(--tone-soft); color: var(--tone); background-image: linear-gradient(color-mix(in srgb, var(--tone) 12%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--tone) 12%, transparent) 1px, transparent 1px); background-size: 16px 16px; background-position: -1px -1px; }
+.sheet { background-color: var(--tone-soft); color: var(--tone); background-image: url('/pattern-tile-subtle.svg'); background-size: 120px 120px; background-position: center; }
 .subject-art { display: flex; align-items: flex-end; justify-content: space-between; min-height: 5.5rem; padding: .85rem 1rem; }
 .subject-art .percent { font: 700 1.35rem/1 var(--font-display); }
 .subject-body { display: grid; align-content: space-between; gap: .75rem; padding: .85rem 1rem 1rem; }

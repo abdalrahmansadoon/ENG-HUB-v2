@@ -1,4 +1,4 @@
-import { Check, Flame, Plus, Settings2, Trash2 } from 'lucide-react';
+import { Check, Flame, Plus, Settings2, Trash2 } from '../../ui/brandIcons';
 import { useState, type FormEvent } from 'react';
 import { useSession, useStore } from '../../data/context';
 import type { Goal } from '../../data/types';

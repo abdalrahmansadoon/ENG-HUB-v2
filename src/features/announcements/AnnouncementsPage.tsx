@@ -1,6 +1,6 @@
 import AskAiButton from '../ai/AskAi';
 import { joinContext } from '../../lib/ai';
-import { Pencil, Pin, Plus, Trash2 } from 'lucide-react';
+import { Pencil, Pin, Plus, Trash2 } from '../../ui/brandIcons';
 import { useEffect, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useSession, useStore } from '../../data/context';
