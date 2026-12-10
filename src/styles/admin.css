@@ -64,3 +64,16 @@
 .act-bar i { display: block; height: 100%; background: var(--primary); border-radius: 99px; margin-inline-end: auto; }
 .act-days li { display: flex; justify-content: space-between; gap: .6rem; font-size: .88rem; border-block-end: 1px solid var(--line-soft); padding-block-end: .3rem; }
 .small-note { font-size: .8rem; }
+
+/* ===== لوحة الإدارة: ترويسة كحلية بتبويباتها، وصفوف الأعضاء كبطاقات ===== */
+.admin-head { display: grid; gap: .75rem; padding: 1.1rem 1.25rem 0; border-radius: var(--radius-l); color: var(--on-mat); background: linear-gradient(100deg, var(--mat) 35%, rgb(15 23 42 / .86)), var(--mat) url('/pattern-tile-dark.svg') 0 0 / 200px 200px; overflow: hidden; }
+.admin-head h1 { color: var(--on-mat); font-size: 1.5rem; }
+.admin-head .segmented.admin-tabs { border-block-end: 0; margin-inline: -.5rem; }
+.admin-head .segmented.admin-tabs > * { color: var(--on-mat-soft); }
+.admin-head .segmented.admin-tabs > [aria-current='page'] { color: var(--on-mat); }
+.admin-head .segmented.admin-tabs > [aria-current='page']::after { background: var(--signal); inset-block-end: 0; }
+.member-list.card, .report-list.card, .log-list.card { border: 0; background: none; box-shadow: none; display: grid; gap: .6rem; }
+.member-list > li, .report-list > li { border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); box-shadow: var(--shadow-s); }
+.member-list > li + li, .report-list > li + li { border-top: 1px solid var(--line); }
+.admin-head .segmented.admin-tabs { background: transparent !important; margin-inline: 0; margin-block-start: .25rem; }
+.admin-head .segmented.admin-tabs > * { background: transparent; }

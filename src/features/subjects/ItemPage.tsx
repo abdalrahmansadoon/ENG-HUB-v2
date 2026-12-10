@@ -112,13 +112,14 @@ function ItemView({ item }: { item: Item }) {
           </>}
         </div>
       </div>
-      <header className="group">
-        <h1>{data.title}</h1>
+      <header className={`lecture-head tone-${subjects.tone(data.subjectId)}`}>
+        {data.number ? <span className="oct large lec-no"><b className="mono"><bdi>{data.number}</bdi></b></span> : null}
+        <div><h1 dir="auto">{data.title}</h1>
         <p className="meta">
           <span className={`subject-dot tone-${subjects.tone(data.subjectId)}`}>{subjects.nameOf(data.subjectId)}</span>
           {data.number ? <span>{t('lectureNo')} <bdi>{data.number}</bdi></span> : <span>{t(`kind_${itemKind(data.url)}`)}</span>}
           {lecturer ? <span className="lecturer-tag"><Avatar name={lecturer.name} url={lecturer.photo} size="small" /><bdi>{lecturer.name}</bdi></span> : data.group && <span>{data.group}</span>}
-        </p>
+        </p></div>
       </header>
 
       <div className="lecture-layout">

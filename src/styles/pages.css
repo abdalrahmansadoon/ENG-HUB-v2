@@ -379,3 +379,15 @@ dialog.viewer::backdrop { background: var(--mat); }
 .prof-link .oct.small { background: var(--primary-soft); color: var(--primary); }
 @media (hover: hover) { .prof-link:hover { border-color: var(--primary); } }
 .prof-section h2 { padding-block-end: .6rem; border-block-end: 1px solid var(--line-soft); }
+
+/* ===== شاشة الدخول: لوحتان على الشاشات الواسعة، الكحلية للهوية واليمنى للنموذج ===== */
+@media (min-width: 900px) {
+  .auth { grid-template-rows: none; grid-template-columns: 1.1fr 1fr; }
+  .auth-brand { align-content: center; justify-items: start; text-align: start; padding: 4rem; gap: 1rem; }
+  .auth-brand h1 { font-size: 3.5rem; }
+  .auth-brand > p { font-size: 1.15rem; max-width: 26rem; }
+  .auth-points { display: grid; grid-template-columns: repeat(2, minmax(0, 12rem)); gap: .6rem; margin-block-start: 1.5rem; padding: 0; list-style: none; }
+  .auth-points li { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; border: 1px solid var(--mat-line-strong); background: var(--mat-raised); color: var(--on-mat); font-weight: 600; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px); }
+  .auth-side { align-content: center; max-width: 30rem; padding: 2rem; }
+}
+@media (min-width: 900px) { .auth-points { background: none; border: 0; width: auto; } .auth-points li { background: var(--mat-raised); } }

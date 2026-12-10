@@ -21,7 +21,7 @@ export default function AdminPage() {
   const title = <PageHead title={t('adminPage')} />;
   if (!can('members')) return <>{title}<Empty title={t('errPermission')} /></>;
   if (!rules6) return <>{title}{rules6Old ? <p className="notice">{t(isAdmin ? 'rules6Admin' : 'errPermission')}</p> : <Status loading />}</>;
-  return <>{title}<Panel /></>;
+  return <Panel />;
 }
 
 function Panel() {
@@ -34,13 +34,16 @@ function Panel() {
   const open = (next: AdminTab, filter?: string) => setParams({ ...(next === 'overview' ? {} : { tab: next }), ...(filter ? { show: filter } : {}) }, { replace: true });
   return (
     <>
-      <nav className="segmented admin-tabs" aria-label={t('section')}>
-        {tabs.map((x) => (
-          <button key={x} type="button" aria-current={tab === x ? 'page' : undefined} onClick={() => open(x)}>
-            {t(tabKeys[x])}{x === 'members' && directory.waiting > 0 && <bdi className="count">{directory.waiting}</bdi>}
-          </button>
-        ))}
-      </nav>
+      <header className="admin-head mat pattern-dark">
+        <h1>{t('adminPage')}</h1>
+        <nav className="segmented admin-tabs" aria-label={t('section')}>
+          {tabs.map((x) => (
+            <button key={x} type="button" aria-current={tab === x ? 'page' : undefined} onClick={() => open(x)}>
+              {t(tabKeys[x])}{x === 'members' && directory.waiting > 0 && <bdi className="count">{directory.waiting}</bdi>}
+            </button>
+          ))}
+        </nav>
+      </header>
       {tab === 'overview' && <Overview directory={directory} open={open} />}
       {tab === 'site' && <Site />}
       {tab === 'members' && <Members directory={directory} />}

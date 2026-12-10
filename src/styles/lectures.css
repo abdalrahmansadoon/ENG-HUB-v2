@@ -224,3 +224,19 @@ button.row.link { width: 100%; text-align: start; background: none; border: 0; c
 /* شريط الإجراءات السريعة: يلتف على الهاتف ولا يتجاوز العرض */
 .subject-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .subject-actions .btn { flex: 1 1 auto; }
+
+/* ===== صفحة المحاضرة: ترويسة بشريط جانبي، إطار فيديو داكن، أقسام بعناوين مميزة ===== */
+.lecture-head { display: flex; align-items: center; gap: 1rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); box-shadow: inset 4px 0 0 var(--tone), var(--shadow-s); }
+.lecture-head > div { display: grid; gap: .4rem; min-width: 0; }
+.lecture-head h1 { font-size: 1.35rem; line-height: 1.4; overflow-wrap: anywhere; }
+.lecture-head .meta { margin: 0; }
+.lec-no { width: 52px; height: 52px; flex: none; background: var(--mat); color: var(--signal); }
+.lec-no b { font-size: 1.15rem; }
+.lecture-video { border-radius: var(--radius-l); overflow: hidden; border: 1px solid var(--mat-line); background: var(--mat); box-shadow: var(--shadow); }
+.lecture-video:empty { display: none; }
+.lecture-layout .group > h2, .lecture-layout .group-head > h2 { display: flex; align-items: center; gap: .5rem; font-size: 1rem; }
+.lecture-layout .group > h2::before, .lecture-layout .group-head > h2::before { content: ''; width: 4px; height: 1.1em; background: var(--primary); }
+.part-list { counter-reset: part; }
+.part-list .row { position: relative; }
+.part-list .q-num { display: grid; place-items: center; width: 34px; height: 34px; border: 1.5px solid var(--line); border-radius: 50%; font: 700 .85rem var(--font-mono); color: var(--soft); }
+.part-list .row[aria-current] .q-num { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }

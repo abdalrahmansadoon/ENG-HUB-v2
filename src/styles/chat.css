@@ -316,3 +316,17 @@ a.c-who:hover { background: var(--surface-2); }
 .c-delete-opt small { color: var(--soft); }
 .c-delete-opt.danger { border-color: var(--red); color: var(--red); }
 .c-delete-opt:hover { background: var(--surface-2); }
+
+/* ===== هوية Enghub في الشات: خلفية الباترن، صور مثمنة للغرف، فقاعات بزوايا حادة وأزرار فلتر مربعة ===== */
+.c-main::before { -webkit-mask: none; mask: none; background: url('/pattern-tile-subtle.svg') 0 0 / 160px 160px; opacity: .9; }
+.c-avatar.is-general, .c-avatar.is-subject, .c-avatar.is-group { border-radius: 0; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); }
+.c-avatar.is-general { background: var(--mat); }
+.c-head .c-avatar.is-general, .c-head .c-avatar.is-subject { border: 0; }
+.c-bubble { border-radius: 10px; }
+.c-line .c-bubble { border-end-start-radius: 2px; }
+.c-line.own .c-bubble { border-radius: 10px; border-end-end-radius: 2px; }
+.c-line:not(.first) .c-bubble { border-start-start-radius: 10px; }
+.c-find input[type='search'] { border-radius: var(--radius-m); border-color: var(--line); }
+.c-filters button { border-radius: 8px; }
+.c-list-head :is(h1, h2) { font-family: var(--font-body); font-weight: 800; letter-spacing: -.01em; }
+.c-row:has(> .c-item[aria-current='page']) { box-shadow: inset 3px 0 0 var(--primary); }
