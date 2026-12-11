@@ -322,3 +322,17 @@ figure.chart { margin: 0; min-width: 0; }
   .room-chat { min-block-size: 26rem; }
   .room-log { max-block-size: 26rem; }
 }
+
+/* المزيد: قائمة صفوف بدل مربعات، والإحصاءات شريط أرقام واحد (دليل الهوية v2.8) */
+.quick.sections { grid-template-columns: 1fr; gap: 0; border-block-start: 2px solid var(--ink); }
+.quick.sections li { border-block-end: 1px solid var(--line-soft); }
+.quick.sections a { display: flex; align-items: center; justify-items: initial; justify-content: flex-start; gap: .9rem; min-height: 56px; padding: .5rem .25rem; border: 0; border-radius: 0; background: none; font-size: 1rem; text-align: start; }
+.quick.sections a .tag { margin-inline-start: auto; }
+@media (hover: hover) { .quick.sections a:hover { background: var(--surface-2); } }
+@media (min-width: 900px) { .quick.sections { grid-template-columns: 1fr 1fr; column-gap: 2.5rem; } }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); gap: 0; margin: 0; border-block-start: 2px solid var(--ink); border-block-end: 1px solid var(--line-soft); }
+.figures > div { display: grid; gap: .2rem; padding: .9rem 1rem; border: 0; border-radius: 0; background: none; box-shadow: none; border-inline-start: 1px solid var(--line-soft); }
+.figures > div::before { display: none; }
+.figures > div:first-child { border-inline-start: 0; padding-inline-start: 0; }
+.figures dt { color: var(--soft); font-size: .82rem; }
+.figures dd { margin: 0; font: 700 2rem/1.1 var(--font-mono); }
