@@ -112,3 +112,35 @@ html:has(.shell.in-chat), html:has(.shell.in-chat) body { overflow: hidden; over
   .appbar .btn.small { min-width: 40px; padding-inline: .5rem; }
   .appbar .icon-btn { min-width: 40px; width: 40px; }
 }
+
+/* ===== هيكل جديد: عمود تنقل كحلي ثابت على الكمبيوتر بدل الشريط العلوي ===== */
+@media (min-width: 900px) {
+  :root { --rail-w: 15.5rem; }
+  .frame { padding-inline-start: var(--rail-w); }
+  .appbar { position: fixed; inset-block: 0; inset-inline-start: 0; inline-size: var(--rail-w); min-block-size: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 1.25rem; padding: 1.5rem 1rem 1rem; background: var(--mat); color: var(--on-mat); border-block-end: 0; border-inline-end: 1px solid var(--mat-line); backdrop-filter: none; overflow-y: auto; }
+  .appbar > .brand { padding-inline: .5rem; color: var(--on-mat); --logo-a: var(--on-mat); --logo-b: var(--signal); }
+  .topnav { flex-direction: column; align-self: stretch; gap: .15rem; margin: 0; }
+  .topnav a, .topnav-more { inline-size: 100%; block-size: 42px; gap: .75rem; padding: 0 .75rem; border-radius: var(--radius-m); color: var(--on-mat-soft); font-size: .95rem; text-align: start; }
+  .topnav .nav-icon { display: grid; inline-size: 24px; block-size: 24px; background: none; --icon-accent: var(--signal); }
+  .topnav a:hover, .topnav-more:hover { color: var(--on-mat); background: var(--mat-raised); }
+  .topnav a.active, .topnav-more.active { color: var(--on-mat); background: var(--mat-raised); box-shadow: inset 3px 0 0 var(--signal); }
+  [dir='rtl'] .topnav a.active, [dir='rtl'] .topnav-more.active { box-shadow: inset -3px 0 0 var(--signal); }
+  .topnav a.active::after, .topnav-more.active::after { display: none; }
+  .topnav .badge { margin-inline-start: auto; }
+  .topnav-more { justify-content: flex-start; }
+  .topnav-more svg { margin-inline-start: auto; }
+  .more-menu { display: block; position: static; }
+  .menu-pop { position: fixed; inset-inline-start: calc(var(--rail-w) + .5rem); top: auto; bottom: 1rem; }
+  .appbar-actions { margin: auto 0 0; justify-content: space-between; padding-block-start: .75rem; border-block-start: 1px solid var(--mat-line); }
+  .appbar-actions .icon-btn { color: var(--on-mat); }
+  .appbar-actions .icon-btn:hover { background: var(--mat-raised); }
+  .appbar-actions .bell .badge { background: var(--signal); color: var(--on-signal); }
+  .appbar .avatar-link { order: -1; }
+  .content { max-width: 56rem; padding-block-start: 2rem; }
+  .content.wide { max-width: 80rem; }
+  .shell.in-chat .content { max-width: none; }
+  /* رأس الصفحة: عنوان كبير بخط سميك تحته */
+  .page-head { padding-block-end: .9rem; border-block-end: 2px solid var(--ink); }
+  .page-head h1 { font-size: 2rem; letter-spacing: -.01em; }
+  .fab { inset-inline-end: 2rem; }
+}

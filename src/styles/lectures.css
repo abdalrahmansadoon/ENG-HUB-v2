@@ -240,3 +240,30 @@ button.row.link { width: 100%; text-align: start; background: none; border: 0; c
 .part-list .row { position: relative; }
 .part-list .q-num { display: grid; place-items: center; width: 34px; height: 34px; border: 1.5px solid var(--line); border-radius: 50%; font: 700 .85rem var(--font-mono); color: var(--soft); }
 .part-list .row[aria-current] .q-num { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+
+/* ===== صفحة المادة: لوحتان. عمود جانبي ثابت (التعريف + التبويبات عمودية) والمحتوى بجانبه ===== */
+.subj { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+.subj-side, .subj-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; min-inline-size: 0; align-content: start; }
+@media (min-width: 900px) {
+  .subj { grid-template-columns: 18rem minmax(0, 1fr); gap: 1.75rem; }
+  .subj-side { position: sticky; top: 1rem; }
+  .subj-side .subject-hero { grid-template-columns: minmax(0, 1fr); }
+  .subj-side .hero-stats, .subj-side .hero-go, .subj-side .subject-title { grid-column: 1; grid-row: auto; }
+  .subj-side .tabline { flex-direction: column; overflow: visible; border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); padding: .35rem; gap: .1rem; }
+  .subj-side .tabline > * { inline-size: 100%; text-align: start; min-height: 42px; border-radius: var(--radius-m); }
+  .subj-side .tabline > [aria-current='page'] { background: var(--primary-soft); color: var(--on-primary-soft); }
+  .subj-side .tabline > [aria-current='page']::after { display: none; }
+}
+
+/* ===== المحاضرة كقاعة عرض: رأس كحلي بشريط عنوان، والفيديو بإطار داكن ===== */
+.lecture-head { background: var(--mat) url('/pattern-tile-dark.svg') 0 0 / 200px 200px; background-blend-mode: normal; color: var(--on-mat); border-color: var(--mat-line); box-shadow: none; border-radius: var(--radius-l); position: relative; overflow: hidden; }
+.lecture-head::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, var(--mat) 40%, rgb(15 23 42 / .8)); }
+.lecture-head > * { position: relative; }
+.lecture-head h1 { color: var(--on-mat); }
+.lecture-head .meta, .lecture-head .meta * { color: var(--on-mat-soft); }
+.lecture-head .oct { --icon-accent: var(--signal); }
+.lecture-video { padding: .5rem; background: var(--mat); border-radius: var(--radius-l); }
+.lecture-layout .group-head, .lecture-layout .group > h2 { padding-block-end: .4rem; border-block-end: 2px solid var(--ink); }
+.lecture-layout .group > h2::before, .lecture-layout .group-head > h2::before { display: none; }
+.lecture-head .oct { background: var(--mat-raised); color: var(--signal); }
+.lecture-head .lec-no b { color: var(--signal); }

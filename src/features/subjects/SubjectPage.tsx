@@ -127,6 +127,8 @@ function SubjectView({ subject }: { subject: Subject }) {
           {isAdmin && <button className="icon-btn danger" aria-label={t('delete')} onClick={remove} disabled={items.loading}><Trash2 size={18} aria-hidden /></button>}
         </div>
       </div>
+      <div className="subj">
+      <aside className="subj-side">
       <header className={`subject-hero mat pattern-dark tone-${toneOf(subject.order)}`}>
         <div className="subject-title"><span className="oct large"><SubjectIcon name={subject.icon} size={32} /></span><h1 dir="auto">{label(subject)}</h1></div>
         {items.data.length > 0 && (() => { const done = items.data.filter((i) => studied.has(i.id)).length; return (
@@ -153,6 +155,8 @@ function SubjectView({ subject }: { subject: Subject }) {
           <input type="search" autoFocus aria-label={t('searchSubject')} placeholder={t('searchSubject')} value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
       )}
+      </aside>
+      <div className="subj-main">
       <Status loading={items.loading} error={items.error} />
 
       {search !== null && !items.loading && words.length > 0 && (found.length ? <ul className="card">{found.map((i) => row(i, true))}</ul> : <Empty title={t('noMatches')} />)}
@@ -191,6 +195,8 @@ function SubjectView({ subject }: { subject: Subject }) {
         {tab === 'tasks' && <TaskTab subjectId={subject.id} onAdd={() => setForm('task')} />}
         {tab === 'notes' && <NeedsRules><NoteTab subjectId={subject.id} /></NeedsRules>}
       </>}
+      </div>
+      </div>
 
       {form === 'item' && <ItemForm subjectId={subject.id} category={tab === 'lectures' ? 'lectures' : kind ?? 'sheets'} onClose={() => setForm(null)} />}
       {form === 'subject' && <SubjectForm subject={subject} year={subject.year} term={subject.term} order={subject.order} onClose={() => setForm(null)} />}
