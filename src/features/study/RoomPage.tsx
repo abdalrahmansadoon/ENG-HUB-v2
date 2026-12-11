@@ -85,15 +85,17 @@ export default function RoomPage({ id }: { id: string }) {
   return (
     <div className="room-page">
       <header className="mat room-hero">
+        <div className="room-oct" role="timer" aria-live="off"><div className={`room-timer${running ? ' is-running' : ''}`}><bdi dir="ltr">{clock(left)}</bdi></div></div>
+        <div className="room-info">
         <p className="room-sub" dir="auto">{subjects.nameOf(r.subjectId)} · {r.createdByName}</p>
         <h1 dir="auto">{r.name}</h1>
-        <div className="room-timer" role="timer" aria-live="off"><bdi dir="ltr">{clock(left)}</bdi></div>
-        <p className="room-state">{running ? t('roomRunning') : over ? t('roomDone') : t('roomWaiting')}</p>
+        <p className="room-state"><span className="tag">{running ? t('roomRunning') : over ? t('roomDone') : t('roomWaiting')}</span></p>
         <div className="actions">
           {host && !running && <button type="button" className="btn signal" onClick={() => void run(() => store.update(`studyRooms/${id}`, { startedAt: Date.now(), endsAt: Date.now() + r.focusMin * 60_000 }))}><Play size={18} aria-hidden />{t('roomStart')}</button>}
           {host && running && <button type="button" className="btn signal" onClick={() => void run(() => store.update(`studyRooms/${id}`, { startedAt: null, endsAt: null }))}><Pause size={18} aria-hidden />{t('roomStop')}</button>}
           <AskAiButton small={false} label={t('aiAsk')} about={r.name} suggestions={['aiExplain', 'aiQuizMe', 'aiStudyPlan']} context={`غرفة مذاكرة: ${r.name}، المادة: ${subjects.nameOf(r.subjectId)}، مدة التركيز ${r.focusMin} دقيقة`} />
           <button type="button" className="btn" onClick={() => void leave()}><LogOut size={18} aria-hidden />{t('roomLeave')}</button>
+        </div>
         </div>
       </header>
       <div className="room-body">

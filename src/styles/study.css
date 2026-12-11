@@ -304,3 +304,21 @@ figure.chart { margin: 0; min-width: 0; }
 .figures dd { font: 800 1.9rem/1.1 var(--font-mono); letter-spacing: -.02em; }
 .chart { border-block-start: 0; }
 .chart figcaption { padding-block-end: .5rem; border-block-end: 1px solid var(--line-soft); }
+
+/* غرفة المذاكرة: مؤقت ثماني الشكل مع لوحة معلومات، ثم الأعضاء والدردشة (دليل الهوية v2.8) */
+.room-hero { display: grid; grid-template-columns: 1fr; justify-items: center; gap: 1.25rem; text-align: center; }
+.room-info { display: grid; justify-items: center; gap: .35rem; min-width: 0; }
+.room-oct { display: grid; place-items: center; inline-size: min(19rem, 78vw); aspect-ratio: 1; background: var(--mat-line-strong); clip-path: polygon(29.3% 0, 70.7% 0, 100% 29.3%, 100% 70.7%, 70.7% 100%, 29.3% 100%, 0 70.7%, 0 29.3%); }
+.room-oct > .room-timer { display: grid; place-items: center; inline-size: calc(100% - 6px); aspect-ratio: 1; background: var(--mat-raised); clip-path: inherit; }
+.room-oct > .room-timer.is-running { background: var(--mat); box-shadow: inset 0 0 0 3px var(--signal); }
+.room-timer bdi { font-family: var(--font-mono); font-size: clamp(2.6rem, 1.4rem + 6vw, 4.4rem); font-weight: 700; letter-spacing: -.02em; }
+.room-hero h1 { text-wrap: balance; }
+.room-people ul { gap: 0; border-block-start: 2px solid var(--ink); }
+.room-people li { padding-block: .35rem; border-block-end: 1px solid var(--line-soft); }
+@media (min-width: 900px) {
+  .room-hero { grid-template-columns: auto minmax(0, 1fr); justify-items: start; text-align: start; gap: 2.5rem; padding: 2rem 2.5rem; }
+  .room-info { justify-items: start; }
+  .room-hero .actions { justify-content: flex-start; }
+  .room-chat { min-block-size: 26rem; }
+  .room-log { max-block-size: 26rem; }
+}
