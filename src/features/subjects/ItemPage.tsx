@@ -191,7 +191,7 @@ function ItemView({ item }: { item: Item }) {
       </div>
       <div className="lecture-body">
       {data.description && <section className="group"><h2>{t('aboutLecture')}</h2><div className="card pad"><RichText text={data.description} /></div></section>}
-      {files.length > 0 && <section className="group"><h2>{t('attachments')}</h2><ul className="card">{files.map((f) => <FileRow key={f.id} file={f} />)}</ul></section>}
+      {files.length > 0 && <section className="group"><h2>{t('attachments')}</h2><ul className="file-grid">{files.map((f) => <FileRow key={f.id} file={f} />)}</ul></section>}
 
       {rules3 && <section className="group">
         <div className="group-head">

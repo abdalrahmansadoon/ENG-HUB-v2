@@ -21,11 +21,11 @@ export default function FileRow({ file, subject, tone }: { file: LibraryFile; su
   const Icon = fileIcons[file.type];
   return (
     <li>
-      <button type="button" className="row link file-row" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <span className={`tile ${tone ? `tone-${tone}` : ''}`}><Icon size={22} aria-hidden /></span>
-        <span className="row-main"><strong dir="auto">{file.name}</strong>
-          <span className="meta"><span>{t(fileTypeKeys[file.type])}</span>{subject && <span>{subject}</span>}{file.from !== file.name && <span dir="auto">{file.from}</span>}<span>{formatShort(file.at, lang)}</span></span>
-        </span>
+      <button type="button" className={`file-card ${tone ? `tone-${tone}` : ''}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <span className="fc-thumb"><Icon size={40} aria-hidden /></span>
+        <strong dir="auto">{file.name}</strong>
+        <span className="note" dir="auto">{subject || file.from}</span>
+        <span className="fc-foot"><span className="mono" dir="ltr">{formatShort(file.at, lang)}</span><span className="tag">{t(fileTypeKeys[file.type])}</span></span>
       </button>
       {open && <FileDialog file={file} subject={subject} onClose={() => setOpen(false)} />}
     </li>

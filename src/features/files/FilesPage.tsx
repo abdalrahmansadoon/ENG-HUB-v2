@@ -102,7 +102,7 @@ export default function FilesPage() {
         {subjectId && <button type="button" className="text-btn" onClick={() => set('subject', '')}>{t('allSubjects')}</button>}
         <p className="muted" role="status">{t('fileCount')}: <bdi>{shown.length}</bdi></p>
         {!shown.length && <Empty title={t(all.length ? 'noMatches' : 'noFiles')}>{!all.length && <span>{t(can('content') ? 'noFilesAdmin' : 'noFilesStudent')}</span>}</Empty>}
-        {shown.length > 0 && <ul className="card file-list">{shown.slice(0, count).map((f) => <FileRow key={f.id} file={f} subject={subjects.nameOf(f.subjectId)} tone={subjects.tone(f.subjectId)} />)}</ul>}
+        {shown.length > 0 && <ul className="file-grid">{shown.slice(0, count).map((f) => <FileRow key={f.id} file={f} subject={subjects.nameOf(f.subjectId)} tone={subjects.tone(f.subjectId)} />)}</ul>}
         {shown.length > count && <button type="button" className="btn block" onClick={() => setCount(count + PAGE)}>{t('showMore')}</button>}
       </>}
     </>

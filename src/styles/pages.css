@@ -453,3 +453,11 @@ dialog.viewer::backdrop { background: var(--mat); }
 .syl-count b { color: var(--ink); font-size: 1.15rem; }
 @media (min-width: 900px) { .syl { padding: 1.1rem .75rem; gap: 1.25rem; } .syl-main { grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem); align-items: center; } .syl-main strong { font-size: 1.1rem; } }
 @media (max-width: 420px) { .syl { grid-template-columns: auto minmax(0, 1fr); } .syl-no { display: none; } }
+
+/* ===== مكتبة الملفات: بطاقات بمعاينة ملوّنة (مستوحاة من دليل v2.8) ===== */
+.file-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: .85rem; }
+.file-card { display: grid; gap: .35rem; inline-size: 100%; padding: .75rem; text-align: start; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); cursor: pointer; transition: border-color var(--dur-1), box-shadow var(--dur-1); }
+.file-card:hover { border-color: var(--control); box-shadow: var(--shadow-s); }
+.file-card strong { font-size: .98rem; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.fc-thumb { display: grid; place-items: center; block-size: 6rem; margin-block-end: .35rem; border-radius: var(--radius-m); background: var(--tone-soft, var(--primary-soft)); color: var(--tone, var(--primary)); }
+.fc-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-block-start: .35rem; font-size: .8rem; color: var(--soft); }

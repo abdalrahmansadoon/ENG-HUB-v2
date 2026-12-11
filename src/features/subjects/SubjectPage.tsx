@@ -186,7 +186,7 @@ function SubjectView({ subject }: { subject: Subject }) {
               <ul className="card">{g.items.map((i) => row(i, !kind))}</ul>
             </section>
           ))}
-          {!kind && attachments.length > 0 && <section className="group"><h2>{t('lectureFiles')}</h2><ul className="card">{attachments.map((f) => <FileRow key={f.id} file={f} />)}</ul></section>}
+          {!kind && attachments.length > 0 && <section className="group"><h2>{t('lectureFiles')}</h2><ul className="file-grid">{attachments.map((f) => <FileRow key={f.id} file={f} />)}</ul></section>}
           {addItem}
           <Link className="btn block" to={`/files?subject=${subject.id}`}><FileText size={18} aria-hidden />{t('openLibrary')}</Link>
         </>}
