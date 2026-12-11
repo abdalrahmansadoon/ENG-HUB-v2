@@ -150,21 +150,23 @@ export default function Runner({ quiz, questions, path, n, attempt, now, onSavin
 
   return (
     <section className={`runner ${single ? 'single' : ''}`} aria-label={quiz.title}>
-      {(!single || attempt) && <div className="runner-bar">
-        {!single && <div className="runner-progress">
-          <span>{t('answeredCount')}: <bdi>{count}</bdi> {t('of')} <bdi>{questions.length}</bdi></span>
-          <progress max={questions.length} value={count} aria-label={t('answeredCount')} />
-        </div>}
-        {attempt && <p className={`quiz-timer ${remaining <= 60_000 ? 'low' : ''}`}><Clock size={18} aria-hidden /><span className="sr">{t('timerLeft')}</span><bdi dir="ltr">{countdown(remaining)}</bdi></p>}
-        {attempt && <p className="sync">{t(sync === 'saved' ? 'autosaved' : navigator.onLine ? 'savingNow' : 'savingDevice')}</p>}
-      </div>}
       <p className="sr" aria-live="assertive">{announce}</p>
       {over && <p className="notice">{t('timeUp')}</p>}
       <div className="runner-body">
+        {(!single || attempt) && <aside className="q-side">
+          <div className="runner-bar">
+            {!single && <div className="runner-progress">
+              <span>{t('answeredCount')}: <bdi>{count}</bdi> {t('of')} <bdi>{questions.length}</bdi></span>
+              <progress max={questions.length} value={count} aria-label={t('answeredCount')} />
+            </div>}
+            {attempt && <p className={`quiz-timer ${remaining <= 60_000 ? 'low' : ''}`}><Clock size={18} aria-hidden /><span className="sr">{t('timerLeft')}</span><bdi dir="ltr">{countdown(remaining)}</bdi></p>}
+            {attempt && <p className="sync">{t(sync === 'saved' ? 'autosaved' : navigator.onLine ? 'savingNow' : 'savingDevice')}</p>}
+          </div>
         {!single && <nav className="q-palette" aria-label={t('questionNav')}>
           {order.map((_, i) => <button key={i} type="button" className={done[i] ? 'done' : ''} aria-current={i === at ? 'step' : undefined}
             aria-label={`${t('question')} ${i + 1}: ${t(done[i] ? 'isAnsweredLabel' : 'notAnsweredLabel')}`} onClick={() => go(i)}>{i + 1}</button>)}
         </nav>}
+        </aside>}
         <div className="group">
           <fieldset key={index} ref={box} tabIndex={-1} className="card question">
             <legend className="sr">{t('question')} {at + 1}</legend>

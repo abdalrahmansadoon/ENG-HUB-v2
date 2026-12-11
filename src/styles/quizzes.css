@@ -101,3 +101,42 @@ fieldset[aria-invalid] { border: 2px solid var(--red); }
   /* الخلفيات تُطبع حتى تظهر أسطر الكتابة. */
   .paper-lines, .q-num { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+/* لوحة الاختبار: عمود جانبي كحلي فيه الوقت والتقدم وخريطة الأسئلة، والسؤال في الوسط (دليل الهوية v2.8) */
+.q-side { display: grid; gap: .75rem; align-content: start; min-width: 0; }
+.runner-bar { position: static; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.q-side .runner-bar { padding: .9rem 1rem; border-radius: var(--radius-l); background: var(--mat); color: var(--on-mat); }
+.q-side .quiz-timer { padding: 0; min-height: 0; background: none; color: var(--signal); font-size: 1.9rem; }
+.q-side .quiz-timer.low { background: none; color: #FCA5A5; }
+.q-side .runner-progress { flex-basis: 100%; color: var(--on-mat-soft); }
+.q-side .runner-progress progress, .q-side .runner-progress progress::-webkit-progress-bar { background: var(--mat-line); }
+.q-side .runner-progress progress::-webkit-progress-value { background: var(--signal); }
+.q-side .runner-progress progress::-moz-progress-bar { background: var(--signal); }
+.q-side .sync { color: var(--on-mat-soft); }
+.q-palette { flex-wrap: nowrap; overflow-x: auto; padding-block-end: .25rem; }
+.q-palette button { flex: none; border-radius: 50% 50% 50% 50% / 50%; clip-path: polygon(30% 0, 70% 0, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0 70%, 0 30%); border: 0; background: var(--surface-2); }
+.q-palette button.done { background: var(--primary); }
+.q-palette button[aria-current] { outline: 0; box-shadow: none; background: var(--ink); color: var(--bg); }
+.runner:not(.single) .question { border-radius: 0; border-width: 2px 0 0; border-color: var(--ink); box-shadow: none; background: transparent; padding-inline: 0; }
+@media (min-width: 900px) {
+  .runner:not(.single) .runner-body { grid-template-columns: 15rem minmax(0, 1fr); gap: 2rem; }
+  .q-side { position: sticky; top: 6rem; }
+  .runner:not(.single) .q-palette { position: static; display: grid; grid-template-columns: repeat(4, 1fr); overflow: visible; padding: .9rem; border: 0; border-radius: var(--radius-l); background: var(--surface); box-shadow: var(--shadow); }
+}
+
+/* قائمة الاختبارات صفوف كشف: رقم، عنوان، حقائق، حالة */
+.exam-grid { grid-template-columns: 1fr !important; gap: 0 !important; border-block-start: 2px solid var(--ink); counter-reset: exam; }
+.exam-grid > li { counter-increment: exam; border-block-end: 1px solid var(--line-soft); }
+.exam-grid .exam { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem .9rem; padding: 1rem .25rem; border: 0; border-radius: 0; background: none; box-shadow: none; height: auto; align-items: center; }
+.exam-grid .exam::before { content: counter(exam, decimal-leading-zero); grid-row: span 3; align-self: start; color: var(--tone); font: 700 1.4rem/1.2 var(--font-mono); }
+.exam-grid .exam .exam-top { order: 3; justify-content: flex-start; gap: .6rem; }
+.exam-grid .exam strong { order: 1; }
+.exam-grid .exam .exam-facts { order: 2; }
+.exam-grid .exam .exam-foot { order: 4; padding: 0; border: 0; }
+@media (hover: hover) { .exam-grid .exam:hover { background: var(--surface-2); } }
+@media (min-width: 900px) {
+  .exam-grid .exam { grid-template-columns: 3.5rem minmax(0, 1.4fr) minmax(0, 1fr) auto; grid-template-rows: auto; padding: 1.1rem .5rem; }
+  .exam-grid .exam::before { grid-row: auto; align-self: center; }
+  .exam-grid .exam strong { text-align: start; }
+  .exam-grid .exam .exam-foot { grid-column: 2 / -1; }
+}

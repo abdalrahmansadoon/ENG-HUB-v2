@@ -147,3 +147,5 @@ android/                Trusted Web Activity app; android/site/ goes to the user
 
 - Video: YouTube shows its own native player (the IFrame API only tracks position). Every other source (file, HLS via hls.js, Vimeo postMessage API, Drive download link) uses `PlayerShell.tsx` through `PlayerApi`; each falls back to the source iframe on failure. `PlayerShell` gestures: hold = 2× while held, horizontal drag = scrub, double-tap sides = ±10s (chains), double-tap centre = fullscreen; the settings sheet is portaled (to `dialog`, fullscreen element or body) so the tab bar never covers it; `rateRange` limits speeds per source (Vimeo 0.5–2).
 - Files: `lib/viewer.ts` (`viewKind`), `features/viewer/` (lazy `pdfjs-dist`, images, text, Office via Microsoft embed, Drive preview). Open links with `ViewLink`, not a bare `<a target=_blank>`. pdf.js needs CORS (Cloudinary is fine).
+
+- Files library = `.file-grid` of `.file-card` (tinted thumb, 2-line name, date and type tag). Quizzes list = numbered ledger rows (`.exam-grid`, CSS counter); the quiz runner has a navy `.q-side` column (timer, progress, octagon-style question palette) beside the question (`Runner.tsx`).
