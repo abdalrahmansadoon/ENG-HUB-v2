@@ -189,3 +189,10 @@ dialog::backdrop { background: rgb(5 20 15 / .6); }
 .segmented.admin-tabs > * { border-radius: 0; position: relative; }
 .segmented.admin-tabs > [aria-current='page'] { background: transparent; color: var(--primary); }
 .segmented.admin-tabs > [aria-current='page']::after { content: ''; position: absolute; inset-inline: .4rem; inset-block-end: -1px; height: 3px; background: var(--primary); }
+
+/* ===== لغة القوائم الجديدة: سجلّ مفتوح بخط حبر علوي وفواصل بدل صناديق عائمة؛ اللوحات المحتوية (.pad) تبقى مؤطرة ===== */
+ul.card, ol.card { background: transparent; border: 0; border-block-start: 2px solid var(--ink); border-radius: 0; box-shadow: none; overflow: visible; }
+ul.card > li, ol.card > li { background: transparent; }
+ul.card > li + li, ol.card > li + li { border-block-start: 1px solid var(--line); }
+ul.card .row, ol.card .row { padding-inline: .25rem; }
+.page-head + ul.card { margin-block-start: .25rem; }
