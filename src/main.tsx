@@ -24,6 +24,7 @@ import './styles/quizzes.css';
 import './styles/admin.css';
 import './styles/ai.css';
 import './styles/chat.css';
+import './styles/calm.css';
 import './styles/motion.css';
 import { FeedbackProvider } from './ui/feedback';
 import { PrefsProvider } from './ui/prefs';

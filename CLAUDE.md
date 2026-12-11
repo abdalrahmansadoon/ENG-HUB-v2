@@ -149,3 +149,4 @@ android/                Trusted Web Activity app; android/site/ goes to the user
 - Files: `lib/viewer.ts` (`viewKind`), `features/viewer/` (lazy `pdfjs-dist`, images, text, Office via Microsoft embed, Drive preview). Open links with `ViewLink`, not a bare `<a target=_blank>`. pdf.js needs CORS (Cloudinary is fine).
 
 - Files library = `.file-grid` of `.file-card` (tinted thumb, 2-line name, date and type tag). Quizzes list = numbered ledger rows (`.exam-grid`, CSS counter); the quiz runner has a navy `.q-side` column (timer, progress, octagon-style question palette) beside the question (`Runner.tsx`).
+- Calm layer (`src/styles/calm.css`, loaded last): one surface, no shadows, no nested cards, hairline `--line-soft` rules instead of 2px ink rules, flat task rows and lanes. Home is a single quiet column (`.home`: greeting + one-line task summary, `.home-continue`, one-line notices, then the user's sections). Keep new pages in this language.
