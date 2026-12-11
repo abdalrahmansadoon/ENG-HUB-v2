@@ -391,3 +391,49 @@ dialog.viewer::backdrop { background: var(--mat); }
   .auth-side { align-content: center; max-width: 30rem; padding: 2rem; }
 }
 @media (min-width: 900px) { .auth-points { background: none; border: 0; width: auto; } .auth-points li { background: var(--mat-raised); } }
+
+/* ===== المهام: لوحة مسارات (Board) بدل قوائم متتالية، وشريط أيام كحلي ===== */
+.week { background: var(--mat); border-color: var(--mat-line); box-shadow: var(--shadow-s); }
+.week button { color: var(--on-mat-soft); }
+.week button:hover { background: var(--mat-raised); }
+.week button[aria-pressed='true'] { background: var(--on-mat); color: var(--mat); }
+.week button b { font-family: var(--font-mono); }
+.week button i { background: var(--signal); }
+.week button[aria-pressed='true'] i { background: var(--primary); }
+.board { display: grid; gap: .9rem; align-items: start; grid-template-columns: 1fr; }
+@media (min-width: 760px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1180px) { .board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lane { display: grid; gap: .6rem; padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface-2); min-width: 0; align-content: start; }
+.lane-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .15rem .25rem .5rem; border-block-end: 2px solid var(--ink); }
+.lane-head h2 { font-size: .95rem; font-weight: 800; letter-spacing: -.01em; }
+.lane-head b { display: grid; place-items: center; min-width: 28px; height: 28px; padding-inline: .4rem; border-radius: 8px; background: var(--ink); color: var(--bg); font-size: .8rem; }
+.lane-late .lane-head { border-color: var(--red); }
+.lane-late .lane-head b { background: var(--red); color: #fff; }
+.lane-day .lane-head { border-color: var(--primary); }
+.lane-day .lane-head b { background: var(--primary); color: var(--on-primary); }
+.lane .task-list { border: 0; background: none; box-shadow: none; gap: .55rem; display: grid; }
+.lane .task-list > li { border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); box-shadow: var(--shadow-s); }
+.lane .task-list > li + li { border-top: 1px solid var(--line); }
+.lane .task-list > li .tick { order: 3; }
+.lane-links { display: grid; gap: .55rem; padding: 0; list-style: none; margin: 0; }
+.lane-links a { display: grid; gap: .25rem; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); text-decoration: none; box-shadow: var(--shadow-s); }
+.lane .more { justify-self: center; font-size: .85rem; font-weight: 600; }
+.week button b, .week button span { color: inherit; }
+.week button b { font-size: 1.15rem; }
+
+/* ===== الملف الشخصي: عمود هوية ثابت + لوحة إعدادات واحدة بصفوف مفصولة بخطوط ===== */
+.prof-layout { display: grid; gap: 1rem; align-items: start; }
+.prof-aside { display: grid; gap: .75rem; }
+.prof-main { display: grid; gap: .9rem; min-width: 0; }
+.prof-main .profile-grid { display: block; border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); box-shadow: var(--shadow-s); overflow: hidden; }
+.prof-main .prof-section { border: 0; border-radius: 0; box-shadow: none; padding: 1.25rem; }
+.prof-main .prof-section + .prof-section { border-block-start: 1px solid var(--line); }
+.prof-hero { background: linear-gradient(100deg, var(--mat) 35%, rgb(15 23 42 / .86)), var(--mat) url('/pattern-tile-dark.svg') 0 0 / 200px 200px; color: var(--on-mat); }
+@media (min-width: 900px) {
+  .prof-layout { grid-template-columns: 19rem minmax(0, 1fr); gap: 1.5rem; }
+  .prof-aside { position: sticky; inset-block-start: calc(var(--appbar-h) + 1rem); }
+  .prof-hero { flex-direction: column; text-align: center; padding: 2rem 1.25rem; }
+  .prof-hero .prof-id { justify-items: center; }
+  .prof-hero .prof-tags { justify-content: center; }
+  .prof-aside .prof-links { grid-template-columns: 1fr; }
+}

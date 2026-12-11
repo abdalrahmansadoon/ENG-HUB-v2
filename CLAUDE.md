@@ -49,6 +49,8 @@ All tokens are CSS custom properties in `src/styles/tokens.css`. There is no tok
 - Structure: top header (>=900px) with `Logo` + tab links + «More» menu, white appbar on phones with a bottom tab bar; no sidebar. `src/ui/Logo.tsx` is theme-aware (`--logo-a/--logo-b`); icons come from `src/ui/brandIcons.tsx` (traced from the brand guide, duotone via `--icon-accent`). Cards are white, 1px border, 16px radius; subjects use `.course` cards with an octagon icon (`.oct`), quizzes `.exam`, decks `.deck`, announcements a dated notice board, tabs `.tabline`; tables and the month calendar use a navy header row; home = navy pattern hero with a TODAY result card (`.dayres`) plus KPI cards.
 - Spacing is written in `rem` directly; there is no spacing scale.
 
+- `src/ui/NibrasIcon.tsx` is the Nibras mark (duotone, derived from the Enghub logo). Tasks (`DayView`) is a board of `.lane` columns; Profile is a two-pane `.prof-layout` (sticky `.prof-aside` from 900px); the Nibras welcome is left-aligned with `.ai-suggestion` tiles.
+
 ## 2. Components
 
 No component library or Storybook. Shared pieces:

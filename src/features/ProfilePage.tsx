@@ -36,8 +36,9 @@ export default function ProfilePage() {
   };
   const shortcuts: [string, string, ReactNode][] = [['/stats', t('stats'), <ChartColumn size={18} aria-hidden />], ['/notes', t('notes'), <NotebookPen size={18} aria-hidden />], ['/notifications', t('notifications'), <Bell size={18} aria-hidden />]];
   return (
-    <>
-      <header className="prof-hero mat">
+    <div className="prof-layout">
+      <aside className="prof-aside">
+      <header className="prof-hero mat pattern-dark">
         <div className="prof-photo">
           <Avatar name={name} url={photoURL} size="large" tone={memberTone(user.uid)} />
           {canPhoto && (
@@ -61,6 +62,10 @@ export default function ProfilePage() {
         {shortcuts.map(([to, label, icon]) => <Link key={to} to={to} className="prof-link"><span className="oct small">{icon}</span><span>{label}</span></Link>)}
         {can('members') && <Link to="/admin" className="prof-link"><span className="oct small"><ShieldCheck size={18} aria-hidden /></span><span>{t("adminPage")}</span></Link>}
       </nav>
+      {demo && <button className="btn block" onClick={() => run(() => auth.signIn(isAdmin ? 'student@demo.local' : 'admin@demo.local', ''))}>{t(isAdmin ? 'asStudent' : 'asAdmin')}</button>}
+      <button className="btn danger block" onClick={() => run(() => auth.signOut())}><LogOut size={18} className="flip" aria-hidden />{t('signOut')}</button>
+      </aside>
+      <div className="prof-main">
       {!user.emailVerified && <div className="notice"><p>{t('verifyNote')}</p><button className="btn small" onClick={() => run(() => auth.verifyEmail(), 'sent')}>{t('sendVerify')}</button></div>}
       <div className="profile-grid">
         <Section icon={<UserRound size={20} aria-hidden />} title={t('profileAccount')}>
@@ -97,8 +102,7 @@ export default function ProfilePage() {
           {offersApk() && <><ApkLink /><p className="muted">{t('apkNote')}</p></>}
         </Section>
       </div>
-      {demo && <button className="btn block" onClick={() => run(() => auth.signIn(isAdmin ? 'student@demo.local' : 'admin@demo.local', ''))}>{t(isAdmin ? 'asStudent' : 'asAdmin')}</button>}
-      <button className="btn danger block" onClick={() => run(() => auth.signOut())}><LogOut size={18} className="flip" aria-hidden />{t('signOut')}</button>
-    </>
+      </div>
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronLeft, ChevronRight, Plus, Search } from '../../ui/brandIcons';
+import { Plus, Search } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSession } from '../../data/context';
@@ -119,7 +119,6 @@ function DayView({ list }: { list: List }) {
   const toReview = ready.filter((x) => x.review && !x.personal && can('tasks', x.subjectId))
     .map((task) => ({ task, count: (byTask[task.id] ?? []).filter((r) => r.status === 'submitted' && (isAdmin || r.id !== user.uid)).length })).filter((x) => x.count > 0);
   const side = isToday && (upcoming.length > 0 || closed.length > 0 || waitingList.length > 0);
-  const Chevron = lang === 'ar' ? ChevronLeft : ChevronRight;
 
   return (
     <>
@@ -136,50 +135,38 @@ function DayView({ list }: { list: List }) {
           );
         })}
       </div>
-      <div className={side ? 'split cols' : 'split'}>
-        <div>
-          {isToday && toReview.length > 0 && <section className="group">
-            <h2>{t('toReview')}</h2>
-            <ul className="card">{toReview.map(({ task, count }) => (
-              <li key={task.id}><Link to={taskPath(task)} className="row link">
-                <span className="row-main"><strong>{task.title}</strong><span className="meta"><span>{t('awaitingCount')}: <bdi>{count}</bdi></span></span></span>
-                <Chevron size={20} aria-hidden />
-              </Link></li>
-            ))}</ul>
-          </section>}
-          {isToday && late.length > 0 && (
-            <section className="group late">
-              <h2>{t('late')}</h2>
-              {rows(late, () => ({ date: true }))}
-            </section>
-          )}
-          {(dayList.length > 0 || !waiting) && (
-            <section className="group">
-              <h2>{isToday ? t('todayTasks') : `${t('dayTasks')} ${weekday(selected, lang)}`}</h2>
-              {counted.length > 0 && <Meter value={counted.filter((x) => mine(x.id) === 'done').length} total={counted.length} label={t('doneCount')} />}
-              {dayList.length > 0 ? rows(dayList) : <Empty title={t('noDayTasks')} />}
-            </section>
-          )}
-        </div>
-        {side && <div>
-          {waitingList.length > 0 && <section className="group">
-            <h2>{t('stSubmitted')}</h2>
-            {rows(waitingList, () => ({ date: true }))}
-          </section>}
-          {upcoming.length > 0 && (
-            <section className="group">
-              <h2>{t('upcoming')}</h2>
-              {rows(upcoming.slice(0, 8), (x) => ({ dayTag: x.dueDate <= addDays(now, 6) ? weekday(x.dueDate, lang) : formatDate(x.dueDate, lang) }))}
-              {upcoming.length > 8 && <Link className="more" to="/tasks?view=all&status=open">{t('seeAll')}</Link>}
-            </section>
-          )}
-          {closed.length > 0 && (
-            <details className="group">
-              <summary><span>{t('closed')} (<bdi>{closed.length}</bdi>)</span><ChevronDown size={20} aria-hidden /></summary>
-              {rows(closed, () => ({ date: true }))}
-            </details>
-          )}
-        </div>}
+      <div className="board">
+        {isToday && toReview.length > 0 && <section className="lane lane-review">
+          <header className="lane-head"><h2>{t('toReview')}</h2><b className="mono"><bdi>{toReview.length}</bdi></b></header>
+          <ul className="lane-links">{toReview.map(({ task, count }) => (
+            <li key={task.id}><Link to={taskPath(task)}>
+              <strong>{task.title}</strong>
+              <span className="meta"><span>{t('awaitingCount')}: <bdi>{count}</bdi></span></span>
+            </Link></li>
+          ))}</ul>
+        </section>}
+        {isToday && late.length > 0 && <section className="lane lane-late">
+          <header className="lane-head"><h2>{t('late')}</h2><b className="mono"><bdi>{late.length}</bdi></b></header>
+          {rows(late, () => ({ date: true }))}
+        </section>}
+        {(dayList.length > 0 || !waiting) && <section className="lane lane-day">
+          <header className="lane-head"><h2>{isToday ? t('todayTasks') : `${t('dayTasks')} ${weekday(selected, lang)}`}</h2><b className="mono"><bdi>{dayList.length}</bdi></b></header>
+          {counted.length > 0 && <Meter value={counted.filter((x) => mine(x.id) === 'done').length} total={counted.length} label={t('doneCount')} />}
+          {dayList.length > 0 ? rows(dayList) : <Empty title={t('noDayTasks')} />}
+        </section>}
+        {side && waitingList.length > 0 && <section className="lane lane-wait">
+          <header className="lane-head"><h2>{t('stSubmitted')}</h2><b className="mono"><bdi>{waitingList.length}</bdi></b></header>
+          {rows(waitingList, () => ({ date: true }))}
+        </section>}
+        {side && upcoming.length > 0 && <section className="lane lane-next">
+          <header className="lane-head"><h2>{t('upcoming')}</h2><b className="mono"><bdi>{upcoming.length}</bdi></b></header>
+          {rows(upcoming.slice(0, 8), (x) => ({ dayTag: x.dueDate <= addDays(now, 6) ? weekday(x.dueDate, lang) : formatDate(x.dueDate, lang) }))}
+          {upcoming.length > 8 && <Link className="more" to="/tasks?view=all&status=open">{t('seeAll')}</Link>}
+        </section>}
+        {side && closed.length > 0 && <section className="lane lane-closed">
+          <header className="lane-head"><h2>{t('closed')}</h2><b className="mono"><bdi>{closed.length}</bdi></b></header>
+          {rows(closed, () => ({ date: true }))}
+        </section>}
       </div>
     </>
   );
