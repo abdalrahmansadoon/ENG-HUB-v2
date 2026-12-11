@@ -23,7 +23,7 @@ button:disabled { cursor: not-allowed; }
 .mat, .pattern-dark { --icon-accent: var(--signal); --logo-a: #f8fafc; --logo-b: #06b6d4; }
 .logo .lg-a { fill: var(--logo-a); }
 .logo .lg-b { fill: var(--logo-b); }
-.bi { flex: none; }
+.bi { flex: none; overflow: visible; }
 /* الأرقام والبيانات التقنية بخط JetBrains Mono. */
 .mono, bdi.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 

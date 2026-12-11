@@ -1,5 +1,5 @@
 // واجهة المشغل الخاصة بالتطبيق: تعمل فوق <video> أو مصدر آخر عبر PlayerApi، فيبدو الكل مشغلاً واحداً.
-import { AlertTriangle, Captions, Check, Moon, ChevronLeft, ChevronRight, ExternalLink, FastForward, Gauge, Maximize, Minimize, Pause, PictureInPicture2, Play, Repeat, RotateCcw, RotateCw, Settings, SkipBack, SkipForward, SlidersHorizontal, Volume2, VolumeX } from '../../ui/brandIcons';
+import { AlertTriangle, Captions, Check, Moon, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ExternalLink, FastForward, Gauge, Maximize, Minimize, Pause, PictureInPicture2, Play, Repeat, RotateCcw, Settings, SkipBack, SkipForward, SlidersHorizontal, Volume2, VolumeX } from '../../ui/brandIcons';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { rateMin, rateMax, rates } from '../../lib/playerPrefs';
@@ -248,16 +248,16 @@ export default function PlayerShell({ api, children, onTheater, onPrev, onNext, 
       {boost && <div className="pl-boost" role="status"><FastForward size={16} aria-hidden /><bdi>{rateText(clamp(2, lo, hi))}</bdi></div>}
       {swipe !== null && <div className="pl-swipe" aria-hidden><bdi>{timeText(swipe)}</bdi><small><bdi>{timeText(api.duration)}</bdi></small></div>}
       {api.loading && !api.error && <div className="pl-spin" role="status" aria-label={t('plLoading')} />}
-      {flash && <div key={flash.k} className={`pl-flash is-${flash.side}`} aria-hidden>{flash.side === 'back' ? <RotateCcw size={26} /> : <RotateCw size={26} />}<bdi>{flash.n}</bdi><small>{t('plSecShort')}</small></div>}
+      {flash && <div key={flash.k} className={`pl-flash is-${flash.side}`} aria-hidden>{flash.side === 'back' ? <ChevronsLeft size={28} /> : <ChevronsRight size={28} />}<bdi>{flash.n}</bdi><small>{t('plSecShort')}</small></div>}
       {api.error && <div className="pl-error" role="alert"><AlertTriangle size={30} aria-hidden /><p>{t('plFailed')}</p>
         <div className="actions"><button type="button" className="btn small signal" onClick={api.error.retry}><RotateCcw size={16} aria-hidden />{t('plRetry')}</button>
           {api.error.href && <a className="btn small" href={api.error.href} target="_blank" rel="noopener noreferrer"><ExternalLink size={16} aria-hidden />{t('openLink')}</a>}</div></div>}
 
       {showCenter && <div className="pl-center">
         {onPrev && <button type="button" className="pl-btn pl-side" aria-label={t('plPrev')} onClick={onPrev}><SkipBack size={24} aria-hidden /></button>}
-        <button type="button" className="pl-btn pl-side pl-narrow" aria-label={t('back10')} onClick={() => skip(-10)}><RotateCcw size={24} aria-hidden /><b>10</b></button>
+        <button type="button" className="pl-btn pl-side pl-narrow" aria-label={t('back10')} onClick={() => skip(-10)}><ChevronsLeft size={24} aria-hidden /><b>10</b></button>
         <button type="button" className="pl-main" aria-label={t(api.ended ? 'plReplay' : api.playing ? 'plPause' : 'plPlay')} onClick={toggle}><PlayIcon size={34} aria-hidden /></button>
-        <button type="button" className="pl-btn pl-side pl-narrow" aria-label={t('forward10')} onClick={() => skip(10)}><RotateCw size={24} aria-hidden /><b>10</b></button>
+        <button type="button" className="pl-btn pl-side pl-narrow" aria-label={t('forward10')} onClick={() => skip(10)}><ChevronsRight size={24} aria-hidden /><b>10</b></button>
         {onNext && <button type="button" className="pl-btn pl-side" aria-label={t('plNext')} onClick={onNext}><SkipForward size={24} aria-hidden /></button>}
       </div>}
 
