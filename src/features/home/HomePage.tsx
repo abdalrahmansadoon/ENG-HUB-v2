@@ -221,7 +221,8 @@ export default function HomePage() {
   ];
 
   return (
-    <>
+    <div className="dash">
+      <aside className="dash-rail">
       <header className="hero mat pattern-dark">
         <div className="hero-text">
           <div className="hero-who">
@@ -237,22 +238,6 @@ export default function HomePage() {
         </div>
         <Gauge value={todayOnly.filter((x) => mine(x.id) === 'done').length} total={todayOnly.length} />
       </header>
-      <PushPrompt />
-
-      {pinned && (
-        <Link to={`/announcements#${pinned.id}`} className="pinned card">
-          <Pin size={18} aria-hidden />
-          <span><strong dir="auto">{pinned.title}</strong>{pinned.date && <span>{formatDay(pinned.date, lang)}، {relativeDay(pinned.date, now, lang)}</span>}</span>
-        </Link>
-      )}
-
-      {exam && (
-        <Link to={`/announcements#${exam.id}`} className="pinned card exam-next">
-          <GraduationCap size={18} aria-hidden />
-          <span><strong dir="auto">{t('nextExam')}: {exam.title}</strong><span>{formatDay(exam.date, lang)}، {relativeDay(exam.date, now, lang)}</span></span>
-        </Link>
-      )}
-
       <nav className={rules3 ? 'titleblock six' : 'titleblock'} aria-label={t('progress')}>
         {cells.map(([key, value, Icon, alert]) => (
           <Link key={key} to="/tasks" className={alert && !waiting ? 'alert' : undefined}><span className="tile small"><Icon size={18} aria-hidden /></span><b>{waiting ? '–' : value}</b><span>{t(key)}</span></Link>
@@ -267,16 +252,34 @@ export default function HomePage() {
         </Link>}
       </nav>
       <p className="muted window-note">{t('statsNote')}</p>
+      </aside>
+      <div className="dash-main">
+      <PushPrompt />
+      {pinned && (
+        <Link to={`/announcements#${pinned.id}`} className="pinned card">
+          <Pin size={18} aria-hidden />
+          <span><strong dir="auto">{pinned.title}</strong>{pinned.date && <span>{formatDay(pinned.date, lang)}، {relativeDay(pinned.date, now, lang)}</span>}</span>
+        </Link>
+      )}
+
+      {exam && (
+        <Link to={`/announcements#${exam.id}`} className="pinned card exam-next">
+          <GraduationCap size={18} aria-hidden />
+          <span><strong dir="auto">{t('nextExam')}: {exam.title}</strong><span>{formatDay(exam.date, lang)}، {relativeDay(exam.date, now, lang)}</span></span>
+        </Link>
+      )}
+
 
       {!visible.length && <Empty title={t('allHidden')} />}
       {wide && main.length > 0 && side.length > 0 ? (
-        <div className="split cols"><div>{main.map(section)}</div><div>{side.map(section)}</div></div>
+        <div className="widgets"><div>{main.map(section)}</div><div>{side.map(section)}</div></div>
       ) : (
         <div className="split"><div>{visible.map(section)}</div></div>
       )}
       <button className="text-btn" style={{ justifySelf: 'center' }} onClick={() => setCustomizing(true)}><SlidersHorizontal size={18} aria-hidden />{t('customize')}</button>
+      </div>
       {addingTask && <Suspense fallback={null}><TaskForm own onClose={() => setAddingTask(false)} /></Suspense>}
       {customizing && <Customize layout={layout} onChange={change} onClose={() => setCustomizing(false)} />}
-    </>
+    </div>
   );
 }

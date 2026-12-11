@@ -437,3 +437,19 @@ dialog.viewer::backdrop { background: var(--mat); }
   .prof-hero .prof-tags { justify-content: center; }
   .prof-aside .prof-links { grid-template-columns: 1fr; }
 }
+
+/* ===== المواد كمنهج دراسي: صفوف عريضة مرقّمة بدل بطاقات شبكية ===== */
+.syl-sum { display: flex; align-items: center; gap: .75rem; padding: .75rem 1rem; border-radius: var(--radius-l); background: var(--mat); color: var(--on-mat); }
+.syl-sum .mono { font-family: var(--font-mono); }
+.syl-bar { flex: 1; block-size: 6px; border-radius: 3px; background: var(--mat-raised); overflow: hidden; }
+.syl-bar > i { display: block; block-size: 100%; background: var(--signal); }
+.syllabus { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); border-block-start: 2px solid var(--ink); }
+.syl { display: grid; grid-template-columns: 2rem auto minmax(0, 1fr); align-items: center; gap: .85rem; padding: .9rem .25rem; border-block-end: 1px solid var(--line); color: inherit; text-decoration: none; transition: background var(--dur-1); }
+.syl:hover { background: var(--surface-2); }
+.syl-no { color: var(--soft); font-size: .85rem; }
+.syl-main { display: grid; gap: .4rem; min-inline-size: 0; }
+.syl-main strong { font-size: 1.02rem; line-height: 1.4; }
+.syl-count { color: var(--soft); font-size: .9rem; }
+.syl-count b { color: var(--ink); font-size: 1.15rem; }
+@media (min-width: 900px) { .syl { padding: 1.1rem .75rem; gap: 1.25rem; } .syl-main { grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem); align-items: center; } .syl-main strong { font-size: 1.1rem; } }
+@media (max-width: 420px) { .syl { grid-template-columns: auto minmax(0, 1fr); } .syl-no { display: none; } }

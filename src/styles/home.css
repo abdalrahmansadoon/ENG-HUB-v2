@@ -89,3 +89,28 @@
 
 .hero .hero-ai { justify-self: start; margin-top: .6rem; margin-inline-end: .5rem; }
 @media (max-width: 639px) { .hero .hero-ai { justify-self: stretch; } }
+
+/* ===== الرئيسية كلوحة قيادة: عمود جانبي ثابت (الهوية + الأرقام) ولوحات عناصر في اليمين/الوسط ===== */
+.dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: start; }
+.dash-rail, .dash-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; min-width: 0; align-content: start; }
+.dash-rail .hero { grid-template-columns: minmax(0, 1fr); padding: 1.25rem; }
+.dash-rail .titleblock { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .5rem; }
+.dash-rail .titleblock > a { grid-template-columns: 1fr; grid-template-areas: 'i' 'n' 'l'; row-gap: .15rem; padding: .75rem; }
+.dash-rail .titleblock > a .tile { inline-size: 34px; block-size: 34px; }
+.dash-rail .window-note { font-size: .75rem; margin: 0; }
+.widgets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; }
+.widgets > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-content: start; min-width: 0; }
+.dash-main .group { padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-s); }
+.dash-main .group > .card, .dash-main .group > ul.card { border: 0; box-shadow: none; background: transparent; }
+.dash-main .group .group-head { padding-block-end: .5rem; border-block-end: 2px solid var(--ink); margin-block-end: .6rem; }
+@media (max-width: 899px) {
+  /* على الجوال: شريط الأرقام يُمرَّر أفقيًا بدل شبكة */
+  .dash-rail .titleblock { display: flex; overflow-x: auto; scroll-snap-type: x proximity; gap: .5rem; padding-block-end: .25rem; }
+  .dash-rail .titleblock > a { flex: 0 0 7.5rem; scroll-snap-align: start; }
+}
+@media (min-width: 900px) {
+  .dash { grid-template-columns: 20rem minmax(0, 1fr); }
+  .dash-rail { position: sticky; top: calc(var(--appbar-h, 3.5rem) + 1rem); }
+}
+@media (min-width: 1200px) { .widgets { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); } }
+@media (max-width: 899px) { .dash-rail .dayres { padding: .8rem 1rem; } .dash-rail .dayres-value { font-size: 2.2rem; } }

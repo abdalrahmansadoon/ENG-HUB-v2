@@ -79,27 +79,33 @@ export default function SubjectsPage() {
                 onClick={() => run(() => store.setMany(defaultSubjects.map(({ id, ...s }) => [`subjects/${id}`, s])), 'saved')}>{t('addDefaults')}</button>}
             </Empty>
           )}
-          {shown.length > 0 && <p className="catalog-sum"><bdi>{shown.length}</bdi> {t('subjects')}</p>}
-          {shown.length > 0 && <ul className="subjects">
-            {shown.map((s) => {
+          {shown.length > 0 && (() => {
+            const ids = new Set(shown.map((s) => s.id));
+            const all = items.data.filter((i) => ids.has(i.subjectId));
+            const doneAll = all.filter((i) => studied.has(i.id)).length;
+            const pct = all.length ? Math.round((doneAll / all.length) * 100) : 0;
+            return <div className="syl-sum"><span><b className="mono"><bdi>{shown.length}</bdi></b> {t('subjects')}</span><span className="syl-bar" aria-hidden="true"><i style={{ inlineSize: `${pct}%` }} /></span><b className="mono" dir="ltr">{pct}%</b></div>;
+          })()}
+          {shown.length > 0 && <ol className="syllabus">
+            {shown.map((s, n) => {
               const own = items.data.filter((i) => i.subjectId === s.id);
               const done = own.filter((i) => studied.has(i.id)).length;
               return (
                 <li key={s.id}>
-                  <Link to={`/subjects/${s.id}`} className={`card course tone-${toneOf(s.order)}`}>
-                    <span className="course-top">
-                      <span className="oct"><SubjectIcon name={s.icon} size={26} /></span>
-                      {own.length > 0 && <bdi className="course-pct mono" aria-hidden="true" dir="ltr">{Math.round((done / own.length) * 100)}<small>%</small></bdi>}
+                  <Link to={`/subjects/${s.id}`} className={`syl tone-${toneOf(s.order)}`}>
+                    <span className="syl-no mono" aria-hidden="true">{String(n + 1).padStart(2, '0')}</span>
+                    <span className="oct"><SubjectIcon name={s.icon} size={24} /></span>
+                    <span className="syl-main">
+                      <strong dir="auto">{subjects.label(s)}</strong>
+                      {own.length
+                        ? <Meter value={done} total={own.length} label={`${t('progress')}: ${subjects.label(s)}`} />
+                        : <span className="note">{t('noItems')}</span>}
                     </span>
-                    <strong dir="auto">{subjects.label(s)}</strong>
-                    {own.length
-                      ? <Meter value={done} total={own.length} label={`${t('progress')}: ${subjects.label(s)}`} />
-                      : <span className="note">{t('noItems')}</span>}
                   </Link>
                 </li>
               );
             })}
-          </ul>}
+          </ol>}
         </>
       )}
       {adding && <SubjectForm year={year} term={term} order={Math.max(0, ...subjects.data.map((s) => s.order)) + 1} onClose={() => setAdding(false)} />}
