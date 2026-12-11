@@ -1,4 +1,4 @@
-import { ArrowDown, ChevronDown, Copy, FileText, History, Image as ImageIcon, Lightbulb, Pencil, Plus, RefreshCw } from '../../ui/brandIcons';
+import { ArrowDown, ChevronDown, Copy, FileText, History, Image as ImageIcon, Pencil, Plus, RefreshCw } from '../../ui/brandIcons';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useBackend } from '../../data/context';
@@ -12,6 +12,7 @@ import type { Key } from '../../lib/i18n';
 import { useFeedback } from '../../ui/feedback';
 import { Dialog } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
+import NibrasIcon from '../../ui/NibrasIcon';
 import AiMark from './AiMark';
 import Composer, { MAX_QUESTION } from './Composer';
 import Markdown from './Markdown';
@@ -194,7 +195,7 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
   return (
     <div className="ai-panel">
       <div className="ai-bar">
-        {(about || file) && <p className="ai-ctx" title={t('aiSees')}><Lightbulb size={14} aria-hidden /><bdi>{about || file?.name}</bdi></p>}
+        {(about || file) && <p className="ai-ctx" title={t('aiSees')}><NibrasIcon size={14} /><bdi>{about || file?.name}</bdi></p>}
         {onNew && <button type="button" className="icon-btn plain ai-bar-new" aria-label={t('aiNewChat')} title={t('aiNewChat')} onClick={onNew}><Plus size={20} aria-hidden /></button>}
       </div>
       <div className="ai-log-wrap">
@@ -292,8 +293,8 @@ export default function AskAiButton({ context, suggestions, label, small = true,
   return (
     <>
       {iconOnly
-        ? <button type="button" className="icon-btn plain" aria-haspopup="dialog" aria-label={label ?? t('aiAsk')} title={label ?? t('aiAsk')} onClick={() => setOpen(true)}><Lightbulb size={20} aria-hidden /></button>
-        : <button type="button" className={`btn tonal${small ? ' small' : ''}`} aria-haspopup="dialog" onClick={() => setOpen(true)}><Lightbulb size={18} aria-hidden />{label ?? t('aiAsk')}</button>}
+        ? <button type="button" className="icon-btn plain" aria-haspopup="dialog" aria-label={label ?? t('aiAsk')} title={label ?? t('aiAsk')} onClick={() => setOpen(true)}><NibrasIcon size={22} /></button>
+        : <button type="button" className={`btn tonal${small ? ' small' : ''}`} aria-haspopup="dialog" onClick={() => setOpen(true)}><NibrasIcon size={18} />{label ?? t('aiAsk')}</button>}
       {open && <Dialog title={t('aiAssistant')} onClose={() => setOpen(false)} className="ai-dialog"><DialogChat close={() => setOpen(false)} context={context} about={about ?? (context ?? '').split('\n')[0].slice(0, 80)} suggestions={suggestions} file={file} /></Dialog>}
     </>
   );

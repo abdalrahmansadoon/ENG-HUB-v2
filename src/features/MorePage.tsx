@@ -1,4 +1,5 @@
-import { Bell, CalendarDays, ChartColumn, ClipboardList, FolderOpen, Languages, Layers, Megaphone, Moon, NotebookPen, Lightbulb, ShieldCheck, Sun, Timer, UserRound } from '../ui/brandIcons';
+import NibrasIcon from '../ui/NibrasIcon';
+import { Bell, CalendarDays, ChartColumn, ClipboardList, FolderOpen, Languages, Layers, Megaphone, Moon, NotebookPen, ShieldCheck, Sun, Timer, UserRound } from '../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import { useSession } from '../data/context';
 import { Avatar, PageHead } from '../ui/kit';
@@ -16,7 +17,7 @@ export default function MorePage() {
   const ai = useAiSettings();
   const links = [
     ['/calendar', 'calendar', CalendarDays], ['/study', 'study', Timer], ['/notes', 'notes', NotebookPen], ['/cards', 'flashcards', Layers],
-    ...(ai.enabled ? [['/assistant', 'aiName', Lightbulb] as const] : []),
+    ...(ai.enabled ? [['/assistant', 'aiName', NibrasIcon] as const] : []),
     ['/quizzes', 'quizzes', ClipboardList], ['/files', 'files', FolderOpen], ['/stats', 'stats', ChartColumn], ['/announcements', 'announcements', Megaphone], ['/notifications', 'notifications', Bell],
   ] as const;
   return (

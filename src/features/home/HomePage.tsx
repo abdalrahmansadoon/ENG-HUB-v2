@@ -1,4 +1,5 @@
-import { CircleCheck, Hourglass, TriangleAlert, Lightbulb, BookOpen, CalendarDays, GraduationCap, ClipboardList, ListChecks, ListPlus, Megaphone, NotebookPen, Pin, Play, SlidersHorizontal, Timer } from '../../ui/brandIcons';
+import NibrasIcon from '../../ui/NibrasIcon';
+import { CircleCheck, Hourglass, TriangleAlert, BookOpen, CalendarDays, GraduationCap, ClipboardList, ListChecks, ListPlus, Megaphone, NotebookPen, Pin, Play, SlidersHorizontal, Timer } from '../../ui/brandIcons';
 import { lazy, type ReactNode, Suspense, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { aiConfigured } from '../../lib/ai';
@@ -231,7 +232,7 @@ export default function HomePage() {
             </div>
           </div>
           <p className="hero-meta"><span>{t(yearKey)}</span><span>{t(termKey)}</span></p>
-          {aiOn && <Link to="/assistant" className="btn tonal hero-ai"><Lightbulb size={18} aria-hidden />{t('aiAsk')}</Link>}
+          {aiOn && <Link to="/assistant" className="btn tonal hero-ai"><NibrasIcon size={18} />{t('aiAsk')}</Link>}
           {next && <Link to={`/subjects/${next.subjectId}/items/${next.id}`} className="btn primary"><Play size={18} aria-hidden />{t('continueWith')}: {next.title}</Link>}
         </div>
         <Gauge value={todayOnly.filter((x) => mine(x.id) === 'done').length} total={todayOnly.length} />

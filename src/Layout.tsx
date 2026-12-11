@@ -1,4 +1,5 @@
-import { Bell, ChevronDown, Languages, BookOpen, CalendarDays, ChartColumn, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, Lightbulb, MessagesSquare, Moon, NotebookPen, Search, ShieldCheck, Sun, Timer } from './ui/brandIcons';
+import NibrasIcon from './ui/NibrasIcon';
+import { Bell, ChevronDown, Languages, BookOpen, CalendarDays, ChartColumn, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, MessagesSquare, Moon, NotebookPen, Search, ShieldCheck, Sun, Timer } from './ui/brandIcons';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useBackend, useSession } from './data/context';
@@ -96,7 +97,7 @@ export default function Layout() {
   const calendar = { to: '/calendar', label: t('calendar'), Icon: CalendarDays, badge: 0 };
   const study = { to: '/study', label: t('study'), Icon: Timer, badge: 0 };
   // نبراس في الشريط الجانبي (الحاسوب) وتحت «المزيد» (الهاتف)، لمن لم توقفه الإدارة.
-  const assistantLink = { to: '/assistant', label: t('aiName'), Icon: Lightbulb, badge: 0 };
+  const assistantLink = { to: '/assistant', label: t('aiName'), Icon: NibrasIcon, badge: 0 };
   const tools = [
     { to: '/files', label: t('files'), Icon: FolderOpen, badge: 0 },
     { to: '/notes', label: t('notes'), Icon: NotebookPen, badge: 0 },
@@ -133,7 +134,7 @@ export default function Layout() {
             </div>
           </nav>
           <div className="appbar-actions">
-            {ai.enabled && <Link to="/assistant" className="icon-btn plain ai-launch mobile-only wide-only" aria-label={t('aiAsk')} title={t('aiAsk')}><Lightbulb size={20} aria-hidden /></Link>}
+            {ai.enabled && <Link to="/assistant" className="icon-btn plain ai-launch mobile-only wide-only" aria-label={t('aiAsk')} title={t('aiAsk')}><NibrasIcon size={22} /></Link>}
             <QuickAdd />
             <button className="icon-btn plain search-btn" aria-label={t('search')} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}>
               <Search size={20} aria-hidden /><span aria-hidden="true">{t('search')}</span><kbd aria-hidden="true" dir="ltr">Ctrl K</kbd>
