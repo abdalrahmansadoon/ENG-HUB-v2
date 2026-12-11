@@ -336,3 +336,10 @@ figure.chart { margin: 0; min-width: 0; }
 .figures > div:first-child { border-inline-start: 0; padding-inline-start: 0; }
 .figures dt { color: var(--soft); font-size: .82rem; }
 .figures dd { margin: 0; font: 700 2rem/1.1 var(--font-mono); }
+
+/* الملاحظات: بطاقات فهرس مسطحة بخط لوني علوي بدل الورق المسطّر */
+.note-grid { columns: 18rem; column-gap: 2rem; }
+.note-card { gap: .5rem; padding: .9rem .1rem 1rem; border: 0; border-block-start: 3px solid var(--tone); border-radius: 0; background: none; box-shadow: none; }
+.note-card::before { display: none; }
+.note-card strong { font: 700 1.1rem/1.5 var(--font-display); }
+@media (hover: hover) { .note-card:hover { border-color: var(--tone); background: var(--surface-2); } }
