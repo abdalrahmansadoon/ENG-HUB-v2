@@ -147,7 +147,7 @@ export default function Layout() {
             <button className="icon-btn plain mobile-only" aria-label={t(dark ? 'lightMode' : 'darkMode')} onClick={() => setTheme(dark ? 'light' : 'dark')}>
               {dark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}
             </button>
-            <Link to="/profile" className="avatar-link" aria-label={t('profile')}><Avatar name={name} url={photoURL} size="small" /></Link>
+            <Link to="/profile" className="avatar-link" aria-label={t('profile')}><Avatar name={name} url={photoURL} size="small" /><bdi className="avatar-name">{name}</bdi></Link>
           </div>
         </header>
         <main ref={main} tabIndex={-1} className={reading ? 'content' : 'content wide'}>

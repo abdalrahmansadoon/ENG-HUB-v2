@@ -43,7 +43,7 @@ details.group[open] summary svg { rotate: 180deg; }
 @media (min-width: 900px) { .subjects { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1rem; } }
 .subject-card { display: grid; grid-template-rows: auto 1fr; height: 100%; transition: translate .2s var(--ease), border-color .15s, box-shadow .2s; }
 @media (hover: hover) { a.subject-card:hover { translate: 0 -3px; border-color: var(--tone); box-shadow: var(--shadow); } }
-.sheet { background-color: var(--tone-soft); color: var(--tone); background-image: url('/pattern-tile-subtle.svg'); background-size: 120px 120px; background-position: center; }
+.sheet { background-color: var(--tone-soft); color: var(--tone);  }
 .subject-art { display: flex; align-items: flex-end; justify-content: space-between; min-height: 5.5rem; padding: .85rem 1rem; }
 .subject-art .percent { font: 700 1.35rem/1 var(--font-display); }
 .subject-body { display: grid; align-content: space-between; gap: .75rem; padding: .85rem 1rem 1rem; }
@@ -108,7 +108,7 @@ label.answer:hover { border-color: var(--control); }
 /* الدخول */
 .auth { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
 .auth-brand { display: grid; align-content: center; justify-items: center; text-align: center; gap: .5rem; padding: 2.25rem 1.25rem 2rem; }
-.auth-brand { background: radial-gradient(70% 60% at 50% 45%, var(--mat) 35%, rgb(15 23 42 / .82) 100%), var(--mat) url('/pattern-tile-dark.svg') 0 0 / 200px 200px; }
+.auth-brand { background: var(--mat); }
 .auth-brand > * { position: relative; }
 .auth-brand h1 { font-size: 2.5rem; font-weight: 800; }
 .auth-brand > p { color: var(--on-mat-soft); max-width: 24rem; }
@@ -346,7 +346,7 @@ dialog.viewer::backdrop { background: var(--mat); }
 .lec-list .row .tile { width: 40px; height: 40px; background: transparent; border: 1.5px solid var(--line); border-radius: 50%; color: var(--soft); }
 .lec-list .row .tile.solid { border-color: var(--primary); }
 .lec-list .lecture-number { font: 700 .95rem var(--font-mono); }
-.subject-hero { background: linear-gradient(100deg, var(--mat) 35%, rgb(15 23 42 / .86)), var(--mat) url('/pattern-tile-dark.svg') 0 0 / 200px 200px; overflow: hidden; }
+.subject-hero { background: var(--mat); overflow: hidden; }
 .subject-hero .oct.large { background: var(--mat-raised); }
 
 /* ===== شارة المادة، اختبارات، رزم بطاقات ===== */
@@ -428,7 +428,7 @@ dialog.viewer::backdrop { background: var(--mat); }
 .prof-main .profile-grid { display: block; border: 1px solid var(--line); border-radius: var(--radius-l); background: var(--surface); box-shadow: var(--shadow-s); overflow: hidden; }
 .prof-main .prof-section { border: 0; border-radius: 0; box-shadow: none; padding: 1.25rem; }
 .prof-main .prof-section + .prof-section { border-block-start: 1px solid var(--line); }
-.prof-hero { background: linear-gradient(100deg, var(--mat) 35%, rgb(15 23 42 / .86)), var(--mat) url('/pattern-tile-dark.svg') 0 0 / 200px 200px; color: var(--on-mat); }
+.prof-hero { background: var(--mat); color: var(--on-mat); }
 @media (min-width: 900px) {
   .prof-layout { grid-template-columns: 19rem minmax(0, 1fr); gap: 1.5rem; }
   .prof-aside { position: sticky; inset-block-start: calc(var(--appbar-h) + 1rem); }

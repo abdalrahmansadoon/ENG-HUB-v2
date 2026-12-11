@@ -1,6 +1,6 @@
 /* الصفحة الرئيسية: لوحة كحلية بباترن الهوية، وتحتها بطاقات مؤشرات بأيقونات. */
 .hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-items: stretch; padding: 1.25rem; border-radius: var(--radius-xl); overflow: hidden; color: var(--on-mat);
-  background: linear-gradient(100deg, var(--mat) 30%, rgb(15 23 42 / .9)), var(--mat) url('/pattern-tile-dark.svg') 0 0 / 200px 200px; }
+  background: var(--mat); }
 .hero-text { display: grid; gap: .6rem; min-width: 0; align-content: center; }
 .hero-who { display: flex; align-items: center; gap: .85rem; }
 .hero-who > a { border-radius: 50%; flex: none; }

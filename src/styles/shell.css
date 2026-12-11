@@ -100,7 +100,7 @@ html:has(.shell.in-chat), html:has(.shell.in-chat) body { overflow: hidden; over
 
 .auth-brand h1, .brand { word-spacing: normal; }
 /* باترن الهوية: وحدة 200px من أربع خلايا متعاكسة، تُستعمل خفيفة خلف المحتوى وكاملة على الكحلي. */
-.pattern-dark { background: var(--mat) url('/pattern-tile-dark.svg') 0 0 / 200px 200px; }
+.pattern-dark { background: var(--mat); }
 .pattern-dark > * { position: relative; }
 
 /* الهواتف الضيقة (320px): نضغط الشريط العلوي كي لا يظهر تمرير أفقي. */
@@ -144,3 +144,24 @@ html:has(.shell.in-chat), html:has(.shell.in-chat) body { overflow: hidden; over
   .page-head h1 { font-size: 2rem; letter-spacing: -.01em; }
   .fab { inset-inline-end: 2rem; }
 }
+
+/* ===== بنية الدليل v2.8: شريط علوي في منطقة المحتوى (بحث عريض + إشعارات)، وبطاقة المستخدم أسفل العمود ===== */
+.avatar-name { display: none; }
+@media (min-width: 900px) {
+  .appbar-actions { display: contents; }
+  .appbar-actions > .mobile-only, .appbar-actions > .wide-only { display: none; }
+  .appbar .appbar-actions .search-btn { position: fixed; z-index: 30; top: 1rem; inset-inline-end: 5rem; width: min(26rem, 40vw); height: 46px; justify-content: flex-start; gap: .6rem; padding-inline: .9rem; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--soft); font-size: .92rem; }
+  .appbar .appbar-actions .search-btn span { display: inline; min-inline-size: 0; flex: 1; text-align: start; }
+  .appbar .appbar-actions .search-btn kbd { display: inline-block; }
+  .appbar-actions .bell { position: fixed; z-index: 30; top: 1rem; inset-inline-end: 1.5rem; inline-size: 46px; block-size: 46px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); }
+  .appbar-actions .bell:hover { background: var(--surface-2); }
+  .appbar-actions .bell .badge { background: var(--red); color: #fff; }
+  .appbar-actions .avatar-link { position: fixed; z-index: 31; inset-block-end: 1rem; inset-inline-start: 1rem; inline-size: calc(var(--rail-w) - 2rem); display: flex; align-items: center; gap: .65rem; padding: .6rem .5rem 0; border-block-start: 1px solid var(--mat-line); color: var(--on-mat); text-decoration: none; order: 0; }
+  .appbar-actions .avatar-name { display: block; min-inline-size: 0; overflow: hidden; font-weight: 700; font-size: .92rem; text-overflow: ellipsis; white-space: nowrap; }
+  .appbar { padding-block-end: 4.5rem; }
+  .content { padding-block-start: 5rem; }
+  .shell.in-chat .content { padding: 0; }
+  .shell.in-chat .banner, .shell.in-ai .banner { display: none; }
+  .shell.in-chat .appbar-actions .search-btn, .shell.in-chat .appbar-actions .bell { display: none; }
+}
+.shell.in-ai .banner, .shell.in-chat .banner { display: none; }

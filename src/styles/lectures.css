@@ -256,8 +256,8 @@ button.row.link { width: 100%; text-align: start; background: none; border: 0; c
 }
 
 /* ===== المحاضرة كقاعة عرض: رأس كحلي بشريط عنوان، والفيديو بإطار داكن ===== */
-.lecture-head { background: var(--mat) url('/pattern-tile-dark.svg') 0 0 / 200px 200px; background-blend-mode: normal; color: var(--on-mat); border-color: var(--mat-line); box-shadow: none; border-radius: var(--radius-l); position: relative; overflow: hidden; }
-.lecture-head::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, var(--mat) 40%, rgb(15 23 42 / .8)); }
+.lecture-head { background: var(--mat); color: var(--on-mat); border-color: var(--mat-line); box-shadow: none; border-radius: var(--radius-l); position: relative; overflow: hidden; }
+
 .lecture-head > * { position: relative; }
 .lecture-head h1 { color: var(--on-mat); }
 .lecture-head .meta, .lecture-head .meta * { color: var(--on-mat-soft); }

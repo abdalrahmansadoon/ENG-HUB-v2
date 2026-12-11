@@ -66,7 +66,7 @@
 .small-note { font-size: .8rem; }
 
 /* ===== لوحة الإدارة: ترويسة كحلية بتبويباتها، وصفوف الأعضاء كبطاقات ===== */
-.admin-head { display: grid; gap: .75rem; padding: 1.1rem 1.25rem 0; border-radius: var(--radius-l); color: var(--on-mat); background: linear-gradient(100deg, var(--mat) 35%, rgb(15 23 42 / .86)), var(--mat) url('/pattern-tile-dark.svg') 0 0 / 200px 200px; overflow: hidden; }
+.admin-head { display: grid; gap: .75rem; padding: 1.1rem 1.25rem 0; border-radius: var(--radius-l); color: var(--on-mat); background: var(--mat); overflow: hidden; }
 .admin-head h1 { color: var(--on-mat); font-size: 1.5rem; }
 .admin-head .segmented.admin-tabs { border-block-end: 0; margin-inline: -.5rem; }
 .admin-head .segmented.admin-tabs > * { color: var(--on-mat-soft); }

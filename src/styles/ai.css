@@ -202,7 +202,7 @@ dialog.ai-history { block-size: min(80dvh, 40rem); }
 .ai-bar:empty { display: none; }
 
 /* نبراس بهوية Enghub: الترحيب فوق الباترن الخفيف، والنموذج بتسمية Mono. */
-.ai-welcome { position: relative; border-radius: var(--radius-l); background: radial-gradient(60% 70% at 50% 45%, var(--surface) 40%, transparent 100%), url('/pattern-tile-subtle.svg') 0 0 / 200px 200px; }
+.ai-welcome { position: relative; border-radius: var(--radius-l); background: none; }
 .ai-brand { font-weight: 800; letter-spacing: -.02em; }
 
 /* ===== نبراس: شاشة ترحيب كمركز أوامر، محاذاة للبداية وبلاطات اقتراحات ===== */
@@ -219,3 +219,12 @@ dialog.ai-history { block-size: min(80dvh, 40rem); }
 .ai-welcome .ai-mark.is-l { inline-size: 56px; block-size: 56px; }
 .ai-brand { font-size: 2rem; }
 .ai-suggestion { min-block-size: 60px; }
+
+/* ===== نبراس صفحة كاملة: بلا بطاقات عائمة، سجل جانبي مسطّح ولوحة محادثة تملأ الشاشة ===== */
+@media (min-width: 900px) {
+  .shell.in-ai .content { padding: 0; max-width: none; }
+  .ai-top { padding-inline: 1.25rem; border-block-end: 1px solid var(--line); padding-block-end: .5rem; }
+  .ai-page { gap: 0; }
+  .ai-side { border: 0; border-inline-end: 1px solid var(--line); border-radius: 0; background: var(--surface); }
+  .ai-main { border: 0; border-radius: 0; background: var(--bg); }
+}
