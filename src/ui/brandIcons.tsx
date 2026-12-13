@@ -1,6 +1,7 @@
 // أيقونات هوية Enghub: مأخوذة من لوحة الأيقونات في دليل الهوية (مثمّنات 45° وخط 2px وتمييز أزرق)، والناقص مرسوم بالأسلوب نفسه.
 // أسماؤها تطابق أسماء lucide القديمة كي لا يتغير أي استدعاء في الواجهة.
 import type { SVGProps } from 'react';
+import { N } from './nibrasIconData';
 
 export interface IconProps extends Omit<SVGProps<SVGSVGElement>, 'ref'> { size?: number | string; strokeWidth?: number | string }
 export type LucideIcon = (p: IconProps) => React.JSX.Element;
@@ -10,9 +11,29 @@ const D: Record<string, [string, string]> = {"archive":["M3.71 21.98L3.63 21.87L
 /** أيقونات ناقصة في الدليل بخط 2px ونهايات حادة. */
 const S: Record<string, string> = {"moon":"M20.5 14.2A8.5 8.5 0 1 1 9.8 3.5a6.8 6.8 0 0 0 10.7 10.7z","sun":"M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8","chevrons-left":"M12 6l-6 6 6 6M19 6l-6 6 6 6","chevrons-right":"M5 6l6 6-6 6M12 6l6 6-6 6","rotate-cw":"M20 12l-2.5 6L12 20l-5.5-2L4 12l2.5-6L12 4l5.5 2L20 8M15 8h5V3","rotate-ccw":"M4 12l2.5 6L12 20l5.5-2L20 12l-2.5-6L12 4 6.5 6 4 8M9 8H4V3","repeat":"M4 12V9l3-3h13M17 3l3 3-3 3M20 12v3l-3 3H4M7 21l-3-3 3-3","bell-off":"M6 17v-5l2-4h8l2 4v5l2 2H4zM10 22h4M3 3l18 18","shield-off":"M12 3l8 3v6l-4 6-4 3-4-3-4-6V6zM3 3l18 18","check-check":"M2 13l4 4 7-9M10 17l1 1L22 7","user-minus":"M10 4l3 1 1 3-1 3-3 1-3-1-1-3 1-3zM3 20v-2l3-3h8l3 3v2zM17 8h5","pin-off":"M9 3h6l-1 6 3 3v2H7v-2l3-3zM12 14v7M3 3l18 18","undo":"M8 5L3 10l5 5M3 10h11l6 4v4","mail-open":"M3 10l9-6 9 6v10H3zM3 10l9 6 9-6","smile":"M8 2h8l6 6v8l-6 6H8l-6-6V8zM9 10v1.5M15 10v1.5M8 15l2 2h4l2-2","skip-forward":"M6 5l10 7-10 7zM19 5v14","skip-back":"M18 5L8 12l10 7zM5 5v14","fast-forward":"M3 6l8 6-8 6zM12 6l8 6-8 6z","paperclip":"M20 11l-8 8h-3l-4-4v-4l8-8h3l2 2v3l-8 8h-1l-1-1v-2l6-6","more":"M4.5 11h2v2h-2zM11 11h2v2h-2zM17.5 11h2v2h-2z"};
 
-function make(key: string): LucideIcon {
+/** مفاتيح غير موجودة في مكتبة نبراس تُحال إلى أقرب أيقونة منها؛ والباقي يبقى من الرسم القديم. */
+const ALIAS: Record<string, string> = { success: 'check', 'check-check': 'check', 'chevrons-left': 'chevron-left', 'chevrons-right': 'chevron-right', checklist: 'list', comments: 'chat-dots', 'mail-open': 'mail', print: 'printer', 'rotate-ccw': 'undo', 'rotate-cw': 'redo', design: 'wand', cog: 'sliders', settings: 'sliders' };
+
+function draw(name: string, size: number | string, rest: Omit<IconProps, 'size' | 'strokeWidth'>) {
+  const [n, b, fn, fb] = N[name];
+  const st = { fill: 'none', strokeWidth: 1.75, strokeLinejoin: 'miter', strokeLinecap: 'butt' } as const;
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} className={['bi', rest.className].filter(Boolean).join(' ')} {...rest}>
+      {n && <path d={n} {...st} stroke="currentColor" />}
+      {b && <path d={b} {...st} stroke="var(--icon-accent, currentColor)" />}
+      {fn && <path d={fn} fill="currentColor" />}
+      {fb && <path d={fb} fill="var(--icon-accent, currentColor)" />}
+    </svg>
+  );
+}
+/** أيقونة نبراس بالاسم مباشرة (أي من الـ204 في الدليل). */
+export function NIcon({ name, size = 24, strokeWidth: _w, ...rest }: IconProps & { name: string }) { return N[name] ? draw(name, size, rest) : <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden {...rest} />; }
+
+function make(key0: string): LucideIcon {
+  const key = N[key0] ? key0 : ALIAS[key0] ?? key0;
   const stroke = S[key]; const d = D[key];
   return function Icon({ size = 24, strokeWidth: _w, ...rest }: IconProps) {
+    if (N[key]) return draw(key, size, rest);
     return (
       <svg viewBox="0 0 24 24" width={size} height={size} className={['bi', rest.className].filter(Boolean).join(' ')} {...rest}>
         {stroke ? <path d={stroke} fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="miter" strokeLinecap="butt" />
@@ -29,7 +50,7 @@ export const ArrowLeft = make('arrow-left');
 export const ArrowRight = make('arrow-right');
 export const ArrowUp = make('arrow-up');
 export const AtSign = make('mail');
-export const Atom = make('flask');
+export const Atom = make('atom');
 export const BadgeCheck = make('success');
 export const Bell = make('bell');
 export const BellOff = make('bell-off');
@@ -39,9 +60,9 @@ export const BookPlus = make('book');
 export const BookmarkPlus = make('bookmark');
 export const CalendarClock = make('calendar');
 export const CalendarDays = make('calendar');
-export const CalendarPlus = make('calendar');
+export const CalendarPlus = make('calendar-plus');
 export const Camera = make('camera');
-export const Captions = make('message');
+export const Captions = make('captions');
 export const ChartColumn = make('chart-bar');
 export const Check = make('check');
 export const CheckCheck = make('check-check');
@@ -55,7 +76,7 @@ export const ChevronUp = make('chevron-up');
 export const ChevronsUp = make('chevron-up');
 export const CircleCheck = make('success');
 export const CircleDashed = make('clock');
-export const ClipboardCheck = make('clipboard');
+export const ClipboardCheck = make('clipboard-check');
 export const ClipboardList = make('clipboard');
 export const ClipboardPlus = make('clipboard');
 export const Clock = make('clock');
@@ -77,12 +98,12 @@ export const FileText = make('file-text');
 export const FileUp = make('upload');
 export const FileVideo = make('video');
 export const Flag = make('flag');
-export const Flame = make('bolt');
+export const Flame = make('flame');
 export const FlaskConical = make('flask');
 export const FolderOpen = make('folder-open');
-export const Forward = make('arrow-right');
+export const Forward = make('send');
 export const Gauge = make('gauge');
-export const GraduationCap = make('certificate');
+export const GraduationCap = make('graduation-cap');
 export const History = make('history');
 export const Hourglass = make('hourglass');
 export const House = make('home');
@@ -90,7 +111,7 @@ export const Image = make('image');
 export const ImagePlus = make('image');
 export const Info = make('info');
 export const KeyRound = make('key');
-export const Languages = make('globe');
+export const Languages = make('translate');
 export const Layers = make('layers');
 export const LayoutGrid = make('grid');
 export const Lightbulb = make('lightbulb');
@@ -115,7 +136,7 @@ export const Minus = make('minus');
 export const Moon = make('moon');
 export const MoreHorizontal = make('more');
 export const NotebookPen = make('notebook');
-export const Palette = make('design');
+export const Palette = make('wand');
 export const PanelLeftClose = make('sidebar');
 export const PanelLeftOpen = make('sidebar');
 export const PanelRight = make('sidebar');
@@ -130,11 +151,11 @@ export const PinOff = make('pin-off');
 export const Play = make('play');
 export const PlayCircle = make('play');
 export const Plus = make('plus');
-export const Presentation = make('monitor');
+export const Presentation = make('presentation');
 export const Printer = make('print');
 export const RefreshCw = make('refresh');
 export const Repeat = make('repeat');
-export const Reply = make('arrow-left');
+export const Reply = make('reply');
 export const RotateCcw = make('rotate-ccw');
 export const RotateCw = make('rotate-cw');
 export const Ruler = make('ruler');
@@ -168,7 +189,7 @@ export const UserMinus = make('user-minus');
 export const UserPlus = make('user-plus');
 export const UserRound = make('user');
 export const Users = make('users');
-export const Variable = make('formula');
+export const Variable = make('function');
 export const Volume2 = make('volume');
 export const VolumeX = make('volume-off');
 export const Wrench = make('wrench');

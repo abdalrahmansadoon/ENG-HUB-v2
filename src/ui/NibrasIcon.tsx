@@ -1,15 +1,13 @@
 import type { SVGProps } from 'react';
 
-const BODY = 'M0 5.4 25.6 23 70.6 11.1 27 54.8 0 33.9ZM100 94.6 74.4 77 29.4 88.9 73 45.2 100 66.1Z';
-const SPARK = 'M17 59 22.5 70.5 34 76 22.5 81.5 17 93 11.5 81.5 0 76 11.5 70.5Z';
-const STRIPE = 'M100 0.1 63.3 37 78.9 50.7 100 35.8Z';
+const BODY = 'M50 0 57.1 34.1 47.4 44.2 41.8 38.8ZM50 100 42.9 65.9 52.6 55.8 58.2 61.2Z';
+const SPARK = 'M0 50 38.8 42.2 44.2 47.4 34.1 57.4ZM100 50 61.2 57.8 55.8 52.6 65.9 42.6Z';
 
-/** شعار نبراس: من شعار Enghub نفسه (الشريحتان الكحليتان والشريط العلوي) وقد حلّت شرارة محل الشريط السفلي. أيقونة مزدوجة اللون كبقية الأيقونات. */
+/** شعار نبراس من ملف هويته: نجمة بأربعة رؤوس تقطعها قناة مائلة 45° إلى أربع شرائح (الرأسان العلوي والسفلي بلون النص، واليمين واليسار بالتمييز). */
 export default function NibrasIcon({ size = 24, className, ...rest }: { size?: number | string; className?: string } & Omit<SVGProps<SVGSVGElement>, 'width' | 'height'>) {
   return (
     <svg viewBox="0 0 100 100" width={size} height={size} className={['bi', 'nibras', className].filter(Boolean).join(' ')} aria-hidden="true" focusable="false" {...rest}>
       <path d={BODY} fill="currentColor" />
-      <path d={STRIPE} fill="var(--icon-accent, currentColor)" />
       <path d={SPARK} fill="var(--icon-accent, currentColor)" />
     </svg>
   );
