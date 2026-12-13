@@ -15,3 +15,24 @@
 }
 /* أغلفة فاتحة للبطاقات التعريفية (دخول، تحميل) */
 .pattern-soft { background-image: var(--pat-light); background-size: 240px 240px; }
+
+/* ===== الرئيسية كلوحة (تصميم PDF): بطاقة متابعة كبيرة ثم لوحات بيضاء ===== */
+.home > .group { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); padding: 1.1rem 1.25rem; align-content: start; gap: .75rem; }
+.home > .group > ul.card, .home > .group > .card { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.home .group-head h2 { font-size: 1.1rem; }
+.home-continue { position: relative; min-height: 8.5rem; padding: 1.5rem; border: 0; }
+.home-continue strong { font-size: clamp(1.3rem, 1rem + 1vw, 1.9rem); }
+.home-continue small { display: inline-block; justify-self: start; padding: .1rem .6rem; border-radius: 6px; background: color-mix(in srgb, var(--signal) 18%, transparent); color: var(--signal); }
+.home-continue svg { inline-size: 40px; block-size: 40px; padding: 10px; border-radius: 50%; background: var(--primary); color: #fff; }
+@media (min-width: 900px) {
+  .home { max-width: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
+  .home > * { grid-column: 1 / -1; }
+  .home > .group { grid-column: auto; }
+  .home > .group:nth-of-type(n + 4) { grid-column: auto; }
+  .home-continue { min-height: 14rem; padding: 2rem; align-items: flex-end; }
+  .home-continue svg { margin-inline-start: auto; order: 2; inline-size: 52px; block-size: 52px; }
+  .home-head { padding-block-start: 0; }
+}
+.home { gap: 1.1rem; }
+.home > .group { margin: 0; align-self: start; }
+.home > section.group + section.group, .home > section.group { margin: 0; }
