@@ -165,3 +165,4 @@ html:has(.shell.in-chat), html:has(.shell.in-chat) body { overflow: hidden; over
   .shell.in-chat .appbar-actions .search-btn, .shell.in-chat .appbar-actions .bell { display: none; }
 }
 .shell.in-ai .banner, .shell.in-chat .banner { display: none; }
+.rail-label { display: none; }

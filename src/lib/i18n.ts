@@ -96,7 +96,7 @@ const dict = {
   shortcuts: ['وصول سريع', 'Shortcuts'], customize: ['تخصيص الصفحة', 'Customize page'],
   customizeHint: ['اختر ما يظهر ورتّبه. يُحفظ على هذا الجهاز.', 'Choose and order the sections. Saved on this device.'],
   moveUp: ['تحريك لأعلى', 'Move up'], moveDown: ['تحريك لأسفل', 'Move down'], resetLayout: ['استعادة الترتيب الأصلي', 'Reset layout'],
-  allHidden: ['كل الأقسام مخفية.', 'All sections are hidden.'], more: ['المزيد', 'More'],
+  allHidden: ['كل الأقسام مخفية.', 'All sections are hidden.'], more: ['المزيد', 'More'], railStudy: ['الدراسة', 'Study'], railCommunity: ['المجتمع', 'Community'], railFollow: ['المتابعة', 'Follow-up'],
   app: ['التطبيق', 'App'], install: ['تثبيت على الجهاز', 'Install on this device'], installed: ['التطبيق مثبّت على هذا الجهاز.', 'The app is installed on this device.'],
   downloadApk: ['تنزيل تطبيق أندرويد (APK)', 'Download the Android app (APK)'],
   apkNote: ['للأندرويد 7 وما بعده. افتح الملف بعد تنزيله، واسمح بالتثبيت من المتصفح إن طلب الهاتف ذلك. يحتاج وجود Google Chrome.', 'For Android 7 and later. Open the downloaded file, and allow installing from your browser if the phone asks. Needs Google Chrome.'],

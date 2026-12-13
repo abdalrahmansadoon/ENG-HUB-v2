@@ -121,14 +121,18 @@ export default function Layout() {
         <header className="appbar">
           <Link to="/" className="brand" dir="ltr" aria-label="Enghub"><Logo size={32} /><span className="wm">Enghub</span></Link>
           <nav className="topnav" aria-label={t('mainNav')}>
-            {links([home, taskLink, calendar, subjects, quizzes, study, chatLink, ...(ai.enabled ? [assistantLink] : [])])}
+            {links([home, taskLink, calendar])}
+            <span className="rail-label">{t('railStudy')}</span>
+            {links([subjects, quizzes, study, ...tools.filter((x) => ['/notes', '/cards', '/files'].includes(x.to))])}
+            <span className="rail-label">{t('railCommunity')}</span>
+            {links([chatLink, ...(ai.enabled ? [assistantLink] : []), ...tools.filter((x) => x.to === '/announcements')])}
+            <span className="rail-label">{t('railFollow')}</span>
+            {links(tools.filter((x) => ['/stats', '/admin'].includes(x.to)))}
             <div className="more-menu">
-              <button type="button" className={`topnav-more${tools.some((x) => location.pathname.startsWith(x.to)) ? ' active' : ''}`} aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu((v) => !v)}>
+              <button type="button" className="topnav-more" aria-expanded={menu} aria-haspopup="true" onClick={() => setMenu((v) => !v)}>
                 <span>{t('more')}</span><ChevronDown size={18} aria-hidden />
               </button>
-              {menu && <div className="menu-pop" role="group" aria-label={t('more')}>{links(tools)}
-                <hr />
-                <button type="button" className="menu-act" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}><span className="nav-icon"><Languages size={21} aria-hidden /></span><span>{lang === 'ar' ? 'English' : 'العربية'}</span></button>
+              {menu && <div className="menu-pop" role="group" aria-label={t('more')}>                <button type="button" className="menu-act" onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}><span className="nav-icon"><Languages size={21} aria-hidden /></span><span>{lang === 'ar' ? 'English' : 'العربية'}</span></button>
                 <button type="button" className="menu-act" onClick={() => setTheme(dark ? 'light' : 'dark')}><span className="nav-icon">{dark ? <Sun size={21} aria-hidden /> : <Moon size={21} aria-hidden />}</span><span>{t(dark ? 'lightMode' : 'darkMode')}</span></button>
               </div>}
             </div>
