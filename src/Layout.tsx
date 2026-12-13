@@ -163,7 +163,7 @@ export default function Layout() {
           </div>
         </main>
       </div>
-      <nav className="tabbar" aria-label={t('mainNav')}>{links([home, taskLink, subjects, chatLink, more])}</nav>
+      <nav className="tabbar" aria-label={t('mainNav')}>{links([home, taskLink, subjects, ...(ai.enabled ? [assistantLink] : []), chatLink, more])}</nav>
       <TimerChip />
       <RoomKeeper />
       {searching && <Suspense fallback={null}><SearchDialog onClose={() => setSearching(false)} /></Suspense>}

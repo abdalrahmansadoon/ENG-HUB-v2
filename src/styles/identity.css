@@ -39,3 +39,8 @@
 .home { gap: 1.1rem; }
 .home > .group { margin: 0; align-self: start; }
 .home > section.group + section.group, .home > section.group { margin: 0; }
+
+/* شريط الهاتف: نبراس بشعاره وألوانه دائماً (الجسم بلون الحبر، والتمييز بلون الأيقونات) */
+.tabbar a .nibras { color: var(--ink); }
+.tabbar a.active .nibras { color: var(--ink); }
+.tabbar a { font-size: .68rem; }
