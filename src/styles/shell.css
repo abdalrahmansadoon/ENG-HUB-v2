@@ -7,8 +7,9 @@
 .brand { display: inline-flex; align-items: center; gap: .5rem; white-space: nowrap; }
 /* اسم Enghub يُكتب دائماً بـ Plus Jakarta Sans وزن 800 وتباعد -3%. */
 .brand .wm, .wm { font: 800 1.3rem/1 'Plus Jakarta Sans Variable', Arial, sans-serif; letter-spacing: -.03em; direction: ltr; unicode-bidi: isolate; }
-.appbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: var(--appbar-h); padding: env(safe-area-inset-top) 1rem 0; background: color-mix(in srgb, var(--surface) 92%, transparent); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.appbar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: var(--appbar-h); padding: env(safe-area-inset-top) 1rem 0; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(10px); }
 .topnav { display: none; }
+.rail-top { display: contents; }
 .appbar-actions { display: flex; align-items: center; gap: .35rem; margin-inline-start: auto; }
 .appbar .avatar-link { display: none; }
 @media (max-width: 419px) { .appbar-actions .btn { width: 44px; padding: 0; } .appbar-actions .btn span { display: none; } }
@@ -53,33 +54,12 @@
 @media (min-width: 900px) {
   .tabbar { display: none; }
   .mobile-only { display: none; }
-  .menu-pop hr { width: auto; margin: .3rem .5rem; border: 0; border-top: 1px solid var(--line); }
-  .menu-act { display: flex; align-items: center; gap: .65rem; height: 44px; padding: 0 .75rem; border: 0; border-radius: var(--radius-m); background: none; color: var(--ink); font: 600 .92rem var(--font-body); cursor: pointer; }
-  .menu-act:hover { background: var(--surface-2); }
-  .menu-act .nav-icon { display: grid; width: 24px; height: 24px; }
-  /* شريط علوي كقالب موقع الهوية: الشعار، تبويبات، ثم الأدوات. */
-  .appbar { padding-inline: max(2rem, calc((100vw - 75rem) / 2 + 1rem)); gap: 1.5rem; background: var(--surface); }
-  .appbar > .brand { display: inline-flex; }
-  .topnav { display: flex; align-items: stretch; align-self: stretch; gap: .1rem; min-width: 0; margin-inline-end: auto; }
-  .topnav a, .topnav-more { position: relative; display: inline-flex; align-items: center; gap: .3rem; padding: 0 .75rem; border: 0; background: none; color: var(--soft); font: 600 .92rem/1 var(--font-body); white-space: nowrap; cursor: pointer; transition: color var(--dur-1); }
-  .topnav .nav-icon { display: none; }
-  .topnav a:hover, .topnav-more:hover { color: var(--ink); }
-  .topnav a.active, .topnav-more.active { color: var(--ink); }
-  .topnav a.active::after, .topnav-more.active::after { content: ''; position: absolute; inset-inline: .75rem; bottom: 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--primary); }
-  .topnav .badge { position: static; margin-inline-start: .15rem; }
-  .more-menu { position: relative; display: flex; }
-  .menu-pop { position: absolute; top: calc(100% - .35rem); inset-inline-start: 0; z-index: 20; display: grid; gap: 2px; min-width: 14rem; padding: .4rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow); animation: appear .18s var(--ease); }
-  .menu-pop a { height: 44px; padding: 0 .75rem; gap: .65rem; border-radius: var(--radius-m); color: var(--ink); }
-  .menu-pop a:hover { background: var(--surface-2); }
-  .menu-pop a.active { background: var(--primary-soft); color: var(--on-primary-soft); }
-  .menu-pop a.active::after { display: none; }
-  .menu-pop .nav-icon { display: grid; width: 24px; height: 24px; background: none; }
-  .appbar .avatar-link { display: block; border-radius: 50%; padding: 2px; }
-  .content { max-width: 48rem; padding: 1.75rem 2rem 3rem; }
-  .content.wide { max-width: 75rem; }
+  .content { max-width: 48rem; padding: 2.05rem 3.4rem 3rem; }
+  .content.wide { max-width: 80rem; }
   .fab { bottom: 1.5rem; inset-inline-end: 2rem; }
-  .shell.in-chat .content { max-width: 75rem; padding: 1rem 1.5rem 1.25rem; }
+  .shell.in-chat .content { max-width: none; padding: 0; }
 }
+
 @media (min-width: 1100px) {
   .split.cols { grid-template-columns: minmax(0, 1fr) 21rem; }
 }
@@ -113,56 +93,71 @@ html:has(.shell.in-chat), html:has(.shell.in-chat) body { overflow: hidden; over
   .appbar .icon-btn { min-width: 40px; width: 40px; }
 }
 
-/* ===== هيكل جديد: عمود تنقل كحلي ثابت على الكمبيوتر بدل الشريط العلوي ===== */
+/* ===== العمود الجانبي الكحلي (مقاسات ملف التصميم): الشعار وزر الطي، أقسام، بطاقة المستخدم بالأسفل ===== */
+.rail-label, .rail-toggle, .usercard { display: none; }
+.shell-tools { display: none; }
 @media (min-width: 900px) {
-  :root { --rail-w: 15.5rem; }
+  :root { --rail-w: 16.75rem; }
+  .shell.rail-min { --rail-w: 5.5rem; }
   .frame { padding-inline-start: var(--rail-w); }
-  .appbar { position: fixed; inset-block: 0; inset-inline-start: 0; inline-size: var(--rail-w); min-block-size: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 1.25rem; padding: 1.5rem 1rem 1rem; background: var(--mat); color: var(--on-mat); border-block-end: 0; border-inline-end: 1px solid var(--mat-line); backdrop-filter: none; overflow-y: auto; }
-  .appbar > .brand { padding-inline: .5rem; color: var(--on-mat); --logo-a: var(--on-mat); --logo-b: var(--signal); }
-  .topnav { flex-direction: column; align-self: stretch; gap: .15rem; margin: 0; }
-  .topnav a, .topnav-more { inline-size: 100%; block-size: 42px; gap: .75rem; padding: 0 .75rem; border-radius: var(--radius-m); color: var(--on-mat-soft); font-size: .95rem; text-align: start; }
-  .topnav .nav-icon { display: grid; inline-size: 24px; block-size: 24px; background: none; --icon-accent: var(--signal); }
-  .topnav a:hover, .topnav-more:hover { color: var(--on-mat); background: var(--mat-raised); }
-  .topnav a.active, .topnav-more.active { color: var(--on-mat); background: var(--mat-raised); box-shadow: inset 3px 0 0 var(--signal); }
-  [dir='rtl'] .topnav a.active, [dir='rtl'] .topnav-more.active { box-shadow: inset -3px 0 0 var(--signal); }
-  .topnav a.active::after, .topnav-more.active::after { display: none; }
-  .topnav .badge { margin-inline-start: auto; }
-  .topnav-more { justify-content: flex-start; }
-  .topnav-more svg { margin-inline-start: auto; }
-  .more-menu { display: block; position: static; }
-  .menu-pop { position: fixed; inset-inline-start: calc(var(--rail-w) + .5rem); top: auto; bottom: 1rem; }
-  .appbar-actions { margin: auto 0 0; justify-content: space-between; padding-block-start: .75rem; border-block-start: 1px solid var(--mat-line); }
-  .appbar-actions .icon-btn { color: var(--on-mat); }
-  .appbar-actions .icon-btn:hover { background: var(--mat-raised); }
-  .appbar-actions .bell .badge { background: var(--signal); color: var(--on-signal); }
-  .appbar .avatar-link { order: -1; }
-  .content { max-width: 56rem; padding-block-start: 2rem; }
-  .content.wide { max-width: 80rem; }
-  .shell.in-chat .content { max-width: none; }
-  /* رأس الصفحة: عنوان كبير بخط سميك تحته */
-  .page-head { padding-block-end: .9rem; border-block-end: 2px solid var(--ink); }
-  .page-head h1 { font-size: 2rem; letter-spacing: -.01em; }
-  .fab { inset-inline-end: 2rem; }
+  .appbar { position: fixed; inset-block: 0; inset-inline-start: 0; inline-size: var(--rail-w); min-block-size: 0; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0; padding: 1.55rem 1rem 0; background: var(--mat); color: var(--on-mat); border: 0; backdrop-filter: none; overflow: hidden auto; scrollbar-width: none; transition: inline-size var(--dur-2) var(--ease); }
+  .appbar::-webkit-scrollbar { display: none; }
+  .rail-top { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding-inline: .25rem; margin-block-end: 1.15rem; }
+  .appbar .brand { color: var(--on-mat); --logo-a: var(--on-mat); --logo-b: var(--signal); gap: .55rem; }
+  .brand .wm { font-size: 1.5rem; }
+  .rail-toggle { display: grid; place-items: center; inline-size: 31px; block-size: 31px; padding: 0; border: 1px solid var(--mat-line-strong); border-radius: 8px; background: transparent; color: var(--on-mat-soft); cursor: pointer; transition: background-color var(--dur-1), color var(--dur-1); }
+  .rail-toggle:hover { background: var(--mat-raised); color: var(--on-mat); }
+  .topnav { display: flex; flex-direction: column; align-self: stretch; align-items: stretch; gap: .1rem; margin: 0; flex: none; }
+  .topnav a { position: relative; display: flex; align-items: center; gap: .85rem; inline-size: 100%; block-size: 43px; padding: 0 .7rem; border-radius: var(--radius-m); background: none; color: var(--on-mat-soft); font: 500 .94rem/1 var(--font-body); white-space: nowrap; transition: background-color var(--dur-1), color var(--dur-1); }
+  .topnav .nav-icon { display: grid; place-items: center; flex: none; inline-size: 24px; block-size: 24px; background: none; border-radius: 0; color: var(--on-mat); --icon-accent: var(--signal); }
+  .topnav a:hover { color: var(--on-mat); background: color-mix(in srgb, var(--mat-raised) 60%, transparent); }
+  .topnav a.active { color: var(--on-mat); font-weight: 700; background: var(--mat-raised); box-shadow: none; }
+  .topnav a.active::before { content: ''; position: absolute; inset-inline-end: -1rem; inset-block: 11px; inline-size: 3px; border-radius: 3px; background: var(--signal); }
+  .topnav a.active::after { display: none; }
+  .topnav .badge { position: static; margin-inline-start: auto; display: grid; place-items: center; min-inline-size: 22px; block-size: 22px; padding-inline: .35rem; border-radius: 99px; background: color-mix(in srgb, var(--signal) 20%, transparent); color: var(--signal); font: 700 .72rem/1 var(--font-body); }
+  .rail-label { display: block; margin: 1.05rem .7rem .3rem; color: color-mix(in srgb, var(--on-mat-soft) 70%, transparent); font-size: .75rem; font-weight: 500; white-space: nowrap; }
+  .usercard { display: flex; align-items: center; gap: .75rem; margin-block-start: auto; padding: 1rem .45rem 1.1rem; border-block-start: 1px solid var(--mat-line-strong); color: var(--on-mat); text-decoration: none; }
+  .usercard .avatar { flex: none; inline-size: 42px; block-size: 42px; border-radius: 10px; background: var(--primary); color: #fff; font-weight: 700; font-size: 1.05rem; }
+  .usercard-text { display: grid; gap: .1rem; min-inline-size: 0; font-size: .74rem; color: var(--on-mat-soft); line-height: 1.35; }
+  .usercard-text > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .usercard-name { color: var(--on-mat); font-weight: 700; font-size: .95rem; }
+  .appbar-actions { display: none; }
+  .appbar { padding-block-end: 0; }
+
+  /* الطي: أيقونات فقط */
+  .rail-min .appbar { padding-inline: .8rem; }
+  .rail-min .rail-top { flex-direction: column-reverse; align-items: center; gap: 1.1rem; padding-inline: 0; }
+  .rail-min .brand .wm, .rail-min .nav-label, .rail-min .usercard-text { display: none; }
+  .rail-min .topnav a { justify-content: center; padding: 0; }
+  .rail-min .topnav a.active::before { inset-inline-end: -.8rem; }
+  .rail-min .topnav .badge { position: absolute; inset-block-start: 3px; inset-inline-end: 6px; min-inline-size: 16px; block-size: 16px; padding-inline: .2rem; font-size: .62rem; }
+  .rail-min .rail-label { block-size: 1px; margin: .7rem .6rem; padding: 0; overflow: hidden; background: var(--mat-line-strong); color: transparent; font-size: 0; }
+  .rail-min .usercard { justify-content: center; padding-inline: 0; }
+
+  /* أدوات الصفحة: على صف العنوان، وتتحرك مع المحتوى */
+  .content { position: relative; }
+  .shell-tools { display: flex; align-items: center; gap: .6rem; justify-content: flex-end; margin-block-end: 1rem; }
+  .shell.in-chat .shell-tools { display: none; }
+  .shell-tools > * { block-size: 42px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: 600 .85rem/1 var(--font-body); text-decoration: none; }
+  .tb-streak { display: inline-flex; align-items: center; gap: .5rem; padding-inline: .8rem; white-space: nowrap; --icon-accent: var(--primary); }
+  .tb-search { display: flex; align-items: center; gap: .7rem; inline-size: min(23.25rem, 100%); padding-inline: .85rem; color: var(--soft); font-weight: 400; font-size: .9rem; text-align: start; cursor: pointer; --icon-accent: var(--primary); }
+  .tb-search svg { color: var(--ink); }
+  .tb-search span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tb-search kbd { padding: .15rem .5rem; border: 1px solid var(--line); border-radius: 6px; background: var(--surface-2); color: var(--soft); font: 500 .72rem/1.4 var(--font-mono); }
+  .tb-bell { position: relative; display: grid; place-items: center; inline-size: 42px; --icon-accent: var(--primary); }
+  .tb-bell i { position: absolute; inset-block-start: 9px; inset-inline-start: 9px; inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--primary); }
+  .shell-tools .tb-add { display: inline-flex; align-items: center; justify-content: center; gap: .6rem; padding-inline: 1.1rem; border-color: var(--primary); background: var(--primary); color: var(--on-primary); font-weight: 700; font-size: .9rem; cursor: pointer; --icon-accent: var(--signal); }
+  .shell-tools .tb-add:hover { background: var(--primary-strong); }
+  .shell-tools > :hover:not(.tb-add) { border-color: var(--control); }
+}
+@media (min-width: 1320px) {
+  /* العنوان يمين، والأدوات يسار الصف نفسه */
+  .shell-tools { position: absolute; inset-block-start: 4.55rem; inset-inline: 3.4rem; z-index: 3; margin: 0; pointer-events: none; }
+  .shell-tools > * { pointer-events: auto; }
+  .page > .page-head:first-child, .page > .home-head:first-child { min-block-size: 5.4rem; }
+}
+@media (min-width: 900px) {
+  /* ترويسة الصفحة: شرطة قصيرة ثم العنوان فالعنوان الفرعي مرصوصة */
+  .page-head { flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: .3rem; }
 }
 
-/* ===== بنية الدليل v2.8: شريط علوي في منطقة المحتوى (بحث عريض + إشعارات)، وبطاقة المستخدم أسفل العمود ===== */
-.avatar-name { display: none; }
-@media (min-width: 900px) {
-  .appbar-actions { display: contents; }
-  .appbar-actions > .mobile-only, .appbar-actions > .wide-only { display: none; }
-  .appbar .appbar-actions .search-btn { position: fixed; z-index: 30; top: 1rem; inset-inline-end: 5rem; width: min(26rem, 40vw); height: 46px; justify-content: flex-start; gap: .6rem; padding-inline: .9rem; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--soft); font-size: .92rem; }
-  .appbar .appbar-actions .search-btn span { display: inline; min-inline-size: 0; flex: 1; text-align: start; }
-  .appbar .appbar-actions .search-btn kbd { display: inline-block; }
-  .appbar-actions .bell { position: fixed; z-index: 30; top: 1rem; inset-inline-end: 1.5rem; inline-size: 46px; block-size: 46px; border: 1px solid var(--line); border-radius: var(--radius-m); background: var(--surface); color: var(--ink); }
-  .appbar-actions .bell:hover { background: var(--surface-2); }
-  .appbar-actions .bell .badge { background: var(--red); color: #fff; }
-  .appbar-actions .avatar-link { position: fixed; z-index: 31; inset-block-end: 1rem; inset-inline-start: 1rem; inline-size: calc(var(--rail-w) - 2rem); display: flex; align-items: center; gap: .65rem; padding: .6rem .5rem 0; border-block-start: 1px solid var(--mat-line); color: var(--on-mat); text-decoration: none; order: 0; }
-  .appbar-actions .avatar-name { display: block; min-inline-size: 0; overflow: hidden; font-weight: 700; font-size: .92rem; text-overflow: ellipsis; white-space: nowrap; }
-  .appbar { padding-block-end: 4.5rem; }
-  .content { padding-block-start: 5rem; }
-  .shell.in-chat .content { padding: 0; }
-  .shell.in-chat .banner, .shell.in-ai .banner { display: none; }
-  .shell.in-chat .appbar-actions .search-btn, .shell.in-chat .appbar-actions .bell { display: none; }
-}
-.shell.in-ai .banner, .shell.in-chat .banner { display: none; }
-.rail-label { display: none; }

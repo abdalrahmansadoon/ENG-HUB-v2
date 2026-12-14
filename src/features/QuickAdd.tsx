@@ -12,7 +12,7 @@ const QuizForm = lazy(() => import('./quizzes/QuizForm'));
 const SubjectForm = lazy(() => import('./subjects/SubjectForm'));
 const AnnouncementForm = lazy(() => import('./announcements/AnnouncementForm'));
 
-type Choice = 'menu' | 'task' | 'quiz' | 'subject' | 'announcement';
+type Choice = 'menu' | 'own' | 'task' | 'quiz' | 'subject' | 'announcement';
 
 /** المادة الجديدة تُضاف آخر ترتيب الترم المختار. */
 function NewSubject({ onClose }: { onClose(): void }) {
@@ -23,12 +23,14 @@ function NewSubject({ onClose }: { onClose(): void }) {
 }
 
 /** زر الإضافة السريعة لمن يملك صلاحية إضافة، من أي صفحة. */
-export default function QuickAdd() {
+export default function QuickAdd({ className = 'btn primary small' }: { className?: string }) {
   const { t } = usePrefs();
-  const { isAdmin, can, rules3 } = useSession();
+  const { isAdmin, can, rules2, rules3 } = useSession();
   const [open, setOpen] = useState<Choice | null>(null);
   const close = () => setOpen(null);
   const choices = [
+    // مهمة خاصة يضيفها أي عضو لنفسه.
+    rules2 && (['own', 'personalTask', ListPlus] as const),
     can('tasks') && (['task', 'newTask', ListPlus] as const),
     can('quizzes') && (['quiz', 'newQuiz', ClipboardPlus] as const),
     isAdmin && (['subject', 'addSubject', BookPlus] as const),
@@ -37,7 +39,7 @@ export default function QuickAdd() {
   if (!choices.length) return null;
   return (
     <>
-      <button className="btn primary small" aria-label={t('quickAdd')} onClick={() => setOpen('menu')}><Plus size={20} aria-hidden /><span aria-hidden="true">{t('add')}</span></button>
+      <button className={className} aria-label={t('quickAdd')} aria-haspopup="dialog" onClick={() => setOpen('menu')}><span aria-hidden="true">{t('add')}</span><Plus size={20} aria-hidden /></button>
       {/* النوافذ خارج الشريط العلوي حتى لا ترث تموضعه ولا دلالته. */}
       {createPortal(<>
         {open === 'menu' && (
@@ -48,6 +50,7 @@ export default function QuickAdd() {
           </Dialog>
         )}
         <Suspense fallback={null}>
+          {open === 'own' && <TaskForm own onClose={close} />}
           {open === 'task' && <TaskForm onClose={close} />}
           {open === 'quiz' && <QuizForm subjectId="" onClose={close} />}
           {open === 'subject' && <NewSubject onClose={close} />}

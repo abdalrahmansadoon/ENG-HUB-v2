@@ -58,3 +58,6 @@ export function weekActivity(today: string, doneAt: number[], studiedAt: number[
   count(studiedAt, 'studied');
   return days;
 }
+
+/** مفتاح نص السلسلة بصيغة العدد الصحيحة (يوم، يومان، أيام). */
+export const streakKey = (n: number) => (n === 1 ? 'aStreak1' : n === 2 ? 'aStreak2' : 'aStreakN') as 'aStreak1' | 'aStreak2' | 'aStreakN';
