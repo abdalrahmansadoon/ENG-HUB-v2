@@ -1,17 +1,17 @@
-import { ChevronDown, Trash2, Upload } from '../../ui/brandIcons';
-import { useState } from 'react';
-import { useCollection, useSession } from '../../data/context';
+import { ChevronDown, FileImage, FileText, Trash2, Upload } from '../../ui/brandIcons';
+import { useRef, useState } from 'react';
+import { useBackend, useCollection, useSession } from '../../data/context';
 import type { Submission, Task, TaskResponse } from '../../data/types';
+import { limitsMB, upload, uploadsReady } from '../../lib/cloudinary';
 import { memberOptions } from '../../lib/tasks';
 import { safeUrl } from '../../lib/video';
 import { useFeedback } from '../../ui/feedback';
-import { Dialog, Field, Form, Status } from '../../ui/kit';
+import { Field, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
-import UploadField from '../../ui/UploadField';
 import { useTaskActions } from './actions';
 import { SubmissionView } from './Submissions';
 
-/** تسليمات العضو نفسه لمهمة تتطلب مراجعة. */
+/** تسليمات العضو نفسه لمهمة تتطلب مراجعة: آخر نسخة ثم نموذج التسليم في مكانه. */
 export default function SubmissionBox({ task, mine, disabled }: { task: Task; mine?: TaskResponse; disabled: boolean }) {
   const { user, rules2 } = useSession();
   const { t } = usePrefs();
@@ -19,25 +19,58 @@ export default function SubmissionBox({ task, mine, disabled }: { task: Task; mi
   const [open, setOpen] = useState(false);
   const [latest, ...older] = [...all.data].sort((a, b) => b.version - a.version);
   const can = memberOptions(task, mine).submit && rules2;
+  const handed = Boolean(mine?.version);
+  // التسليم الأول يظهر نموذجه مباشرة، وإعادة التسليم تُفتح بزر.
+  const form = can && (!handed || open);
 
   return (
-    <section className="group no-print">
-      <h2>{t('mySolution')}</h2>
+    <section className="b-card b-solution no-print">
+      <header className="b-card-head">
+        <h2>{t('bYourSolution')}</h2>
+        <span className={handed ? 'b-pill is-green' : 'b-pill'}>{t(handed ? 'bHandedState' : 'bNotHandedYet')}</span>
+      </header>
       <Status loading={all.loading} error={all.error} />
-      {latest && <div className="card pad"><SubmissionView submission={latest} /></div>}
+      {latest && <div className="b-last"><SubmissionView submission={latest} /></div>}
       {older.length > 0 && <details className="group">
         <summary><span>{t('earlierVersions')} (<bdi>{older.length}</bdi>)</span><ChevronDown size={20} aria-hidden /></summary>
-        <div className="card pad">{older.map((s) => <SubmissionView key={s.id} submission={s} />)}</div>
+        <div className="b-last">{older.map((s) => <SubmissionView key={s.id} submission={s} />)}</div>
       </details>}
-      {!mine?.version && <p className="muted">{t('reviewNeeded')}</p>}
-      {can ? <button className="btn primary" disabled={disabled} onClick={() => setOpen(true)}><Upload size={18} aria-hidden />{t(mine?.version ? 'resubmit' : 'submitSolution')}</button>
-        : Boolean(mine?.version) && task.noResubmit && mine?.status !== 'done' && <p className="muted">{t('noResubmit')}</p>}
-      {open && <SubmitDialog task={task} mine={mine} onClose={() => setOpen(false)} />}
+      {can && handed && !open && <button className="btn primary b-resubmit" disabled={disabled} onClick={() => setOpen(true)}><Upload size={18} aria-hidden />{t('resubmit')}</button>}
+      {!can && handed && task.noResubmit && mine?.status !== 'done' && <p className="muted">{t('noResubmit')}</p>}
+      {form && <SubmitForm task={task} mine={mine} disabled={disabled} onDone={() => setOpen(false)} />}
     </section>
   );
 }
 
-function SubmitDialog({ task, mine, onClose }: { task: Task; mine?: TaskResponse; onClose(): void }) {
+/** منطقة سحب وإفلات للملفات: ترفع كل ملف إلى Cloudinary وتعيد رابطه. */
+function DropZone({ count, onUploaded, onBusy }: { count: number; onUploaded(url: string, name: string): void; onBusy(busy: boolean): void }) {
+  const { demo } = useBackend();
+  const { t } = usePrefs();
+  const { run } = useFeedback();
+  const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
+  const [percent, setPercent] = useState<number | null>(null);
+  if (demo || !uploadsReady) return <p className="muted">{t('errUploadConfig')}</p>;
+  const take = async (files: FileList | null) => {
+    for (const file of Array.from(files ?? []).slice(0, Math.max(0, 6 - count))) {
+      setPercent(0); onBusy(true);
+      await run(async () => onUploaded(await upload(file, setPercent), file.name));
+      setPercent(null); onBusy(false);
+    }
+  };
+  return (
+    <div className={over ? 'b-drop is-over' : 'b-drop'} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+      onDrop={(e) => { e.preventDefault(); setOver(false); void take(e.dataTransfer.files); }}>
+      <span className="b-drop-ico"><Upload size={24} aria-hidden /></span>
+      <strong>{percent === null ? t('bDropTitle') : `${t('uploading')} ${percent}%`}</strong>
+      <button type="button" className="text-btn" disabled={percent !== null || count >= 6} onClick={() => input.current?.click()}>{t('bDropPick').replace('{n}', String(limitsMB.image))}</button>
+      <input ref={input} type="file" multiple hidden accept="image/*,application/pdf" onChange={(e) => { void take(e.currentTarget.files); e.currentTarget.value = ''; }} />
+      {percent !== null && <progress max={100} value={percent} />}
+    </div>
+  );
+}
+
+function SubmitForm({ task, mine, disabled, onDone }: { task: Task; mine?: TaskResponse; disabled: boolean; onDone(): void }) {
   const { t } = usePrefs();
   const { run, toast } = useFeedback();
   const { submit } = useTaskActions();
@@ -47,42 +80,44 @@ function SubmitDialog({ task, mine, onClose }: { task: Task; mine?: TaskResponse
     const empty = { text: '', link: '', urls: [] as string[], names: [] as string[] };
     try { return { ...empty, ...JSON.parse(localStorage.getItem(key) ?? '{}') as Partial<typeof empty> }; } catch { return empty; }
   });
-  const change = (next: Partial<typeof draft>) => setDraft((old) => {
-    const value = { ...old, ...next };
-    try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* التخزين غير متاح */ }
-    return value;
-  });
+  const keep = (value: typeof draft) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* التخزين غير متاح */ } return value; };
+  const change = (next: Partial<typeof draft>) => setDraft((old) => keep({ ...old, ...next }));
   const [uploading, setUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
 
   const save = async () => {
     const link = draft.link.trim() ? safeUrl(draft.link) : '';
     if (draft.link.trim() && !link) { toast('errUrl', true); return; }
     const text = draft.text.trim();
     if (!text && !link && !draft.urls.length) { toast('emptySolution', true); return; }
+    setBusy(true);
     if (await run(() => submit(task, mine, { text, link, urls: draft.urls, names: draft.names }), 'handedIn')) {
       try { localStorage.removeItem(key); } catch { /* التخزين غير متاح */ }
-      onClose();
+      setDraft({ text: '', link: '', urls: [], names: [] });
+      onDone();
     }
+    setBusy(false);
   };
 
   return (
-    <Dialog title={t(mine?.version ? 'resubmit' : 'submitSolution')} onClose={onClose}>
+    <form className="b-submit" onSubmit={(e) => { e.preventDefault(); if (!busy && !uploading && !disabled) void save(); }}>
       {task.noResubmit && <p className="notice">{t('oneSubmit')}</p>}
-      <Form onSubmit={save} submitLabel={t('submitSolution')} disabled={uploading}>
-        <Field label={t('solutionText')}><textarea rows={5} maxLength={5000} dir="auto" value={draft.text} onChange={(e) => change({ text: e.target.value })} /></Field>
-        <Field label={t('solutionLink')} hint={t('optional')}><input type="url" dir="ltr" maxLength={500} value={draft.link} onChange={(e) => change({ link: e.target.value })} /></Field>
-        {draft.urls.length > 0 && <ul className="attach-list">{draft.urls.map((url, i) => (
-          <li key={url}><bdi>{draft.names[i]}</bdi>
-            <button type="button" className="icon-btn plain danger" aria-label={`${t('removeLink')}: ${draft.names[i]}`}
-              onClick={() => change({ urls: draft.urls.filter((_, n) => n !== i), names: draft.names.filter((_, n) => n !== i) })}><Trash2 size={16} aria-hidden /></button></li>
-        ))}</ul>}
-        {draft.urls.length < 6 && <UploadField label={t('addFile')} accept="image/*,application/pdf" onBusy={setUploading}
-          onUploaded={(url, name) => setDraft((old) => {
-            const value = { ...old, urls: [...old.urls, url], names: [...old.names, name.slice(0, 120)] };
-            try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* التخزين غير متاح */ }
-            return value;
-          })} />}
-      </Form>
-    </Dialog>
+      <DropZone count={draft.urls.length} onBusy={setUploading}
+        onUploaded={(url, name) => setDraft((old) => keep({ ...old, urls: [...old.urls, url], names: [...old.names, name.slice(0, 120)] }))} />
+      {draft.urls.length > 0 && <ul className="b-files">{draft.urls.map((url, i) => (
+        <li key={url}>
+          <span className="b-file-ico">{/\.pdf($|\?)/i.test(url) ? <FileText size={20} aria-hidden /> : <FileImage size={20} aria-hidden />}</span>
+          <b><bdi>{draft.names[i]}</bdi></b>
+          <button type="button" className="icon-btn plain danger" aria-label={`${t('removeLink')}: ${draft.names[i]}`}
+            onClick={() => change({ urls: draft.urls.filter((_, n) => n !== i), names: draft.names.filter((_, n) => n !== i) })}><Trash2 size={16} aria-hidden /></button>
+        </li>
+      ))}</ul>}
+      <Field label={t('bNoteForAdmin')} hint={t('optional')}><textarea rows={4} maxLength={5000} dir="auto" placeholder={t('bNotePlaceholder')} value={draft.text} onChange={(e) => change({ text: e.target.value })} /></Field>
+      <Field label={t('solutionLink')} hint={t('optional')}><input type="url" dir="ltr" maxLength={500} value={draft.link} onChange={(e) => change({ link: e.target.value })} /></Field>
+      <div className="b-submit-foot">
+        <button className="btn primary" disabled={busy || uploading || disabled} aria-busy={busy}>{t(mine?.version ? 'resubmit' : 'bSubmitSolution')}</button>
+        <small>{t('bEditBeforeReview')}</small>
+      </div>
+    </form>
   );
 }

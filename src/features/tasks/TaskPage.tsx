@@ -6,11 +6,11 @@ import { useCollection, useDoc, useSession, useStore } from '../../data/context'
 import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
 import type { Comment, Item, Profile, Quiz, ResponseStatus, Task, TaskResponse } from '../../data/types';
-import { formatDay, formatShort, today } from '../../lib/dates';
+import { formatDay, formatShort, relativeDay, toKey, today } from '../../lib/dates';
 import { memberOptions, viewStatus } from '../../lib/tasks';
 import { itemKind, safeUrl } from '../../lib/video';
 import { useFeedback } from '../../ui/feedback';
-import { Avatar, BackLink, Dialog, Empty, Status } from '../../ui/kit';
+import { Avatar, BackLink, Dialog, Empty, PageHead, Status } from '../../ui/kit';
 import ShareButton from '../chat/ShareButton';
 import AskAiButton from '../ai/AskAi';
 import { joinContext } from '../../lib/ai';
@@ -26,6 +26,7 @@ import { useStamp } from './Submissions';
 import { PriorityTag, priorityKeys, StatusTag } from './tags';
 import TaskForm from './TaskForm';
 import Tracking from './Tracking';
+import { Deadline, Peers, StageList, useLeft, useNow } from './TaskParts';
 import { useTasks } from './useTasks';
 
 export default function TaskPage({ personal = false }: { personal?: boolean }) {
@@ -95,10 +96,20 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
   info.push([t('priority'), t(priorityKeys[task.priority ?? 'normal'])]);
   info.push([t('createdOn'), formatShort(task.createdAt, lang)]);
 
+  const subject = subjects.nameOf(task.subjectId);
+  const now = useNow(!task.cancelled);
+  const left = useLeft(task, now);
+  const createdDay = toKey(new Date(task.createdAt || Date.now()));
+  const since = relativeDay(createdDay, today(), lang);
+  const audience = task.personal ? t('personal') : task.audience.includes('all') ? t('bAudAll') : t('bAudSome');
+
   return (
     <>
-      <div className="topbar">
-        <BackLink to="/tasks" />
+      <PageHead title={task.title}>
+        <p>{[subject, !task.personal && `${t('bPublished')} ${since}`, `${t('bDueAt')} ${formatDay(task.dueDate, lang)}`].filter(Boolean).join(' · ')}</p>
+      </PageHead>
+      <nav className="b-crumbs" aria-label={t('tasks')}>
+        <Link to="/tasks">{t('tasks')}</Link><span aria-hidden>/</span><span aria-current="page">{task.title}</span>
         <div className="tools">
           {!task.personal && !task.cancelled && <ShareButton to={`/tasks/${task.id}`} title={task.title} />}
           {manage && <>
@@ -107,48 +118,48 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
             <button className="icon-btn danger" onClick={askDelete} aria-label={t('delete')}><Trash2 size={18} aria-hidden /></button>
           </>}
         </div>
-      </div>
-      <div className="task-page">
+      </nav>
+      <div className="task-page b-taskpage">
         <div className="task-head">
-          <header className="group">
-            <h1>{task.title}</h1>
-            <p className="meta">
-              <span className={`subject-dot tone-${subjects.tone(task.subjectId)}`}>{subjects.nameOf(task.subjectId)}</span>
-              <span className="tag day-tag">{t('dueDate')}: {formatDay(task.dueDate, lang)}</span>
+          <section className="b-card b-need">
+            <p className="b-tags">
+              <span className={`b-chip-subject tone-${subjects.tone(task.subjectId)}`}>{subject}</span>
+              {!task.cancelled && <span className={left.over ? 'b-chip-due is-late' : left.soon ? 'b-chip-due is-soon' : 'b-chip-due'}>{left.text}</span>}
+              <span className="b-chip-plain">{audience}</span>
               <PriorityTag priority={task.priority} />
-              {task.personal && <span className="tag">{t('personal')}</span>}
-              {task.seriesId && <span className="tag">{t('recurring')}</span>}
+              {task.seriesId && <span className="b-chip-plain">{t('recurring')}</span>}
             </p>
-          </header>
-          {!task.cancelled && <AskAiButton label={t('aiAsk')} suggestions={['aiTaskPlan', 'aiExplain', 'aiSteps']} context={joinContext([`مهمة: ${task.title}`, `المادة: ${subjects.nameOf(task.subjectId)}`, `موعد التسليم: ${task.dueDate}`, task.details, task.criteria && `المعايير: ${task.criteria}`])} />}
-          {task.cancelled && <p className="notice">{t('cancelledNote')}</p>}
-          {task.details && <p className="card pad pre" dir="auto">{task.details}</p>}
-          {task.criteria && <section className="group"><h2>{t('criteria')}</h2><p className="card pad pre" dir="auto">{task.criteria}</p></section>}
-          {(links.length > 0 || item.data || quiz.data) && <section className="group">
-            <h2>{t('attachments')}</h2>
-            <ul className="card">
-              {item.data && <li><Link to={`/subjects/${item.data.subjectId}/items/${item.data.id}`} className="row link"><span className="tile small"><KindIcon kind={itemKind(item.data.url)} size={18} /></span><span className="row-main"><strong>{item.data.title}</strong></span></Link></li>}
-              {quiz.data && <li><Link to={`/quizzes/${quiz.data.id}`} className="row link"><span className="tile small"><ClipboardList size={18} aria-hidden /></span><span className="row-main"><strong>{quiz.data.title}</strong></span></Link></li>}
+            <h2>{t('bRequired')}</h2>
+            {task.cancelled && <p className="notice">{t('cancelledNote')}</p>}
+            {task.details ? <p className="pre b-text" dir="auto">{task.details}</p> : !task.criteria && <p className="muted">{t('bNoDetails')}</p>}
+            {task.criteria && <><h3>{t('criteria')}</h3><p className="pre b-text" dir="auto">{task.criteria}</p></>}
+            {(links.length > 0 || item.data || quiz.data) && <ul className="b-attach">
+              {item.data && <li><Link to={`/subjects/${item.data.subjectId}/items/${item.data.id}`} className="b-file"><span className="b-file-ico"><KindIcon kind={itemKind(item.data.url)} size={20} /></span><span><b>{item.data.title}</b></span><span className="b-open">{t('bOpen')}</span></Link></li>}
+              {quiz.data && <li><Link to={`/quizzes/${quiz.data.id}`} className="b-file"><span className="b-file-ico"><ClipboardList size={20} aria-hidden /></span><span><b>{quiz.data.title}</b></span><span className="b-open">{t('bOpen')}</span></Link></li>}
               {links.map((a, i) => {
                 const url = safeUrl(a.url);
                 const host = new URL(url).hostname;
-                return <li key={`${a.url}-${i}`}><ViewLink url={url} name={a.name} className="row link">
-                  <span className="tile small"><ExternalLink size={18} aria-hidden /></span>
-                  <span className="row-main"><strong><bdi>{a.name}</bdi></strong>{a.name !== host && <span className="meta"><bdi dir="ltr">{host}</bdi></span>}</span>
+                return <li key={`${a.url}-${i}`}><ViewLink url={url} name={a.name} className="b-file">
+                  <span className="b-file-ico"><ExternalLink size={20} aria-hidden /></span>
+                  <span><b><bdi>{a.name}</bdi></b>{a.name !== host && <small><bdi dir="ltr">{host}</bdi></small>}</span><span className="b-open">{t('bOpen')}</span>
                 </ViewLink></li>;
               })}
-            </ul>
-          </section>}
+            </ul>}
+            {!task.cancelled && <AskAiButton label={t('aiAsk')} suggestions={['aiTaskPlan', 'aiExplain', 'aiSteps']} context={joinContext([`مهمة: ${task.title}`, `المادة: ${subject}`, `موعد التسليم: ${task.dueDate}`, task.details, task.criteria && `المعايير: ${task.criteria}`])} />}
+          </section>
+          {assigned && task.review && !task.personal && !task.cancelled && <SubmissionBox task={task} mine={mine} disabled={responses.loading} />}
         </div>
 
         <div className="task-side">
+          {!task.cancelled && mine?.status !== 'done' && <Deadline task={task} />}
           {rules3 && assigned && !task.cancelled && mine?.status !== 'done' && (
             <button type="button" className="btn tonal no-print" onClick={() => setPlanning(true)}><CalendarPlus size={18} aria-hidden />{t('planForTask')}</button>
           )}
           {planning && <SessionForm preset={{ taskId: task.id, subjectId: task.subjectId, goal: task.title.slice(0, 200) }} onClose={() => setPlanning(false)} />}
           {assigned && !task.cancelled && (
-            <section className="group no-print">
-              <div className="group-head"><h2>{t('myStatus')}</h2>{!responses.loading && <StatusTag status={view} />}</div>
+            <section className="b-card b-status no-print">
+              <h2>{t('myStatus')}</h2>
+              {!task.personal && <StageList task={task} mine={mine} view={view} since={since} />}
               {task.personal ? (
                 <button className={mine ? 'btn tonal' : 'btn primary'} aria-pressed={Boolean(mine)} onClick={() => respond('done')}>{t(mine ? 'undo' : 'markDone')}</button>
               ) : options.reply && (
@@ -161,13 +172,13 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
               )}
             </section>
           )}
-          {assigned && task.review && !task.personal && <SubmissionBox task={task} mine={mine} disabled={responses.loading} />}
-          <section className="group">
+          <section className="b-card">
             <h2>{t('taskInfo')}</h2>
-            <dl className="card info">{info.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><bdi>{v}</bdi></dd></div>)}</dl>
+            <dl className="info b-info">{info.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><bdi>{v}</bdi></dd></div>)}</dl>
           </section>
-          {!task.personal && !lead && <section className="group">
-            <h2>{t('replies')}</h2>
+          {!task.personal && !responses.loading && !profiles.loading && members.length > 0 && <Peers members={members} responses={responses.data} />}
+          {!task.personal && !lead && <details className="group b-replies">
+            <summary><span>{t('replies')}</span><ChevronDown size={20} aria-hidden /></summary>
             <Status loading={responses.loading || profiles.loading} error={responses.error ?? profiles.error} />
             {!responses.loading && members.length > 0 && <ul className="card">
               {members.map((m) => (
@@ -177,7 +188,7 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
                 </li>
               ))}
             </ul>}
-          </section>}
+          </details>}
         </div>
 
         {!task.personal && <div className="task-talk">
