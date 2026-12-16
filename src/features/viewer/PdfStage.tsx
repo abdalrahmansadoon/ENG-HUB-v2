@@ -72,6 +72,37 @@ function Page({ doc, n, width, ratio, root }: { doc: PDFDocumentProxy; n: number
   </div>;
 }
 
+/** مصغّر صفحة في الشريط الجانبي: يُرسم عند اقترابه من الظهور فقط. */
+function Thumb({ doc, n, ratio, root, here, onPick }: { doc: PDFDocumentProxy; n: number; ratio: number; root: HTMLElement | null; here: boolean; onPick(): void }) {
+  const box = useRef<HTMLButtonElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [near, setNear] = useState(n <= 6);
+  const W = 150;
+  useEffect(() => {
+    const el = box.current;
+    if (!el || !root) return;
+    const watch = new IntersectionObserver(([e]) => { if (e.isIntersecting) setNear(true); }, { root, rootMargin: '400px 0px' });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [root]);
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el || !near) return;
+    let gone = false;
+    let task: { cancel(): void; promise: Promise<unknown> } | null = null;
+    void doc.getPage(n).then((page) => {
+      if (gone) return;
+      const base = page.getViewport({ scale: 1 });
+      const viewport = page.getViewport({ scale: (W / base.width) * 1.5 });
+      el.width = viewport.width; el.height = viewport.height;
+      task = page.render({ canvas: el, viewport });
+      task.promise.catch(() => { /* أُلغي */ });
+    });
+    return () => { gone = true; task?.cancel(); };
+  }, [doc, n, near]);
+  return <button ref={box} type="button" className="vw-thumb" aria-current={here ? 'page' : undefined} aria-label={`${n}`} onClick={onPick} style={{ blockSize: W * ratio }}><canvas ref={canvas} style={{ inlineSize: W, blockSize: W * ratio }} /></button>;
+}
+
 /** PDF صفحة تحت صفحة بتكبير وانتقال لصفحة. يفشل بهدوء (onFail) إن منع المصدر قراءته، فيعرض الأب بديلاً. */
 export default function PdfStage({ url, onFail }: { url: string; onFail(): void }) {
   const { t } = usePrefs();
@@ -80,6 +111,7 @@ export default function PdfStage({ url, onFail }: { url: string; onFail(): void 
   const [zoom, setZoom] = useState(1);
   const [page, setPage] = useState(1);
   const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [side, setSide] = useState<HTMLElement | null>(null);
   const [fit, setFit] = useState(0);
   useEffect(() => {
     let gone = false;
@@ -124,8 +156,14 @@ export default function PdfStage({ url, onFail }: { url: string; onFail(): void 
           <span>/ <bdi>{doc.numPages}</bdi></span>
         </label>
       </div>
-      <div className="vw-pages" ref={setBox} onScroll={current} tabIndex={0} aria-label={t('viewPages')}>
-        {Array.from({ length: doc.numPages }, (_, i) => <Page key={i} doc={doc} n={i + 1} width={width} ratio={ratio} root={box} />)}
+      <div className="vw-split">
+        <div className="vw-pages" ref={setBox} onScroll={current} tabIndex={0} aria-label={t('viewPages')}>
+          {Array.from({ length: doc.numPages }, (_, i) => <Page key={i} doc={doc} n={i + 1} width={width} ratio={ratio} root={box} />)}
+        </div>
+        <aside className="vw-thumbs" ref={setSide} aria-label={t('rcPages')}>
+          <p className="mono">{t('rcPages')}</p>
+          {Array.from({ length: doc.numPages }, (_, i) => <Thumb key={i} doc={doc} n={i + 1} ratio={ratio} root={side} here={page === i + 1} onPick={() => { setPage(i + 1); jump(i + 1); }} />)}
+        </aside>
       </div>
     </div>
   );

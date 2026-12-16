@@ -723,6 +723,17 @@ const dict = {
   cPinChat: ['تثبيت المحادثة', 'Pin chat'],
   cUnpinChat: ['إلغاء تثبيتها', 'Unpin chat'],
   cMuteHint: ['لا تُحسب في شارة الشات', 'Left out of the chat badge'],
+  // المجموعة C: المقررات والمحاضرة والملفات والبحث والعارض
+  rcCount: ['مقررات', 'courses'], rcFilter: ['تصفية المقررات', 'Filter courses'], rcAllSubjects: ['كل المقررات', 'All courses'], rcActive: ['قيد الدراسة', 'In progress'], rcDone: ['مكتمل', 'Completed'],
+  rcLecture: ['المحاضرة', 'Lecture'], rcAllDone: ['أنهيت كل المحاضرات', 'All lectures done'],
+  rcLeft: ['متبقّي', 'Left'], rcMinutes: ['دقيقة', 'min'], rcCompleted: ['مكتملة', 'Completed'], rcWatching: ['قيد المشاهدة', 'Watching'], rcCrumbs: ['مسار التنقل', 'Breadcrumb'],
+  rcContinue: ['تابع المحاضرة', 'Continue lecture'], rcYourProgress: ['تقدمك', 'Your progress'], rcLectures: ['محاضرات', 'lectures'], rcLatestQuiz: ['أحدث اختبار', 'Latest quiz'], rcTakeQuiz: ['حل الاختبار', 'Take the quiz'],
+  rcWatched: ['شاهدت', 'Watched to'], rcCourseContent: ['محتوى المقرر', 'Course content'], rcLectureFiles: ['ملفات المحاضرة', 'Lecture files'], rcAskLecture: ['اسأل نبراس عن هذه المحاضرة', 'Ask Nibras about this lecture'],
+  rcPrevLecture: ['المحاضرة السابقة', 'Previous lecture'], rcNextLecture: ['التالية', 'Next'],
+  rcFilesTitle: ['مكتبة الملفات', 'File library'], rcFilesSub: ['كل ملفات الدفعة في مكان واحد', 'All class files in one place'], rcFile: ['ملفاً', 'files'], rcAllFiles: ['الكل', 'All'],
+  rcKeyMove: ['للتنقل', 'move'], rcKeyOpen: ['للفتح', 'open'],
+  rcPages: ['الصفحات', 'Pages'],
+  rcLatestFiles: ['أحدث الملفات', 'Latest files'], rcAll: ['الكل', 'All'], rcStaff: ['المحاضرون', 'Lecturers'],
   // المجموعة A: الهيكل والرئيسية
   aNavFiles: ['الملفات', 'Files'], aNavSubjects: ['المقررات', 'Courses'], aNavChat: ['الدردشة', 'Chat'], aNavStudy: ['المذاكرة وغرفها', 'Study and rooms'], aNavAi: ['نبراس · المساعد الذكي', 'Nibras · AI assistant'],
   aRailOpen: ['فتح الشريط الجانبي', 'Expand the sidebar'], aRailClose: ['طي الشريط الجانبي', 'Collapse the sidebar'], aTools: ['أدوات الصفحة', 'Page tools'],

@@ -1,7 +1,4 @@
-import { Search } from '../../ui/brandIcons';
-import { Link } from 'react-router-dom';
-import { SubjectIcon } from '../../ui/icons';
-import { toneOf } from '../../ui/tone';
+import { NIcon, Search } from '../../ui/brandIcons';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useCollection, useSession } from '../../data/context';
@@ -57,53 +54,38 @@ export default function FilesPage() {
     return words.every((w) => text.includes(w));
   });
 
-  // بلا مادة ولا بحث ولا مرشح: بطاقة لكل مادة فيها ملفات، والنقر يفتح ملفاتها
-  const overview = !subjectId && !term && !type && !words.length;
-  const counts = new Map<string, number>();
-  for (const f of all) counts.set(f.subjectId, (counts.get(f.subjectId) ?? 0) + 1);
-  const withFiles = subjects.data.filter((s) => counts.has(s.id));
   const pick = subjects.data.find((s) => s.id === subjectId);
 
   return (
     <>
-      <PageHead title={pick ? subjects.label(pick) : t('files')} />
-      <label className="search">
-        <Search size={20} aria-hidden />
-        <input type="search" aria-label={t('searchFiles')} placeholder={t('searchFiles')} value={query} onChange={(e) => { setQuery(e.target.value); setCount(PAGE); }} />
-      </label>
-      <div className="filters">
-        <Select aria-label={t('subject')} value={subjectId} onChange={(e) => set('subject', e.target.value)}>
-          <option value="">{t('allSubjects')}</option>
-          {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-        </Select>
-        <Select aria-label={t('fileKind')} value={type} onChange={(e) => set('type', e.target.value)}>
-          <option value="">{t('allKinds')}</option>
-          {libraryTypes.map((x) => <option key={x} value={x}>{t(fileTypeKeys[x])}</option>)}
-        </Select>
-        {usedTerms.length > 1 && <Select aria-label={t('studyTerm')} value={term} onChange={(e) => set('term', e.target.value)}>
-          <option value="">{t('allTerms')}</option>
-          {usedTerms.map((x) => <option key={x} value={x}>{termLabel(x)}</option>)}
-        </Select>}
+      <PageHead title={pick ? subjects.label(pick) : t('rcFilesTitle')}><p>{t('rcFilesSub')} · <bdi>{all.length}</bdi> {t('rcFile')}</p></PageHead>
+      <div className="c-toolbar">
+        <div className="c-chips" role="group" aria-label={t('fileKind')}>
+          <button type="button" aria-pressed={!type} onClick={() => set('type', '')}>{t('rcAllFiles')}</button>
+          {libraryTypes.map((x) => <button key={x} type="button" aria-pressed={type === x} onClick={() => set('type', x)}>{t(fileTypeKeys[x])}</button>)}
+        </div>
+        <label className="search c-search">
+          <Search size={20} aria-hidden />
+          <input type="search" aria-label={t('searchFiles')} placeholder={t('searchFiles')} value={query} onChange={(e) => { setQuery(e.target.value); setCount(PAGE); }} />
+        </label>
+        <div className="filters">
+          <Select aria-label={t('subject')} value={subjectId} onChange={(e) => set('subject', e.target.value)}>
+            <option value="">{t('allSubjects')}</option>
+            {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
+          </Select>
+          {usedTerms.length > 1 && <Select aria-label={t('studyTerm')} value={term} onChange={(e) => set('term', e.target.value)}>
+            <option value="">{t('allTerms')}</option>
+            {usedTerms.map((x) => <option key={x} value={x}>{termLabel(x)}</option>)}
+          </Select>}
+        </div>
       </div>
       <Status loading={loading} error={error} />
-      {!loading && !error && overview && withFiles.length > 0 && (
-        <ul className="subjects">{withFiles.map((s) => (
-          <li key={s.id}>
-            <Link to={`?subject=${s.id}`} replace className={`card course tone-${toneOf(s.order)}`}>
-              <span className="course-top"><span className="oct"><SubjectIcon name={s.icon} size={26} /></span><bdi className="course-pct mono" dir="ltr">{counts.get(s.id)}</bdi></span>
-              <strong dir="auto">{subjects.label(s)}</strong>
-              <span className="note">{t('filesWord')}</span>
-            </Link>
-          </li>
-        ))}</ul>
-      )}
-      {!loading && !error && overview && withFiles.length > 0 && <p className="muted">{t('videosNotFiles')}</p>}
-      {!loading && !error && (!overview || !withFiles.length) && <>
-        {subjectId && <button type="button" className="text-btn" onClick={() => set('subject', '')}>{t('allSubjects')}</button>}
-        <p className="muted" role="status">{t('fileCount')}: <bdi>{shown.length}</bdi></p>
+      {!loading && !error && <>
+        <p className="c-sr" role="status">{t('fileCount')}: {shown.length}</p>
         {!shown.length && <Empty title={t(all.length ? 'noMatches' : 'noFiles')}>{!all.length && <span>{t(can('content') ? 'noFilesAdmin' : 'noFilesStudent')}</span>}</Empty>}
         {shown.length > 0 && <ul className="file-grid">{shown.slice(0, count).map((f) => <FileRow key={f.id} file={f} subject={subjects.nameOf(f.subjectId)} tone={subjects.tone(f.subjectId)} />)}</ul>}
         {shown.length > count && <button type="button" className="btn block" onClick={() => setCount(count + PAGE)}>{t('showMore')}</button>}
+        <p className="c-info"><NIcon name="info" size={20} aria-hidden />{t('videosNotFiles')}</p>
       </>}
     </>
   );

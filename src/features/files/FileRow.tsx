@@ -15,13 +15,13 @@ export const fileTypeKeys: Record<FileType, Key> = { pdf: 'ftPdf', image: 'ftIma
 const sourceKeys: Record<LibraryFile['source'], Key> = { item: 'srcItem', attachment: 'srcLecture', quiz: 'srcQuiz', task: 'srcTask' };
 
 /** صف ملف: يفتح تفاصيله ومعاينته وأفعاله. */
-export default function FileRow({ file, subject, tone }: { file: LibraryFile; subject?: string; tone?: number }) {
+export default function FileRow({ file, subject }: { file: LibraryFile; subject?: string; tone?: number }) {
   const { t, lang } = usePrefs();
   const [open, setOpen] = useState(false);
   const Icon = fileIcons[file.type];
   return (
     <li>
-      <button type="button" className={`file-card ${tone ? `tone-${tone}` : ''}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <button type="button" className={`file-card is-${file.type}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <span className="fc-thumb"><Icon size={40} aria-hidden /></span>
         <strong dir="auto">{file.name}</strong>
         <span className="note" dir="auto">{subject || file.from}</span>

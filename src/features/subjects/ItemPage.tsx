@@ -1,18 +1,21 @@
-import { Check, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, NotebookPen, Pencil, Trash2 } from '../../ui/brandIcons';
+import { Check, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, FileText, NotebookPen, Pencil, Trash2 } from '../../ui/brandIcons';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useDoc, useSession, useStore } from '../../data/context';
+import { useCollection, useDoc, useSession, useStore } from '../../data/context';
 import { useLog } from '../../data/log';
 import { NOW } from '../../data/store';
 import type { Item, Progress, Subject } from '../../data/types';
 import { collectFiles } from '../../lib/files';
+import { byLecture } from '../../lib/lectures';
+import AskAiButton from '../ai/AskAi';
+import { fileTypeKeys } from '../files/FileRow';
 import { partsOf } from '../../lib/lectures';
 import { loadPlayer, savePlayer } from '../../lib/playerPrefs';
-import { isVimeo, itemKind, resolveMedia } from '../../lib/video';
+import { isVimeo, resolveMedia } from '../../lib/video';
 import { lecturePercent, partPercent, REQUIRED_DEFAULT, resumeAt, timeText } from '../../lib/watch';
 import { isYouTube } from '../../lib/youtube';
 import { useFeedback } from '../../ui/feedback';
-import { Avatar, BackLink, Empty, Status } from '../../ui/kit';
+import { BackLink, Empty, PageHead, Status } from '../../ui/kit';
 import ShareButton from '../chat/ShareButton';
 import { usePrefs } from '../../ui/prefs';
 import FileRow from '../files/FileRow';
@@ -43,7 +46,7 @@ export default function ItemPage() {
 function ItemView({ item }: { item: Item }) {
   const store = useStore();
   const navigate = useNavigate();
-  const { user, can, rules3, rules4, rules4Old } = useSession();
+  const { user, can, rules3, rules4, rules4Old, rules11 } = useSession();
   const editor = can('content', item.subjectId);
   const notes = useNotes();
   const control = useRef<PlayerControl | null>(null);
@@ -61,6 +64,9 @@ function ItemView({ item }: { item: Item }) {
   const [editing, setEditing] = useState(false);
   const [autoNext, setAutoNext] = useState(() => loadPlayer().autoNext);
   const [autoPlay, setAutoPlay] = useState('');
+  const siblings = useCollection<Item>('items', { where: ['subjectId', '==', item.subjectId] });
+  const allProgress = useCollection<Progress>(`users/${user.uid}/progress`);
+  const [panel, setPanel] = useState<'notes' | 'chapters' | 'about' | 'files' | ''>('');
 
   const parts = partsOf(item);
   // دون اختيار صريح: آخر جزء شوهد، ويثبت الاختيار فلا يقفز أثناء المشاهدة.
@@ -97,6 +103,21 @@ function ItemView({ item }: { item: Item }) {
   const viaTasks = new Set(linked.map((x) => x.quizId));
   const related = quizzes.data.filter((q) => q.itemIds?.includes(item.id) || viaTasks.has(q.id));
   const back = `/subjects/${item.subjectId}?tab=${item.category}`;
+  // ترقيم تسلسلي بترتيب العرض كما في سجل المقرر
+  const lecs = siblings.data.filter((i) => i.category === 'lectures').sort(byLecture);
+  const doneIds = new Set(allProgress.data.map((p) => p.id));
+  const isLecture = item.category === 'lectures';
+  const at = lecs.findIndex((i) => i.id === item.id);
+  const lectureNo = at >= 0 ? at + 1 : item.number ?? 0;
+  const prevLec = at > 0 ? lecs[at - 1] : undefined;
+  const nextLec = at >= 0 ? lecs[at + 1] : undefined;
+  const lecPath = (id: string) => `/subjects/${item.subjectId}/items/${id}`;
+  const durOf = (w?: { parts: Record<string, { dur: number }> }) => Object.values(w?.parts ?? {}).reduce((n, p) => n + p.dur, 0);
+  const minutes = Math.round(durOf(watch) / 60);
+  const watchedAt = part ? Math.round(watch.parts[part.id]?.pos ?? 0) : 0;
+  const noteTools = rules3 && rules11;
+  const avail = ([noteTools && 'notes', Boolean(data.chapters?.length) && 'chapters', Boolean(data.description) && 'about', files.length > 0 && 'files'].filter(Boolean)) as ('notes' | 'chapters' | 'about' | 'files')[];
+  const shownPanel = avail.includes(panel as never) ? panel : avail[0];
 
   return (
     <>
@@ -112,15 +133,9 @@ function ItemView({ item }: { item: Item }) {
           </>}
         </div>
       </div>
-      <header className={`lecture-head tone-${subjects.tone(data.subjectId)}`}>
-        {data.number ? <span className="oct large lec-no"><b className="mono"><bdi>{data.number}</bdi></b></span> : null}
-        <div><h1 dir="auto">{data.title}</h1>
-        <p className="meta">
-          <span className={`subject-dot tone-${subjects.tone(data.subjectId)}`}>{subjects.nameOf(data.subjectId)}</span>
-          {data.number ? <span>{t('lectureNo')} <bdi>{data.number}</bdi></span> : <span>{t(`kind_${itemKind(data.url)}`)}</span>}
-          {lecturer ? <span className="lecturer-tag"><Avatar name={lecturer.name} url={lecturer.photo} size="small" /><bdi>{lecturer.name}</bdi></span> : data.group && <span>{data.group}</span>}
-        </p></div>
-      </header>
+      <PageHead title={isLecture && lectureNo ? `${t('rcLecture')} ${lectureNo} · ${data.title}` : data.title}>
+        <p dir="auto">{subjects.nameOf(data.subjectId)}{minutes > 0 && <> · <bdi>{minutes}</bdi> {t('rcMinutes')}</>}{watchedAt > 0 && <> · {t('rcWatched')} <bdi dir="ltr">{timeText(watchedAt)}</bdi></>}{lecturer ? <> · <bdi>{lecturer.name}</bdi></> : data.group && <> · {data.group}</>}</p>
+      </PageHead>
 
       <div className="lecture-layout">
       <div className="lecture-video">
@@ -134,7 +149,23 @@ function ItemView({ item }: { item: Item }) {
       {media && !playable && <ViewLink className="btn primary block" url={media.src} name={data.title}><ExternalLink size={18} aria-hidden />{t(viewKind(media.src) === 'other' ? 'openLink' : 'viewInApp')}</ViewLink>}
       </div>
       <div className="lecture-side">
-      <LectureTools item={item} control={control} />
+      {lecs.length > 0 && (
+        <section className="c-card">
+          <h2>{t('rcCourseContent')}</h2>
+          <ol className="c-toc">{lecs.map((i, n) => (
+            <li key={i.id}><Link to={lecPath(i.id)} className={i.id === item.id ? 'is-here' : undefined} aria-current={i.id === item.id ? 'page' : undefined}>
+              <b className="mono">{String(n + 1).padStart(2, '0')}</b><span dir="auto">{i.title}</span>{doneIds.has(i.id) && <Check size={18} aria-label={t('studied')} />}
+            </Link></li>
+          ))}</ol>
+        </section>
+      )}
+      {files.length > 0 && (
+        <section className="c-card">
+          <h2>{t('rcLectureFiles')}</h2>
+          <ul>{files.map((f, n) => <li key={f.id}><ViewLink url={f.url} name={f.name} className="c-mini"><span className={`c-mini-ic${n % 2 ? ' is-cyan' : ''}`}><FileText size={20} aria-hidden /></span><span><strong dir="auto">{f.name}</strong><small>{t(fileTypeKeys[f.type])}</small></span></ViewLink></li>)}</ul>
+        </section>
+      )}
+      <div className="c-ask"><AskAiButton small={false} label={t('rcAskLecture')} about={data.title} suggestions={['aiExplain', 'aiSummarize', 'aiQuizMe']} context={joinContext([`محاضرة: ${data.title}`, data.description, Boolean(data.chapters?.length) && `فصول المحاضرة:\n${chaptersText(data.chapters)}`])} /></div>
 
       {parts.length > 1 && (
         <section className="group">
@@ -179,32 +210,50 @@ function ItemView({ item }: { item: Item }) {
       )}
       {playable && !tracked.length && <p className="muted">{t('untracked')}</p>}
 
-      <button className={`btn block ${studied ? 'done' : playable ? 'primary' : 'tonal'}`} aria-pressed={studied} disabled={progress.loading}
-        onClick={() => run(() => (studied ? store.remove(path) : store.set(path, { subjectId: data.subjectId, at: NOW })))}>
-        <Check size={18} aria-hidden />{t(studied ? 'studied' : 'markStudied')}
-      </button>
       {rules3 && <SubjectActions subjectId={data.subjectId} itemId={item.id} title={data.title} file={files.find((f) => viewKind(f.url) === 'pdf') ?? (viewKind(data.url) === 'pdf' ? { name: data.title, url: data.url } : undefined)} context={joinContext([`محاضرة: ${data.title}`, data.group && `الدكتور/المجلد: ${data.group}`, data.description, Boolean(data.chapters?.length) && `فصول المحاضرة:\n${chaptersText(data.chapters)}`])} />}
-      {playable && part && <a className="btn block" href={part.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden />{t('openLink')}</a>}
       {linked.length > 0 && tasks.data.length > 0 && <section className="group"><h2>{t('linkedTasks')}</h2>{rows(linked, () => ({ date: true }))}</section>}
       {related.length > 0 && <section className="group"><h2>{t('linkedQuizzes')}</h2><ul className="card">{related.map((q) => <li key={q.id}><Link className="row link" to={`/quizzes/${q.id}`}><span className="tile small"><ClipboardList size={18} aria-hidden /></span><span className="row-main"><strong>{q.title}</strong></span></Link></li>)}</ul></section>}
 
       </div>
       <div className="lecture-body">
-      {data.description && <section className="group"><h2>{t('aboutLecture')}</h2><div className="card pad"><RichText text={data.description} /></div></section>}
-      {files.length > 0 && <section className="group"><h2>{t('attachments')}</h2><ul className="file-grid">{files.map((f) => <FileRow key={f.id} file={f} />)}</ul></section>}
-
-      {rules3 && <section className="group">
-        <div className="group-head">
-          <h2>{t('myNotes')}</h2>
-          <Link className="text-btn" to={`/notes/new?subject=${data.subjectId}&item=${item.id}`}><NotebookPen size={18} aria-hidden />{t('newNote')}</Link>
+      <div className="c-actions">
+        <div className="c-actions-nav">
+          {prevLec && <Link to={lecPath(prevLec.id)} className="btn">{t('rcPrevLecture')}</Link>}
+          {nextLec && <Link to={lecPath(nextLec.id)} className="btn primary"><span dir="auto">{t('rcNextLecture')}: {nextLec.title}</span></Link>}
+          {playable && part && <a className="btn" href={part.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden />{t('openLink')}</a>}
         </div>
-        {notes.data.some((n) => n.itemId === item.id) ? (
-          <ul className="card">{notes.data.filter((n) => n.itemId === item.id).map((n) => (
-            <li key={n.id}><Link to={`/notes/${n.id}`} className="row link"><span className="row-main"><strong dir="auto">{n.title || t('untitled')}</strong></span></Link></li>
-          ))}</ul>
-        ) : <p className="muted">{t('noItemNotes')}</p>}
-      </section>}
-      {rules4 && <ReportBox item={item} part={parts.length > 1 && part ? partName(index) : ''} />}
+        <div className="c-actions-state">
+          {rules4 && !editor && <ReportBox item={item} part={parts.length > 1 && part ? partName(index) : ''} />}
+          <button className={`btn ${studied ? 'done' : playable ? 'tonal' : 'tonal'}`} aria-pressed={studied} disabled={progress.loading}
+            onClick={() => run(() => (studied ? store.remove(path) : store.set(path, { subjectId: data.subjectId, at: NOW })))}>
+            <Check size={18} aria-hidden />{t(studied ? 'studied' : 'markStudied')}
+          </button>
+        </div>
+      </div>
+      {avail.length > 0 && (
+        <section className="c-panel c-notes">
+          <nav className="c-tabs" aria-label={t('section')}>
+            {avail.map((x) => <button key={x} aria-current={shownPanel === x ? 'page' : undefined} onClick={() => setPanel(x)}>{t(x === 'notes' ? 'myNotes' : x === 'chapters' ? 'chapters' : x === 'about' ? 'aboutLecture' : 'attachments')}{x === 'files' ? <> · <bdi>{files.length}</bdi></> : null}</button>)}
+          </nav>
+          <div className="c-panel-body c-tabbody">
+            {shownPanel === 'notes' && <>
+              <LectureTools item={item} control={control} show="notes" />
+              <section className="group">
+                <div className="group-head"><Link className="text-btn" to={`/notes/new?subject=${data.subjectId}&item=${item.id}`}><NotebookPen size={18} aria-hidden />{t('newNote')}</Link></div>
+                {notes.data.some((n) => n.itemId === item.id && typeof n.at !== 'number') && (
+                  <ul className="card">{notes.data.filter((n) => n.itemId === item.id && typeof n.at !== 'number').map((n) => (
+                    <li key={n.id}><Link to={`/notes/${n.id}`} className="row link"><span className="row-main"><strong dir="auto">{n.title || t('untitled')}</strong></span></Link></li>
+                  ))}</ul>
+                )}
+              </section>
+            </>}
+            {shownPanel === 'chapters' && <LectureTools item={item} control={control} show="chapters" />}
+            {shownPanel === 'about' && <RichText text={data.description ?? ''} />}
+            {shownPanel === 'files' && <ul className="file-grid">{files.map((f) => <FileRow key={f.id} file={f} />)}</ul>}
+          </div>
+        </section>
+      )}
+      {rules4 && editor && <ReportBox item={item} part={parts.length > 1 && part ? partName(index) : ''} />}
       </div>
       </div>
       {editing && <ItemForm item={data} subjectId={data.subjectId} category={data.category} onClose={() => setEditing(false)} />}

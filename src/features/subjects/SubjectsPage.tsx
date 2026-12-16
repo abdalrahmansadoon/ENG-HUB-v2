@@ -6,8 +6,8 @@ import { defaultSubjects } from '../../data/subjects';
 import type { Item, Progress } from '../../data/types';
 import { itemKind } from '../../lib/video';
 import { useFeedback } from '../../ui/feedback';
-import { SubjectIcon } from '../../ui/icons';
-import { Empty, Meter, PageHead, Status, Select } from '../../ui/kit';
+import { Empty, PageHead, Status, Select } from '../../ui/kit';
+import { byLecture } from '../../lib/lectures';
 import { usePrefs } from '../../ui/prefs';
 import { toneOf } from '../../ui/tone';
 import { useSubjects } from '../useSubjects';
@@ -41,13 +41,29 @@ export default function SubjectsPage() {
     setParams(next, { replace: true });
   };
 
+  const [filter, setFilter] = useState<'all' | 'active' | 'done'>('all');
+  // حالة كل مقرر من محاضراته المذاكَرة: يُرشَّح بها ويُوسَم
+  const stats = (id: string) => {
+    const own = items.data.filter((i) => i.subjectId === id);
+    const lectures = own.filter((i) => i.category === 'lectures').sort(byLecture);
+    const done = own.filter((i) => studied.has(i.id)).length;
+    const pct = own.length ? Math.round((done / own.length) * 100) : 0;
+    const next = lectures.find((i) => !studied.has(i.id));
+    return { own, lectures, pct, next, at: next ? lectures.indexOf(next) + 1 : 0 };
+  };
+  const listed = shown.filter((s) => { const { pct } = stats(s.id); return filter === 'all' || (filter === 'done' ? pct === 100 : pct < 100); });
+  const yearLabel = t(years.find(([v]) => v === year)?.[1] ?? 'yearPrep');
+  const termLabel = t(terms.find(([v]) => v === term)?.[1] ?? 'term1');
+  const covers = ['pattern-dark', 'pattern-blue', 'pattern-soft'] as const;
+
   return (
     <>
-      <PageHead title={t('subjects')}>
-        {isAdmin && <button className="btn tonal small" onClick={() => setAdding(true)}><Plus size={18} aria-hidden />{t('addSubject')}</button>}
-      </PageHead>
-      <div className="toolbar">
-        <label className="search">
+      <PageHead title={t('aNavSubjects')}><p>{yearLabel} · {termLabel} · <bdi>{shown.length}</bdi> {t('rcCount')}</p></PageHead>
+      <div className="c-toolbar">
+        <div className="c-chips" role="group" aria-label={t('rcFilter')}>
+          {(['all', 'active', 'done'] as const).map((k) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{t(k === 'all' ? 'rcAllSubjects' : k === 'active' ? 'rcActive' : 'rcDone')}</button>)}
+        </div>
+        <label className="search c-search">
           <Search size={20} aria-hidden />
           <input type="search" aria-label={t('searchContent')} placeholder={t('searchContent')} value={search} onChange={(e) => setSearch(e.target.value)} />
         </label>
@@ -55,6 +71,7 @@ export default function SubjectsPage() {
           <Select aria-label={t('year')} value={year} onChange={(e) => select('year', e.target.value)}>{years.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</Select>
           <Select aria-label={t('term')} value={term} onChange={(e) => select('term', e.target.value)}>{terms.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</Select>
         </div>}
+        {isAdmin && <button className="btn small c-add" onClick={() => setAdding(true)}><Plus size={18} aria-hidden />{t('addSubject')}</button>}
       </div>
       {needle ? (
         <>
@@ -79,33 +96,30 @@ export default function SubjectsPage() {
                 onClick={() => run(() => store.setMany(defaultSubjects.map(({ id, ...s }) => [`subjects/${id}`, s])), 'saved')}>{t('addDefaults')}</button>}
             </Empty>
           )}
-          {shown.length > 0 && (() => {
-            const ids = new Set(shown.map((s) => s.id));
-            const all = items.data.filter((i) => ids.has(i.subjectId));
-            const doneAll = all.filter((i) => studied.has(i.id)).length;
-            const pct = all.length ? Math.round((doneAll / all.length) * 100) : 0;
-            return <div className="syl-sum"><span><b className="mono"><bdi>{shown.length}</bdi></b> {t('subjects')}</span><span className="syl-bar" aria-hidden="true"><i style={{ inlineSize: `${pct}%` }} /></span><b className="mono" dir="ltr">{pct}%</b></div>;
-          })()}
-          {shown.length > 0 && <ol className="syllabus">
-            {shown.map((s, n) => {
-              const own = items.data.filter((i) => i.subjectId === s.id);
-              const done = own.filter((i) => studied.has(i.id)).length;
+          {shown.length > 0 && !listed.length && <Empty title={t('noMatches')} />}
+          {listed.length > 0 && <ul className="c-courses">
+            {listed.map((s, n) => {
+              const { own, pct, next, at } = stats(s.id);
               return (
                 <li key={s.id}>
-                  <Link to={`/subjects/${s.id}`} className={`syl tone-${toneOf(s.order)}`}>
-                    <span className="syl-no mono" aria-hidden="true">{String(n + 1).padStart(2, '0')}</span>
-                    <span className="oct"><SubjectIcon name={s.icon} size={24} /></span>
-                    <span className="syl-main">
+                  <Link to={`/subjects/${s.id}`} className={`c-course tone-${toneOf(s.order)}`}>
+                    <span className={`c-cover ${covers[n % covers.length]}`} aria-hidden="true" />
+                    <span className="c-body">
+                      <span className="c-tags">
+                        {pct === 100 ? <span className="b-pill is-green">{t('rcDone')}</span> : pct > 0 && <span className="b-pill is-blue">{t('rcActive')}</span>}
+                      </span>
                       <strong dir="auto">{subjects.label(s)}</strong>
-                      {own.length
-                        ? <Meter value={done} total={own.length} label={`${t('progress')}: ${subjects.label(s)}`} />
-                        : <span className="note">{t('noItems')}</span>}
+                      <span className="c-meta" dir="auto">{next ? <>{t('rcLecture')} <bdi>{at}</bdi> · {next.title}</> : own.length ? t('rcAllDone') : t('noItems')}</span>
+                      <span className="c-prog" role="meter" aria-label={`${t('progress')}: ${subjects.label(s)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+                        <span className="c-bar"><i className={pct === 100 ? 'is-done' : n % 2 ? 'is-2' : ''} style={{ inlineSize: `${pct}%` }} /></span>
+                        <b className="mono" dir="ltr">{pct}%</b>
+                      </span>
                     </span>
                   </Link>
                 </li>
               );
             })}
-          </ol>}
+          </ul>}
         </>
       )}
       {adding && <SubjectForm year={year} term={term} order={Math.max(0, ...subjects.data.map((s) => s.order)) + 1} onClose={() => setAdding(false)} />}

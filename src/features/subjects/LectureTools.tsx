@@ -12,7 +12,7 @@ import { useNotes } from '../notes/useNotes';
 import type { PlayerControl } from './VideoPlayer';
 
 /** فصول المحاضرة وملاحظات مربوطة بثانية الفيديو؛ تحت المشغل. */
-export default function LectureTools({ item, control }: { item: Item; control: MutableRefObject<PlayerControl | null> }) {
+export default function LectureTools({ item, control, show }: { item: Item; control: MutableRefObject<PlayerControl | null>; show?: 'chapters' | 'notes' }) {
   const { t } = usePrefs();
   const { user, rules3, rules11 } = useSession();
   const store = useStore();
@@ -38,9 +38,11 @@ export default function LectureTools({ item, control }: { item: Item; control: M
   };
 
   if (!chapters.length && !(rules3 && rules11)) return null;
+  const chaptersOn = show !== 'notes' && chapters.length > 0;
+  const notesOn = show !== 'chapters' && rules3 && rules11;
   return (
     <>
-      {chapters.length > 0 && (
+      {chaptersOn && (
         <section className="group">
           <div className="group-head"><h2>{t('chapters')}</h2></div>
           <ul className="card" onPointerEnter={mark} onFocus={mark}>{chapters.map((c, i) => (
@@ -52,7 +54,7 @@ export default function LectureTools({ item, control }: { item: Item; control: M
           ))}</ul>
         </section>
       )}
-      {rules3 && rules11 && (
+      {notesOn && (
         <section className="group">
           <div className="group-head"><h2>{t('noteAt')}</h2></div>
           <form className="card pad form" onSubmit={(e) => { e.preventDefault(); void save(); }}>

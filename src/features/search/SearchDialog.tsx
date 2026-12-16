@@ -18,6 +18,13 @@ const icons: Record<SearchType, typeof Search> = {
 const PER_TYPE = 4;
 type Option = { id: string } & ({ entry: Entry; more?: undefined; all?: undefined } | { entry?: undefined; more: SearchType; all: number });
 
+/** يظلل كلمات البحث داخل العنوان. */
+function Mark({ text, query }: { text: string; query: string }) {
+  const words = query.trim().split(/\s+/).filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  if (!words.length) return <>{text}</>;
+  return <>{text.split(new RegExp(`(${words.join('|')})`, 'gi')).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))}</>;
+}
+
 export default function SearchDialog({ onClose }: { onClose(): void }) {
   const { user } = useSession();
   const { t } = usePrefs();
@@ -49,6 +56,12 @@ export default function SearchDialog({ onClose }: { onClose(): void }) {
     });
     return { groups, flat: groups.flatMap((g) => g.options), total: found.length };
   }, [entries, query, type, subject]);
+  const counts = useMemo(() => {
+    const all = search(entries, query, { type: '', subject });
+    const by = new Map<SearchType, number>();
+    for (const e of all) by.set(e.type, (by.get(e.type) ?? 0) + 1);
+    return { total: all.length, by };
+  }, [entries, query, subject]);
   const current = Math.min(active, Math.max(flat.length - 1, 0));
   useEffect(() => { if (flat[current]) document.getElementById(flat[current].id)?.scrollIntoView({ block: 'nearest' }); }, [current, flat]);
 
@@ -71,22 +84,23 @@ export default function SearchDialog({ onClose }: { onClose(): void }) {
 
   return (
     <Dialog title={t('search')} onClose={onClose} className="search-dialog">
-      <label className="search"><Search size={18} aria-hidden />
-        <input ref={input} type="search" role="combobox" aria-expanded={flat.length > 0} aria-controls="search-results" aria-autocomplete="list"
-          aria-activedescendant={flat[current]?.id} aria-label={t('searchAll')} placeholder={t('searchAll')}
-          value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown={keys} />
-      </label>
-      <div className="filters">
-        <Select aria-label={t('resultType')} value={type} onChange={(e) => { setType(e.target.value as SearchType | ''); setActive(0); }}>
-          <option value="">{t('allTypes')}</option>
-          {searchTypes.map((k) => <option key={k} value={k}>{t(typeKeys[k])}</option>)}
-        </Select>
+      <div className="c-sbar">
+        <label className="search"><Search size={18} aria-hidden />
+          <input ref={input} type="search" role="combobox" aria-expanded={flat.length > 0} aria-controls="search-results" aria-autocomplete="list"
+            aria-activedescendant={flat[current]?.id} aria-label={t('searchAll')} placeholder={t('searchAll')}
+            value={query} onChange={(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown={keys} />
+        </label>
+        <button type="button" className="c-esc mono" onClick={onClose} aria-label={t('close')}>Esc</button>
+      </div>
+      <div className="c-schips" role="group" aria-label={t('resultType')}>
+        <button type="button" aria-pressed={!type} onClick={() => { setType(''); setActive(0); }}>{t('rcAllFiles')} · <bdi>{counts.total}</bdi></button>
+        {searchTypes.filter((k) => counts.by.has(k) || type === k).map((k) => <button key={k} type="button" aria-pressed={type === k} onClick={() => { setType(k); setActive(0); }}>{t(typeKeys[k])} · <bdi>{counts.by.get(k) ?? 0}</bdi></button>)}
         <Select aria-label={t('subject')} value={subject} onChange={(e) => { setSubject(e.target.value); setActive(0); }}>
           <option value="">{t('allSubjects')}</option>
           {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
         </Select>
       </div>
-      <p className="muted" role="status">{loading ? t('loading') : searching ? `${t('found')}: ${total}` : t('searchHint')}</p>
+      <p className="c-sr" role="status">{loading ? t('loading') : searching ? `${t('found')}: ${total}` : t('searchHint')}</p>
       {failed && <p className="notice">{t('searchPartial')}</p>}
       {!searching && recent.length > 0 && (
         <section className="group">
@@ -100,7 +114,6 @@ export default function SearchDialog({ onClose }: { onClose(): void }) {
         </section>
       )}
       {searching && !loading && !flat.length && <p className="empty">{t('noMatches')}</p>}
-      {searching && !loading && query.trim().length > 2 && <div className="actions"><AskAiButton small={false} label={t('aiAskSearch')} suggestions={['aiExplain', 'aiExample']} context={query.trim()} about={query.trim().slice(0, 80)} /></div>}
       <div id="search-results" role="listbox" aria-label={t('results')} className="results">
         {groups.map((g) => (
           <div key={g.kind} role="group" aria-label={t(typeKeys[g.kind])}>
@@ -113,14 +126,18 @@ export default function SearchDialog({ onClose }: { onClose(): void }) {
               const Icon = icons[e.type];
               return (
                 <div key={o.id} {...props} className="result">
-                  <span className={`tile small tone-${subjects.tone(e.subjectId)}`}><Icon size={18} aria-hidden /></span>
-                  <span className="row-main"><strong dir="auto">{e.title}</strong><span className="meta">{e.type !== 'subject' && <span>{subjects.nameOf(e.subjectId)}</span>}</span></span>
+                  <span className={`c-rico is-${e.type}`}><Icon size={20} aria-hidden /></span>
+                  <span className="row-main"><strong dir="auto"><Mark text={e.title} query={query} /></strong><span className="meta">{e.type !== 'subject' && <span>{subjects.nameOf(e.subjectId)}</span>}</span></span>
                 </div>
               );
             })}
           </div>
         ))}
       </div>
+      <footer className="c-sfoot">
+        <span className="c-keys"><kbd>↑↓</kbd>{t('rcKeyMove')}<kbd>↵</kbd>{t('rcKeyOpen')}</span>
+        {query.trim().length > 2 && <AskAiButton small label={t('aiAskSearch')} suggestions={['aiExplain', 'aiExample']} context={query.trim()} about={query.trim().slice(0, 80)} />}
+      </footer>
     </Dialog>
   );
 }
