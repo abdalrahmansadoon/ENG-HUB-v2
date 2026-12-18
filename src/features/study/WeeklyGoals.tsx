@@ -5,7 +5,7 @@ import type { StudySession } from '../../data/types';
 import { today } from '../../lib/dates';
 import { hoursOf, normalizeGoals, weekProgress } from '../../lib/goals';
 import { useFeedback } from '../../ui/feedback';
-import { Dialog, Empty, Field, Form, Meter } from '../../ui/kit';
+import { Dialog, Empty, Field, Form } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 
@@ -44,24 +44,22 @@ export default function WeeklyGoals({ sessions }: { sessions: StudySession[] }) 
   if (!rules12) return null;
   const goals = normalizeGoals(doc.data?.minutes);
   const rows = weekProgress(sessions, goals, today());
+  const reached = rows.filter((r) => r.done >= r.goal).length;
   return (
-    <section className="group">
-      <div className="group-head">
-        <h2>{t('weekGoals')}</h2>
-        <button type="button" className="text-btn" onClick={() => setEdit(true)}><Target size={18} aria-hidden />{t(rows.length ? 'editGoals' : 'setGoals')}</button>
-      </div>
+    <section className="st-card st-goals">
+      <header>
+        <h2>{t('dStWeekGoals')}</h2>
+        {rows.length > 0 && <span className="tag st-count"><bdi>{reached}</bdi> {t('dStOf')} <bdi>{rows.length}</bdi></span>}
+      </header>
       {rows.length ? (
-        <ul className="card">{rows.map((r) => (
-          <li key={r.subjectId} className={`row tone-${subjects.tone(r.subjectId)}`}>
-            <div className="row-main">
-              <strong dir="auto">{subjects.nameOf(r.subjectId)}</strong>
-              <Meter value={r.done} total={r.goal} label={subjects.nameOf(r.subjectId)} />
-              <span className="muted"><bdi>{hoursOf(r.done)}</bdi> / <bdi>{hoursOf(r.goal)}</bdi></span>
-            </div>
-            <bdi className="tag day-tag">{r.percent}%</bdi>
+        <ul>{rows.map((r) => (
+          <li key={r.subjectId} className={`tone-${subjects.tone(r.subjectId)}`}>
+            <p><span dir="auto">{subjects.nameOf(r.subjectId)} · <bdi>{hoursOf(r.goal)}</bdi> {t('dStHour')}</span><b><bdi>{hoursOf(r.done)}</bdi></b></p>
+            <div className="st-meter" role="progressbar" aria-label={subjects.nameOf(r.subjectId)} aria-valuemin={0} aria-valuemax={r.goal} aria-valuenow={Math.min(r.done, r.goal)}><i style={{ inlineSize: `${r.percent}%` }} /></div>
           </li>
         ))}</ul>
       ) : <Empty title={t('noGoalsYet')}><span>{t('weekGoalsHint')}</span></Empty>}
+      <button type="button" className="text-btn" onClick={() => setEdit(true)}><Target size={18} aria-hidden />{t(rows.length ? 'editGoals' : 'setGoals')}</button>
       {edit && <GoalsForm current={goals} onClose={() => setEdit(false)} />}
     </section>
   );

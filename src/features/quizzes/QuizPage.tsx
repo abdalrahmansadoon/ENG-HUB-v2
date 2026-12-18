@@ -6,7 +6,7 @@ import { useLog } from '../../data/log';
 import type { AnswerKey, Attempt, Item, Quiz, QuizPaper } from '../../data/types';
 import { allowed, totalOf } from '../../lib/quiz';
 import { useFeedback } from '../../ui/feedback';
-import { BackLink, Empty, Status } from '../../ui/kit';
+import { BackLink, Empty, PageHead, Status } from '../../ui/kit';
 import ShareButton from '../chat/ShareButton';
 import { usePrefs } from '../../ui/prefs';
 import RichText from '../notes/RichText';
@@ -15,7 +15,7 @@ import AdminView from './AdminView';
 import PdfPanel from './PdfPanel';
 import QuizForm from './QuizForm';
 import { stamp } from './Review';
-import StudentView from './StudentView';
+import StudentView, { type Head } from './StudentView';
 import { quizTypeKey } from './tags';
 
 export default function QuizPage() {
@@ -38,6 +38,8 @@ function QuizView({ quiz }: { quiz: Quiz }) {
   const log = useLog();
   const base = `quizzes/${quiz.id}`;
   const [editing, setEditing] = useState(false);
+  // عنوان الصفحة للطالب يتبدل مع الحل والنتيجة
+  const [head, setHead] = useState<Head | null>(null);
   // المشرف يقرأ المفتاح وورقة الأسئلة المحمية.
   const key = useDoc<AnswerKey>(manage ? `${base}/private/key` : null);
   const paper = useDoc<QuizPaper>(manage && quiz.guarded ? `${base}/private/paper` : null);
@@ -60,20 +62,20 @@ function QuizView({ quiz }: { quiz: Quiz }) {
   const count = quiz.count ?? quiz.questions.length;
   const total = totalOf(quiz);
 
+  const subline = [!pdf && `${count} ${t('questions')}`, Boolean(quiz.duration) && `${quiz.duration} ${t('minutes')}`, Boolean(quiz.pass) && `${t('dRqPassSub')} ${quiz.pass}%`].filter(Boolean).join(' · ');
   return (
     <>
+      {manage ? <>
       <div className="topbar">
         <BackLink to="/quizzes" />
         <div className="tools">
           {quiz.published && <ShareButton to={`/quizzes/${quiz.id}`} title={quiz.title} />}
-          {manage && <>
-            <button className={`btn small ${quiz.published ? '' : 'primary'}`} onClick={async () => { if (await run(() => store.update(base, { published: !quiz.published }), 'saved')) log(quiz.published ? 'quiz.unpublish' : 'quiz.publish', quiz.title); }}>{t(quiz.published ? 'unpublish' : 'publish')}</button>
-            <button className="icon-btn" aria-label={t('editQuiz')} onClick={edit} disabled={!ready}><Pencil size={18} aria-hidden /></button>
-            <button className="icon-btn danger" aria-label={t('delete')} onClick={remove}><Trash2 size={18} aria-hidden /></button>
-          </>}
+          <button className={`btn small ${quiz.published ? '' : 'primary'}`} onClick={async () => { if (await run(() => store.update(base, { published: !quiz.published }), 'saved')) log(quiz.published ? 'quiz.unpublish' : 'quiz.publish', quiz.title); }}>{t(quiz.published ? 'unpublish' : 'publish')}</button>
+          <button className="icon-btn" aria-label={t('editQuiz')} onClick={edit} disabled={!ready}><Pencil size={18} aria-hidden /></button>
+          <button className="icon-btn danger" aria-label={t('delete')} onClick={remove}><Trash2 size={18} aria-hidden /></button>
         </div>
       </div>
-      <header className="group">
+      <header className="group qz-head">
         <h1>{quiz.title}</h1>
         <p className="meta">
           <span className={`subject-dot tone-${subjects.tone(quiz.subjectId)}`}>{subjects.nameOf(quiz.subjectId)}</span>
@@ -85,11 +87,19 @@ function QuizView({ quiz }: { quiz: Quiz }) {
           {Boolean(quiz.pass) && <span>{t('passAt')} <bdi>{quiz.pass}%</bdi></span>}
           {Boolean(quiz.opensAt) && <span>{t('opensOn')} {stamp(quiz.opensAt!, lang)}</span>}
           {Boolean(quiz.closesAt) && <span>{t('closesOn')} {stamp(quiz.closesAt!, lang)}</span>}
-          {manage && <span className={`tag ${quiz.published ? 'done' : ''}`}>{t(quiz.published ? 'published' : 'draft')}</span>}
+          <span className={`tag ${quiz.published ? 'done' : ''}`}>{t(quiz.published ? 'published' : 'draft')}</span>
         </p>
         {quiz.description && <RichText text={quiz.description} />}
         <Related quiz={quiz} />
       </header>
+      </> : <>
+        <PageHead title={head?.title ?? quiz.title}><p dir="auto">{head?.sub ?? (subjects.nameOf(quiz.subjectId) + (subline ? ` · ${subline}` : ''))}</p></PageHead>
+        <div className="qz-head-tools">
+          {head?.exit ? <Link to="/quizzes" className="btn">{t('dRqSaveExit')}</Link> : <BackLink to="/quizzes" />}
+          {quiz.published && <ShareButton to={`/quizzes/${quiz.id}`} title={quiz.title} />}
+        </div>
+        {!head && (quiz.description || (quiz.itemIds?.length ?? 0) > 0) && <div className="qz-about">{quiz.description && <RichText text={quiz.description} />}<Related quiz={quiz} /></div>}
+      </>}
       {(manage || !quiz.guarded) && !pdf && Boolean(questions?.length) && <p className="no-print">
         <Link className="text-btn" to={`/quizzes/${quiz.id}/print`}><Printer size={16} aria-hidden />{t('printQuiz')}</Link>
       </p>}
@@ -100,7 +110,7 @@ function QuizView({ quiz }: { quiz: Quiz }) {
           {ready ? <AdminView quiz={quiz} answerKey={key.data!} questions={pdf ? [{ type: 'file', text: t('yourSolution'), imageUrl: '', options: [], marks: total || 10 }] : questions!} />
             : <Status loading={key.loading || paper.loading || attempts.loading} error={key.error ?? paper.error} />}
         </>
-      ) : <StudentView quiz={quiz} />}
+      ) : <StudentView quiz={quiz} onHead={setHead} />}
       {editing && key.data && questions && <QuizForm quiz={quiz} subjectId={quiz.subjectId} answerKey={key.data} paper={{ id: 'paper', questions, pdfUrl }} onClose={() => setEditing(false)} />}
     </>
   );

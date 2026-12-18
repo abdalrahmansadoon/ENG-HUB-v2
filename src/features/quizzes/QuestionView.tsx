@@ -18,6 +18,13 @@ export function useOptions() {
   return (q: Question) => (typeOf(q) === 'truefalse' ? [t('isTrue'), t('isFalse')] : q.options);
 }
 
+/** حرف الخيار: أ ب ج د في العربية وA B C D في الإنجليزية. */
+export function useLetters() {
+  const { lang } = usePrefs();
+  const list = lang === 'ar' ? ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي'] : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+  return (i: number) => list[i] ?? String(i + 1);
+}
+
 /** دون رقم عند السؤال الواحد في اختبار الملف. */
 export function Prompt({ question, n }: { question: Question; n?: number }) {
   const { t } = usePrefs();
@@ -62,6 +69,7 @@ interface InputProps {
 export function AnswerInput({ question, slot, answer, onChange, disabled, files, onFiles, onBusy, allowFiles }: InputProps) {
   const { t } = usePrefs();
   const options = useOptions()(question);
+  const letter = useLetters();
   const type = typeOf(question);
   if (!isText(type)) {
     const many = type === 'multi';
@@ -73,7 +81,8 @@ export function AnswerInput({ question, slot, answer, onChange, disabled, files,
             <input type={many ? 'checkbox' : 'radio'} name={`q${slot}`} disabled={disabled} checked={many ? picked(answer, i) : answer === i}
               aria-label={spokenName(o)}
               onChange={() => onChange(many ? toggle(answer, i) : i)} />
-            <RichText inline text={o} />
+            <span className="opt-key" aria-hidden="true">{letter(i)}</span>
+            <span className="opt-text" dir="auto"><RichText inline text={o} /></span>
           </label>
         ))}
       </>
@@ -102,6 +111,7 @@ export function AnswerInput({ question, slot, answer, onChange, disabled, files,
 export function AnswerShow({ question, slot, answer, correct, files, own }: { question: Question; slot: number; answer: Answer; correct?: Answer; files: Files; own: boolean }) {
   const { t } = usePrefs();
   const options = useOptions()(question);
+  const letter = useLetters();
   const type = typeOf(question);
   if (!isText(type)) {
     const has = (value: Answer | undefined, i: number) => (type === 'multi' ? picked(value ?? -1, i) : value === i);
@@ -112,9 +122,11 @@ export function AnswerShow({ question, slot, answer, correct, files, own }: { qu
           const state = correct === undefined ? (chosen ? 'chosen' : '') : has(correct, i) ? 'right' : chosen ? 'wrong' : '';
           return (
             <p key={i} className={`answer ${state}`}>
-              {state === 'right' ? <Check size={18} aria-label={t('correct')} /> : state === 'wrong' ? <X size={18} aria-label={t('wrongAnswer')} /> : <span className="dot" />}
-              <RichText inline text={o} />
-              {chosen && <span className="tag">{t(own ? 'yourAnswerText' : 'studentAnswer')}</span>}
+              <span className="opt-key" aria-hidden="true">{state === 'right' ? <Check size={16} /> : state === 'wrong' ? <X size={16} /> : letter(i)}</span>
+              <span className="opt-text" dir="auto"><RichText inline text={o} /></span>
+              {state === 'right' && <span className="sr">{t('correct')}</span>}
+              {state === 'wrong' && <span className="sr">{t('wrongAnswer')}</span>}
+              {chosen ? <span className="opt-label">{t(own ? 'dRsYour' : 'studentAnswer')}</span> : state === 'right' ? <span className="opt-label">{t('dRsRightLbl')}</span> : null}
             </p>
           );
         })}

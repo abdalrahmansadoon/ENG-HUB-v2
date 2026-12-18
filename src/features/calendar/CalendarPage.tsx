@@ -1,8 +1,11 @@
 import AskAiButton from '../ai/AskAi';
-import { ChevronLeft, ChevronRight, CircleDashed, ListChecks, Megaphone, Plus, Timer } from '../../ui/brandIcons';
+import { ChevronLeft, ChevronRight, CircleDashed, ClipboardList, ListChecks, Megaphone, Timer } from '../../ui/brandIcons';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { useSession } from '../../data/context';
+import { useSession, useStore } from '../../data/context';
+import { NOW } from '../../data/store';
+import { useFeedback } from '../../ui/feedback';
+import { useQuizzes } from '../quizzes/useQuizzes';
 import type { StudySession } from '../../data/types';
 import { addDays, formatClock, formatDate, formatDay, monthTitle, today, weekday } from '../../lib/dates';
 import type { Key } from '../../lib/i18n';
@@ -20,7 +23,7 @@ import { eventsByDay, type CalendarEvent } from './events';
 
 const views: [CalendarView, Key][] = [['month', 'calMonth'], ['week', 'calWeek'], ['day', 'calDay'], ['agenda', 'calAgenda']];
 const isDate = (v: string | null): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
-const kindName: Record<CalendarEvent['kind'], Key> = { task: 'evTask', session: 'evSession', announcement: 'evAnnouncement' };
+const kindName: Record<CalendarEvent['kind'], Key> = { task: 'evTask', session: 'evSession', announcement: 'evAnnouncement', quiz: 'cKindQuiz' };
 
 function useEvents() {
   const { user } = useSession();
@@ -28,8 +31,9 @@ function useEvents() {
   const sessions = useSessions();
   const announcements = useAnnouncements();
   const { byTask } = useResponses();
+  const quizzes = useQuizzes();
   return {
-    days: eventsByDay(tasks.data, sessions.data, announcements.data, (task) => byTask[task.id]?.some((r) => r.id === user.uid && r.status === 'done') ?? false),
+    days: eventsByDay(tasks.data, sessions.data, announcements.data, (task) => byTask[task.id]?.some((r) => r.id === user.uid && r.status === 'done') ?? false, quizzes.data.filter((q) => q.published)),
     loading: tasks.loading || sessions.loading || announcements.loading,
     error: tasks.error ?? sessions.error ?? announcements.error,
   };
@@ -39,9 +43,9 @@ function EventList({ events, onOpen }: { events: CalendarEvent[]; onOpen(s: Stud
   const { t, lang } = usePrefs();
   const subjects = useSubjects();
   return (
-    <ul className="card events">
+    <ul className="events cl-events">
       {events.map((e) => {
-        const Icon = e.kind === 'task' ? ListChecks : e.kind === 'announcement' ? Megaphone : e.done ? Timer : CircleDashed;
+        const Icon = e.kind === 'task' ? ListChecks : e.kind === 'announcement' ? Megaphone : e.kind === 'quiz' ? ClipboardList : e.done ? Timer : CircleDashed;
         const content = (
           <>
             <span className={`tile small ev-${e.kind}`}><Icon size={18} aria-hidden /></span>
@@ -60,7 +64,7 @@ function EventList({ events, onOpen }: { events: CalendarEvent[]; onOpen(s: Stud
         return (
           <li key={e.key}>
             {e.session ? <button type="button" className="row link plain-row" onClick={() => onOpen(e.session!)}>{content}</button>
-              : <Link className="row link" to={e.task ? taskPath(e.task) : `/announcements#${e.announcement!.id}`}>{content}</Link>}
+              : <Link className="row link" to={e.task ? taskPath(e.task) : e.quiz ? `/quizzes/${e.quiz.id}` : `/announcements#${e.announcement!.id}`}>{content}</Link>}
           </li>
         );
       })}
@@ -70,7 +74,7 @@ function EventList({ events, onOpen }: { events: CalendarEvent[]; onOpen(s: Stud
 
 function Legend() {
   const { t } = usePrefs();
-  return <p className="cal-legend">{(['task', 'session', 'announcement'] as const).map((k) => <span key={k}><i className={`mark ${k}`} aria-hidden />{t(kindName[k])}</span>)}</p>;
+  return <p className="cal-legend cl-legend">{(['task', 'session', 'announcement', 'quiz'] as const).map((k) => <span key={k} className={`cl-key ${k}`}>{t(kindName[k])}</span>)}</p>;
 }
 
 interface MonthProps { date: string; days: Record<string, CalendarEvent[]>; onPick(day: string): void }
@@ -99,7 +103,7 @@ function Month({ date, days, onPick }: MonthProps) {
     onPick(next);
   };
   return (
-    <div className="card month">
+    <div className="month">
       <div className="month-head" aria-hidden="true">
         {cells.slice(0, 7).map((d) => <span key={d}>{lang === 'ar' ? weekday(d, lang).replace(/^ال/, '') : weekday(d, lang, 'short')}</span>)}
       </div>
@@ -122,6 +126,35 @@ function Month({ date, days, onPick }: MonthProps) {
         })}
       </div>
     </div>
+  );
+}
+
+/** إضافة جلسة سريعة إلى التقويم: عنوان وموعد ووقت اختياري (تُحفظ جلسة مخططة خاصة بصاحبها). */
+function QuickAdd({ date }: { date: string }) {
+  const { t } = usePrefs();
+  const store = useStore();
+  const { user } = useSession();
+  const { run } = useFeedback();
+  const [title, setTitle] = useState('');
+  const [day, setDay] = useState(date);
+  const [time, setTime] = useState('');
+  // يتبع اليوم المختار في الشبكة
+  useEffect(() => { setDay(date); }, [date]);
+  return (
+    <form className="cl-card cl-add" onSubmit={async (e) => {
+      e.preventDefault();
+      if (!title.trim()) return;
+      const ok = await run(() => store.set(`users/${user.uid}/sessions/${store.newId()}`, { subjectId: '', taskId: '', date: day, start: time, planned: 45, actual: 0, goal: title.trim().slice(0, 200), notes: '', status: 'planned', createdAt: NOW }), 'saved');
+      if (ok) { setTitle(''); setTime(''); }
+    }}>
+      <h2>{t('dClAdd')}</h2>
+      <input required maxLength={200} placeholder={t('dClTitlePh')} aria-label={t('dClTitlePh')} value={title} onChange={(e) => setTitle(e.target.value)} />
+      <div className="cl-add-row">
+        <input type="date" required aria-label={t('dClWhen')} value={day} onChange={(e) => setDay(e.target.value)} />
+        <input type="time" aria-label={t('dClTime')} value={time} onChange={(e) => setTime(e.target.value)} />
+      </div>
+      <button type="submit" className="btn primary" disabled={!title.trim()}>{t('dClSave')}</button>
+    </form>
   );
 }
 
@@ -156,38 +189,51 @@ export default function CalendarPage() {
     </section>
   );
 
+  const nav = (
+    <div className="cl-nav">
+      <button type="button" className="icon-btn" aria-label={t('previous')} onClick={() => go(view, shiftDate(view, date, -1))}><Prev size={20} aria-hidden /></button>
+      <h2 aria-live="polite">{title}</h2>
+      <button type="button" className="icon-btn" aria-label={t('nextPeriod')} onClick={() => go(view, shiftDate(view, date, 1))}><Next size={20} aria-hidden /></button>
+      {date !== now && <button type="button" className="btn small" onClick={() => go(view, now)}>{t('goToday')}</button>}
+    </div>
+  );
+  const switcher = (
+    <div className="cl-views" role="group" aria-label={t('calendarViews')}>
+      {views.map(([v, key]) => <button key={v} type="button" aria-pressed={view === v} onClick={() => go(v, date)}>{t(key)}</button>)}
+    </div>
+  );
   return (
     <>
-      <PageHead title={t('calendar')}>
-        {rules3 && <button type="button" className="btn primary small" onClick={() => setForm({ date: date < now && view !== 'day' ? now : date })}><Plus size={18} aria-hidden />{t('planSession')}</button>}
+      <PageHead title={t('calendar')}><p>{t('dClSub')}</p></PageHead>
+      <div className="cl-tools">
         <AskAiButton label={t('aiAsk')} about={t('calendar')} suggestions={['aiCalendarPlan', 'aiStudyPlan']} context={`صفحة التقويم، العرض: ${view}، التاريخ: ${date}`} />
-      </PageHead>
-      <div className="segmented view-switch" role="group" aria-label={t('calendarViews')}>
-        {views.map(([v, key]) => <button key={v} aria-pressed={view === v} onClick={() => go(v, date)}>{t(key)}</button>)}
-      </div>
-      <div className="period-nav">
-        <button type="button" className="icon-btn" aria-label={t('previous')} onClick={() => go(view, shiftDate(view, date, -1))}><Prev size={20} aria-hidden /></button>
-        <h2 aria-live="polite">{title}</h2>
-        <button type="button" className="icon-btn" aria-label={t('nextPeriod')} onClick={() => go(view, shiftDate(view, date, 1))}><Next size={20} aria-hidden /></button>
-        {date !== now && <button type="button" className="btn small" onClick={() => go(view, now)}>{t('goToday')}</button>}
       </div>
       <Status loading={loading} error={error} />
       {oldest < addDays(now, -30) && <p className="muted">{t('olderTasksHidden')}</p>}
       {!loading && !error && (
-        view === 'month' ? (
-          <div className="split cols">
-            <div><Month date={date} days={days} onPick={(d) => go('month', d)} /><Legend /></div>
-            <div>{dayBlock(date, true)}</div>
-          </div>
-        ) : view === 'week' ? (
-          <div className="week-columns">{week.map((day) => (
-            <section key={day} className="group" data-today={day === now || undefined}>
-              <h2><button type="button" onClick={() => go('day', day)}>{formatDay(day, lang)}</button></h2>
-              {days[day]?.length ? <EventList events={days[day]} onOpen={open} /> : <p className="muted">{t('freeDay')}</p>}
+        <div className="cl-cols">
+          <section className="cl-main cl-card" aria-label={t('calendar')}>
+            <header className="cl-head">{nav}{switcher}</header>
+            {view === 'month' ? <Month date={date} days={days} onPick={(d) => go('month', d)} />
+              : view === 'week' ? (
+                <div className="week-columns">{week.map((day) => (
+                  <section key={day} className="group" data-today={day === now || undefined}>
+                    <h2><button type="button" onClick={() => go('day', day)}>{formatDay(day, lang)}</button></h2>
+                    {days[day]?.length ? <EventList events={days[day]} onOpen={open} /> : <p className="muted">{t('freeDay')}</p>}
+                  </section>
+                ))}</div>
+              ) : view === 'day' ? dayBlock(date, false)
+              : agenda.length ? <div className="agenda">{agenda.map((d) => dayBlock(d, true))}</div> : <Empty title={t('noAgenda')} />}
+          </section>
+          <aside className="cl-side">
+            <section className="cl-card cl-day">
+              <h2>{formatDay(date, lang)}</h2>
+              {days[date]?.length ? <EventList events={days[date]} onOpen={open} /> : <p className="muted">{t('dClNoEv')}</p>}
             </section>
-          ))}</div>
-        ) : view === 'day' ? dayBlock(date, false)
-          : agenda.length ? <div className="agenda">{agenda.map((d) => dayBlock(d, true))}</div> : <Empty title={t('noAgenda')} />
+            {rules3 && <QuickAdd date={date} />}
+            <section className="cl-card"><h2>{t('dClLegend')}</h2><Legend /></section>
+          </aside>
+        </div>
       )}
       {form && <SessionForm session={form.session} preset={form.date ? { date: form.date } : undefined} onClose={() => setForm(null)} />}
     </>

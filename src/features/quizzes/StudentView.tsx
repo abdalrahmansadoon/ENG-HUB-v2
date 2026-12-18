@@ -29,14 +29,17 @@ function useSkew(savedAt: number | undefined) {
   return { skew, mark: () => { sent.current = navigator.onLine ? Date.now() : 0; } };
 }
 
-export default function StudentView({ quiz }: { quiz: Quiz }) {
+/** عنوان صفحة الاختبار للطالب: يتبدل بين الحل والنتيجة. */
+export interface Head { title?: string; sub?: string; exit?: boolean }
+
+export default function StudentView({ quiz, onHead }: { quiz: Quiz; onHead(h: Head | null): void }) {
   const { rules5, rules5Old } = useSession();
   const { t } = usePrefs();
   if (needsRules5(quiz) && !rules5) return rules5Old ? <p className="notice">{t('rules5Student')}</p> : <Status loading />;
-  return <Solve quiz={quiz} />;
+  return <Solve quiz={quiz} onHead={onHead} />;
 }
 
-function Solve({ quiz }: { quiz: Quiz }) {
+function Solve({ quiz, onHead }: { quiz: Quiz; onHead(h: Head | null): void }) {
   const store = useStore();
   const { user, name, rules5 } = useSession();
   const { t, lang } = usePrefs();
@@ -81,7 +84,7 @@ function Solve({ quiz }: { quiz: Quiz }) {
     <>
       {pdf && <PdfPanel url={pdfUrl} />}
       {questions?.length ? <Runner key={n} quiz={quiz} questions={questions} n={n} attempt={attempt} now={now}
-        path={`${base}/attempts/${attemptId(user.uid, n)}`} moveFocus={moveFocus} onWrite={mark} onSaving={setSaving} onSent={() => { moveFocus.current = true; setAgain(false); }} /> : waitPaper}
+        path={`${base}/attempts/${attemptId(user.uid, n)}`} moveFocus={moveFocus} onHead={onHead} onWrite={mark} onSaving={setSaving} onSent={() => { moveFocus.current = true; setAgain(false); }} /> : waitPaper}
     </>
   );
 
@@ -123,7 +126,7 @@ function Solve({ quiz }: { quiz: Quiz }) {
   return (
     <>
       {pdf && <PdfPanel url={pdfUrl} />}
-      {key.loading ? <Status loading /> : <Review quiz={quiz} questions={questions ?? []} attempts={finished} answerKey={key.data} moveFocus={moveFocus}
+      {key.loading ? <Status loading /> : <Review quiz={quiz} questions={questions ?? []} attempts={finished} answerKey={key.data} moveFocus={moveFocus} onHead={onHead}
         onNew={canNew ? () => { moveFocus.current = true; setAgain(true); } : undefined} left={total - attempts.length} />}
     </>
   );

@@ -47,7 +47,7 @@ function Keeper({ id }: { id: string }) {
   const running = r.endsAt !== null && !over;
   const left = running ? r.endsAt! - Date.now() : r.focusMin * 60_000;
   return (
-    <Link to="/study" className={`timer-chip room-bubble mat${running ? ' is-running' : ''}`} aria-label={`${t('roomBack')}: ${r.name}`}>
+    <Link to="/study?tab=rooms" className={`timer-chip room-bubble mat${running ? ' is-running' : ''}`} aria-label={`${t('roomBack')}: ${r.name}`}>
       <Users size={18} aria-hidden /><bdi dir="ltr">{clock(left)}</bdi>
       <span dir="auto">{r.name}</span><span className="room-count"><bdi>{people.data.length}</bdi></span>
     </Link>

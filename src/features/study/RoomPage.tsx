@@ -33,8 +33,8 @@ function Chat({ id, hostId }: { id: string; hostId: string }) {
     if (!(await run(() => store.set(`studyRooms/${id}/messages/${crypto.randomUUID().slice(0, 16)}`, { uid: user.uid, name: me.slice(0, 80), text: body.slice(0, MAX), createdAt: NOW })))) setText(body);
   };
   return (
-    <section className="card room-chat" aria-label={t('roomChat')}>
-      <h2>{t('roomChat')}</h2>
+    <section className="rm-chat" aria-label={t('roomChat')}>
+      <h3>{t('roomChat')}</h3>
       <div ref={log} className="room-log" role="log" aria-live="polite" onScroll={(e) => { const el = e.currentTarget; stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80; }}>
         {list.loading || list.error ? <Status loading={list.loading} error={list.error} /> : rows.length ? rows.map((m) => (
           <div key={m.id} className={`room-msg${m.uid === user.uid ? ' is-mine' : ''}`}>
@@ -55,7 +55,7 @@ function Chat({ id, hostId }: { id: string; hostId: string }) {
   );
 }
 
-/** صفحة الغرفة: تحل محل صفحة المذاكرة كلها ما دمتَ فيها: مؤقت كبير، الأعضاء، ودردشة الغرفة. */
+/** الغرفة المنضم إليها (صفحة 17): بطاقة المؤقت المشترك والدردشة، وبطاقة الأعضاء. تُرسم داخل شبكة تبويب الغرف. */
 export default function RoomPage({ id }: { id: string }) {
   const { t } = usePrefs();
   const { user, name: me, isAdmin, rules17 } = useSession();
@@ -77,39 +77,45 @@ export default function RoomPage({ id }: { id: string }) {
     void run(() => store.set(`studyRooms/${id}/people/${user.uid}`, { name: me, joinedAt: Date.now() }));
   }, [r, people.loading, joined, store, id, user.uid, me, run]);
 
-  if (!r) return <Status loading={room.loading} error={room.error} />;
+  if (!r) return <div className="rm-panel"><Status loading={room.loading} error={room.error} /></div>;
   const over = r.endsAt != null && r.endsAt <= Date.now();
   const running = r.endsAt !== null && !over;
-  const left = running ? r.endsAt! - Date.now() : r.focusMin * 60_000;
+  const total = r.focusMin * 60_000;
+  const left = running ? r.endsAt! - Date.now() : total;
   const leave = async () => { setActiveRoom(null); await run(() => store.remove(`studyRooms/${id}/people/${user.uid}`)); };
+  const state = running ? t('dRmFocus') : over ? t('roomDone') : t('roomWaiting');
   return (
-    <div className="room-page">
-      <header className="mat room-hero">
-        <div className="room-oct" role="timer" aria-live="off"><div className={`room-timer${running ? ' is-running' : ''}`}><bdi dir="ltr">{clock(left)}</bdi></div></div>
-        <div className="room-info">
-        <p className="room-sub" dir="auto">{subjects.nameOf(r.subjectId)} · {r.createdByName}</p>
-        <h1 dir="auto">{r.name}</h1>
-        <p className="room-state"><span className="tag">{running ? t('roomRunning') : over ? t('roomDone') : t('roomWaiting')}</span></p>
-        <div className="actions">
-          {host && !running && <button type="button" className="btn signal" onClick={() => void run(() => store.update(`studyRooms/${id}`, { startedAt: Date.now(), endsAt: Date.now() + r.focusMin * 60_000 }))}><Play size={18} aria-hidden />{t('roomStart')}</button>}
-          {host && running && <button type="button" className="btn signal" onClick={() => void run(() => store.update(`studyRooms/${id}`, { startedAt: null, endsAt: null }))}><Pause size={18} aria-hidden />{t('roomStop')}</button>}
+    <>
+      <section className="rm-panel" aria-label={r.name}>
+        <header><h2 dir="auto">{r.name}</h2><span className="tag st-live">{t('dRmShared')}</span></header>
+        <div className="rm-hero mat pattern-dark" role="timer" aria-live="off">
+          <p className="rm-clock" dir="ltr"><bdi>{clock(left)}</bdi></p>
+          <p className="rm-state"><span dir="auto">{subjects.nameOf(r.subjectId)}</span> · {state}</p>
+        </div>
+        <span className="st-bar light" aria-hidden="true"><i style={{ inlineSize: `${running ? Math.min(100, (1 - left / total) * 100) : over ? 100 : 0}%` }} /></span>
+        <div className="rm-actions">
+          {host && !running && <button type="button" className="btn primary" onClick={() => void run(() => store.update(`studyRooms/${id}`, { startedAt: Date.now(), endsAt: Date.now() + r.focusMin * 60_000 }))}><Play size={18} aria-hidden />{t('roomStart')}</button>}
+          {host && running && <button type="button" className="btn primary" onClick={() => void run(() => store.update(`studyRooms/${id}`, { startedAt: null, endsAt: null }))}><Pause size={18} aria-hidden />{t('roomStop')}</button>}
           <AskAiButton small={false} label={t('aiAsk')} about={r.name} suggestions={['aiExplain', 'aiQuizMe', 'aiStudyPlan']} context={`غرفة مذاكرة: ${r.name}، المادة: ${subjects.nameOf(r.subjectId)}، مدة التركيز ${r.focusMin} دقيقة`} />
-          <button type="button" className="btn" onClick={() => void leave()}><LogOut size={18} aria-hidden />{t('roomLeave')}</button>
         </div>
+        <div className="rm-foot">
+          <button type="button" className="text-btn" onClick={() => void leave()}><LogOut size={16} aria-hidden />{t('dRmLeave')}</button>
+          {host && <button type="button" className="text-btn danger" onClick={async () => { if (await confirm('roomDeleteAsk')) { setActiveRoom(null); await run(() => store.remove(`studyRooms/${id}`)); } }}><Trash2 size={16} aria-hidden />{t('roomDelete')}</button>}
         </div>
-      </header>
-      <div className="room-body">
-        <section className="card pad room-people" aria-label={t('roomPeople')}>
-          <h2>{t('roomPeople')} (<bdi>{people.data.length}</bdi>)</h2>
-          {people.loading || people.error ? <Status loading={people.loading} error={people.error} /> : people.data.length ? (
-            <ul>{people.data.map((p) => (
-              <li key={p.id}><Avatar name={p.name} tone={memberTone(p.id)} /><span dir="auto">{p.id === user.uid ? t('roomYou') : p.name}</span>{p.id === r.createdBy && <span className="tag">{t('roomHostTag')}</span>}</li>
-            ))}</ul>
-          ) : <p className="muted">{t('roomNoPeople')}</p>}
-        </section>
         {rules17 ? <Chat id={id} hostId={r.createdBy} /> : <p className="notice">{t('roomChatRules')}</p>}
-      </div>
-      {host && <button type="button" className="text-btn danger" onClick={async () => { if (await confirm('roomDeleteAsk')) { setActiveRoom(null); await run(() => store.remove(`studyRooms/${id}`)); } }}><Trash2 size={16} aria-hidden />{t('roomDelete')}</button>}
-    </div>
+      </section>
+      <section className="rm-people" aria-label={t('dRmIn')}>
+        <h2>{t('dRmIn')} · <bdi>{people.data.length}</bdi></h2>
+        {people.loading || people.error ? <Status loading={people.loading} error={people.error} /> : people.data.length ? (
+          <ul>{people.data.map((p) => (
+            <li key={p.id}>
+              <Avatar name={p.name} tone={memberTone(p.id)} />
+              <span dir="auto">{p.id === user.uid ? t('roomYou') : p.name}</span>
+              <span className={`tag ${p.id === r.createdBy ? 'st-host' : running ? 'st-focus' : ''}`}>{p.id === r.createdBy ? t('roomHostTag') : running ? t('dRmFocus') : t('dRmWait')}</span>
+            </li>
+          ))}</ul>
+        ) : <p className="muted">{t('roomNoPeople')}</p>}
+      </section>
+    </>
   );
 }
