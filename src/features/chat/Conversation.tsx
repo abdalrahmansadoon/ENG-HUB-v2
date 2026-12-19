@@ -18,6 +18,7 @@ import { usePrefs } from '../../ui/prefs';
 import { PersonButton } from '../people/Person';
 import { useChat, type Conv } from './ChatProvider';
 import Composer, { type Draft } from './Composer';
+import ChatSide from './ChatSide';
 import ConvAvatar from './ConvAvatar';
 import DeleteChoice from './DeleteChoice';
 import { hiddenKey, useHidden } from './hidden';
@@ -252,8 +253,9 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
   const Unfold = lang === 'ar' ? PanelRightOpen : PanelLeftOpen;
 
   return (
+    <>
     <div className="c-conv">
-      <header className="c-head mat">
+      <header className="c-head">
         {select ? (
           <div className="c-selbar">
             <button type="button" className="icon-btn plain" aria-label={t('cCancelSelect')} onClick={stopSelect}><X size={20} /></button>
@@ -351,5 +353,7 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
       {reporting && <ReportDialog message={reporting} kind={conv.kind} chatId={conv.id} onClose={() => setReporting(null)} />}
       {info && <InfoPanel conv={conv} messages={list} onClose={() => setInfo(false)} onSearch={() => { setInfo(false); setSearching(true); }} />}
     </div>
+    <ChatSide pin={pin?.pinId ? { id: pin.pinId, name: pin.pinName ?? '', text: pin.pinText ?? '' } : null} messages={list} onJump={setTarget} />
+    </>
   );
 }

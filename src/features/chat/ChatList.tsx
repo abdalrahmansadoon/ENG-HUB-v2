@@ -16,6 +16,12 @@ import NewChat from './NewChat';
 const filters = ['cAll', 'cUnread', 'cDirect', 'cGroups'] as const;
 type Filter = (typeof filters)[number];
 const fits = (c: Conv, f: Filter) => f === 'cAll' || (f === 'cUnread' ? c.unread > 0 : f === 'cDirect' ? c.type === 'dm' : c.type !== 'dm');
+/** أقسام القائمة: غرف المقررات ثم العامة ثم الخاصة والمجموعات، وداخل كل قسم الترتيب نفسه. */
+const sectionsOf = (rows: Conv[]) => ([
+  { id: 'subject', label: 'eSecSubjects', rows: rows.filter((c) => c.type === 'subject') },
+  { id: 'general', label: 'eSecGeneral', rows: rows.filter((c) => c.type === 'general') },
+  { id: 'private', label: 'eSecPrivate', rows: rows.filter((c) => c.type !== 'subject' && c.type !== 'general') },
+] as const).filter((x) => x.rows.length);
 const draftOf = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 
 export default function ChatList({ active, open, onFold }: { active?: string; open: boolean; onFold?(): void }) {
@@ -57,10 +63,15 @@ export default function ChatList({ active, open, onFold }: { active?: string; op
         <Status loading={loading && !list.length} error={error} />
         {!archive && !wanted && filter === 'cAll' && archived.length > 0 && <button type="button" className="c-archived" onClick={() => setArchive(true)}>
           <Archive size={20} aria-hidden /><span>{t('cArchived')}</span><bdi>{archived.length}</bdi></button>}
-        <ul>{shown.map((c) => <Row key={c.key} conv={c} active={c.key === active} />)}</ul>
+        {sectionsOf(shown).map(({ id, label, rows }) => (
+          <section key={id} className="c-sec" aria-label={t(label)}>
+            <h3 className="c-sec-title">{t(label)}</h3>
+            <ul>{rows.map((c) => <Row key={c.key} conv={c} active={c.key === active} />)}</ul>
+          </section>
+        ))}
         {!loading && !shown.length && <p className="c-none">{t(wanted ? 'cNoneFound' : filter === 'cUnread' ? 'cNoneUnread' : filter === 'cDirect' ? 'cNoneDirect' : 'cNoneFound')}</p>}
       </div>
-      {rules7 && <button type="button" className="c-new" aria-label={t('cNew')} title={t('cNew')} aria-haspopup="dialog" onClick={() => setDialog('new')}><MessageSquarePlus size={24} aria-hidden /></button>}
+      {rules7 && <button type="button" className="c-new" aria-label={t('cNew')} title={t('cNew')} aria-haspopup="dialog" onClick={() => setDialog('new')}><MessageSquarePlus size={24} aria-hidden /><span className="c-new-txt">{t('cNew')}</span></button>}
       {dialog === 'new' && <NewChat onClose={() => setDialog(null)} />}
       {dialog === 'reports' && <Dialog title={t('cReports')} onClose={() => setDialog(null)}><ChatReports reports={reports} onNavigate={() => setDialog(null)} /></Dialog>}
     </aside>
@@ -84,7 +95,7 @@ function Row({ conv: c, active }: { conv: Conv; active: boolean }) {
       {/* صورة الشخص تفتح حسابه، وبقية السطر تفتح المحادثة. */}
       {c.type === 'dm' && c.partner && <PersonButton uid={c.partner} name={c.title} className="c-row-person"><ConvAvatar conv={c} /></PersonButton>}
       <Link to={convRoute(c.kind, c.id)} className={['c-item', c.type === 'dm' && 'has-person', c.unread > 0 && 'unread'].filter(Boolean).join(' ')} aria-current={active ? 'page' : undefined}>
-        {c.type !== 'dm' && <ConvAvatar conv={c} />}
+        {c.type !== 'dm' && (c.kind === 'room' ? <span className="c-hash" aria-hidden>#</span> : <ConvAvatar conv={c} />)}
         <span className="c-item-main">
           <span className="c-item-top">
             <strong><bdi>{c.title}</bdi></strong>

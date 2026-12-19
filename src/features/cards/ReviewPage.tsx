@@ -10,14 +10,15 @@ import type { Card, Item, Quiz } from '../../data/types';
 import { isDue, schedule, type Rating } from '../../lib/cards';
 import { today } from '../../lib/dates';
 import { useFeedback } from '../../ui/feedback';
-import { BackLink, Empty, Meter, Status } from '../../ui/kit';
+import { Empty, PageHead, Status } from '../../ui/kit';
 import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
 import RichText from '../notes/RichText';
-import { ratingKeys } from './labels';
+import { inLabel } from './labels';
 import { useCards, useDecks } from './useCards';
 
 const ratings: Rating[] = [0, 1, 2, 3];
+const rateKeys = ['eRtAgain', 'eRtHard', 'eRtGood', 'eRtEasy'] as const;
 
 /** مصدر بطاقة الأخطاء: معرّفها m-{اختبار}-{رقم}، فنفتح الاختبار ومحاضراته. */
 function CardSource({ card }: { card: Card }) {
@@ -39,7 +40,7 @@ function CardSource({ card }: { card: Card }) {
 }
 
 /** جلسة مراجعة. في وضع التمرين لا تتغير المواعيد. */
-function Run({ cards, initial, practice, back }: { cards: Card[]; initial: string[]; practice: boolean; back: string }) {
+function Run({ cards, initial, practice, back, name }: { cards: Card[]; initial: string[]; practice: boolean; back: string; name: string }) {
   const store = useStore();
   const { user } = useSession();
   const { t } = usePrefs();
@@ -86,24 +87,33 @@ function Run({ cards, initial, practice, back }: { cards: Card[]; initial: strin
       <Link to={back} className="btn primary">{t('back')}</Link>
     </div>
   );
+  const position = Math.min(finished + 1, total);
   return (
-    <div className="review">
-      <Meter value={finished} total={total} label={t('reviewProgress')} />
+    <div className="review rv">
+      <PageHead title={t('eReviewOf').replace('{name}', name)}>
+        <p><bdi>{t('eCardOf').replace('{n}', String(position)).replace('{total}', String(total))}</bdi></p>
+        <Link to={back} className="btn rv-end">{t('eFinish')}</Link>
+      </PageHead>
+      <div className="rv-bar" role="progressbar" aria-label={t('reviewProgress')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={finished}><i style={{ inlineSize: `${total ? (finished / total) * 100 : 0}%` }} /></div>
       {practice && <p className="muted">{t('practiceNote')}</p>}
-      <article key={`${card.id}-${queue.length}`} className="flashcard card" aria-live="polite">
-        <div><RichText text={card.front} />{card.image && <img src={card.image} alt={t('cardImage')} />}</div>
-        {shown && <div className="answer-side"><RichText text={card.back} /><CardSource card={card} /><AskAiButton suggestions={['aiExplain', 'aiExample', 'aiSteps']} context={joinContext(['بطاقة مراجعة', `السؤال: ${card.front}`, `الجواب: ${card.back}`])} /><ShareTextButton text={`${card.front}\n\n${card.back}`} /></div>}
+      <article key={`${card.id}-${queue.length}`} className="flashcard card rv-q" aria-live="polite">
+        <span className="rv-tag">{t('eQuestion')}</span>
+        <div className="rv-front"><RichText text={card.front} />{card.image && <img src={card.image} alt={t('cardImage')} />}</div>
+        {!shown && <button ref={flipButton} type="button" className="btn" onClick={() => setShown(true)}>{t('showAnswer')}</button>}
       </article>
-      {!shown ? (
-        <button ref={flipButton} type="button" className="btn primary block" onClick={() => setShown(true)}>{t('showAnswer')}</button>
-      ) : (
-        <div className="ratings" role="group" aria-label={t('howWell')}>
+      {shown && <section className="rv-a mat pattern-dark" aria-label={t('eAnswer')}>
+        <span className="rv-tag">{t('eAnswer')}</span>
+        <div className="rv-back"><RichText text={card.back} /></div>
+        <div className="rv-extra"><CardSource card={card} /><AskAiButton suggestions={['aiExplain', 'aiExample', 'aiSteps']} context={joinContext(['بطاقة مراجعة', `السؤال: ${card.front}`, `الجواب: ${card.back}`])} /><ShareTextButton text={`${card.front}\n\n${card.back}`} /></div>
+      </section>}
+      {shown && (
+        <div className="ratings rv-rates" role="group" aria-label={t('howWell')}>
           {ratings.map((r) => {
             const days = schedule(card, r, today(), 0).interval;
             return (
               <button key={r} ref={r === 2 ? goodButton : undefined} type="button" className={`btn rate-${r}`} onClick={() => rate(r)}>
-                <span>{t(ratingKeys[r])}</span>
-                {!practice && <small>{days ? <>{t('afterDays')} <bdi>{days}</bdi></> : t('againNow')}</small>}
+                <span>{t(rateKeys[r])}</span>
+                {!practice && <small>{inLabel(t, days)}</small>}
               </button>
             );
           })}
@@ -126,12 +136,13 @@ function Loader({ deckId, practice }: { deckId?: string; practice: boolean }) {
     const ids = new Set(decks.data.map((d) => d.id));
     setInitial(cards.data.filter((c) => ids.has(c.deckId) && (practice || isDue(c, today()))).map((c) => c.id));
   }, [initial, cards.loading, cards.error, cards.data, decks.loading, decks.data, practice]);
+  const name = deckId ? decks.data.find((d) => d.id === deckId)?.name ?? '' : t('eReviewAll');
   return (
     <>
-      <div className="topbar"><BackLink to={back} /><h1 className="small-title">{t(practice ? 'practiceAll' : 'reviewDue')}</h1><span /></div>
+      {(!initial || !initial.length) && <PageHead title={t(practice ? 'practiceAll' : 'reviewDue')} />}
       {!initial ? <Status loading={!cards.error} error={cards.error} />
         : !initial.length ? <Empty title={t('nothingDue')}><Link to={back} className="btn">{t('back')}</Link></Empty>
-        : <Run cards={cards.data} initial={initial} practice={practice} back={back} />}
+        : <Run cards={cards.data} initial={initial} practice={practice} back={back} name={name} />}
     </>
   );
 }

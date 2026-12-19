@@ -1,4 +1,4 @@
-import { Check, FileText, ImagePlus, Mic, Paperclip, Pencil, Reply, SendHorizontal, Smile, Trash2, X } from '../../ui/brandIcons';
+import { NIcon, Check, FileText, ImagePlus, Mic, Pencil, Reply, SendHorizontal, Smile, Trash2, X } from '../../ui/brandIcons';
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { mentionOf } from '../../lib/chat';
 import { normalize } from '../../lib/search';
@@ -158,20 +158,19 @@ export default function Composer({ draftKey, reply, editing, canAttach, people =
         </div>
       ) : <div className="c-row-input">
         <div className="c-field">
-          <button type="button" className="icon-btn plain" aria-label={t('cEmoji')} aria-expanded={panel === 'emoji'} onClick={() => setPanel(panel === 'emoji' ? null : 'emoji')}><Smile size={22} aria-hidden /></button>
+          {canAttach && uploadsReady && !editing && <button type="button" className="icon-btn plain c-attach-btn" aria-label={t('cAttach')} aria-expanded={panel === 'attach'} disabled={progress !== null}
+            onClick={() => setPanel(panel === 'attach' ? null : 'attach')}><NIcon name="file-plus" size={21} aria-hidden /></button>}
           <textarea ref={area} rows={1} maxLength={2000} dir="auto" aria-label={t('writeMessage')} placeholder={t('writeMessage')} value={text}
             onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart ?? 0); }}
             onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
             onPaste={(e) => { if (fromTransfer(e.clipboardData)) e.preventDefault(); }}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } }} />
-          {canAttach && uploadsReady && !editing && <button type="button" className="icon-btn plain" aria-label={t('cAttach')} aria-expanded={panel === 'attach'} disabled={progress !== null}
-            onClick={() => setPanel(panel === 'attach' ? null : 'attach')}><Paperclip size={21} aria-hidden /></button>}
+          <button type="button" className="icon-btn plain c-emoji-btn" aria-label={t('cEmoji')} aria-expanded={panel === 'emoji'} onClick={() => setPanel(panel === 'emoji' ? null : 'emoji')}><Smile size={22} aria-hidden /></button>
         </div>
-        {canVoice
-          ? <button type="button" className="c-send" aria-label={t('cVoice')} onClick={() => void startVoice()}><Mic size={22} aria-hidden /></button>
-          : <button className="c-send" aria-label={t(editing ? 'cSaveEdit' : 'send')} disabled={!ready}>
-            {editing ? <Check size={22} aria-hidden /> : <SendHorizontal size={21} className="flip" aria-hidden />}
-          </button>}
+        {canVoice && <button type="button" className="c-mic" aria-label={t('cVoice')} onClick={() => void startVoice()}><Mic size={22} aria-hidden /></button>}
+        <button className="c-send" aria-label={t(editing ? 'cSaveEdit' : 'send')} disabled={!ready}>
+          {editing ? <Check size={22} aria-hidden /> : <SendHorizontal size={21} className="flip c-send-ico" aria-hidden />}<span className="c-send-txt">{t(editing ? 'cSaveEdit' : 'send')}</span>
+        </button>
       </div>}
     </form>
   );

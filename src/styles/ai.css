@@ -219,12 +219,3 @@ dialog.ai-history { block-size: min(80dvh, 40rem); }
 .ai-welcome .ai-mark.is-l { inline-size: 56px; block-size: 56px; }
 .ai-brand { font-size: 2rem; }
 .ai-suggestion { min-block-size: 60px; }
-
-/* ===== نبراس صفحة كاملة: بلا بطاقات عائمة، سجل جانبي مسطّح ولوحة محادثة تملأ الشاشة ===== */
-@media (min-width: 900px) {
-  .shell.in-ai .content { padding: 0; max-width: none; }
-  .ai-top { padding-inline: 1.25rem; border-block-end: 1px solid var(--line); padding-block-end: .5rem; }
-  .ai-page { gap: 0; }
-  .ai-side { border: 0; border-inline-end: 1px solid var(--line); border-radius: 0; background: var(--surface); }
-  .ai-main { border: 0; border-radius: 0; background: var(--bg); }
-}

@@ -41,6 +41,8 @@ export default function ChatPage() {
   };
 
   return (
+    <>
+    <header className="page-head c-pagehead"><h1>{t('chat')}</h1><p>{t('eChatSub')}</p></header>
     <div className={['c-app', id && 'is-open', id && folded && 'is-folded'].filter(Boolean).join(' ')}>
       <ChatList active={conv?.key} open={!!id} onFold={conv ? () => fold(true) : undefined} />
       <div className="c-main">
@@ -50,5 +52,6 @@ export default function ChatPage() {
               : <Empty page title={t(chatId && rules7Old ? 'rules7Chat' : 'notFound')}><Link to="/chat" className="btn">{t('cBackToChats')}</Link></Empty>}
       </div>
     </div>
+    </>
   );
 }

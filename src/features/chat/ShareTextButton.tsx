@@ -9,7 +9,7 @@ import Picker from './Picker';
 import { useSend } from './send';
 
 /** يرسل نسخة نصية (الملاحظة والبطاقة خاصتان بصاحبهما، فلا يصلح رابط إليهما). */
-export default function ShareTextButton({ text }: { text: string }) {
+export default function ShareTextButton({ text, label }: { text: string; label?: string }) {
   const { t } = usePrefs();
   const { rules7 } = useSession();
   const { run } = useFeedback();
@@ -19,7 +19,9 @@ export default function ShareTextButton({ text }: { text: string }) {
   if (!rules7 || !text.trim()) return null;
   return (
     <>
-      <button type="button" className="icon-btn" aria-label={t('cShare')} title={t('cShare')} aria-haspopup="dialog" onClick={() => setOpen(true)}><Share2 size={18} aria-hidden /></button>
+      {label
+        ? <button type="button" className="btn small" aria-haspopup="dialog" onClick={() => setOpen(true)}>{label}</button>
+        : <button type="button" className="icon-btn" aria-label={t('cShare')} title={t('cShare')} aria-haspopup="dialog" onClick={() => setOpen(true)}><Share2 size={18} aria-hidden /></button>}
       {open && <Picker title={t('cShareTo')} onClose={() => setOpen(false)} onPick={async (conv) => {
         setOpen(false);
         if (await run(() => send(conv.path, { text: text.trim().slice(0, 2000) }), 'cSentTo')) navigate(convRoute(conv.kind, conv.id));

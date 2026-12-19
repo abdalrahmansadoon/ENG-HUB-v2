@@ -76,7 +76,7 @@ export default function Composer({ text, setText, attachments, onFiles, onRemove
         {mic && <button type="button" className={`ai-tool${listening ? ' is-on' : ''}`} aria-pressed={listening} aria-label={t(listening ? 'aiMicStop' : 'aiMic')} title={t(listening ? 'aiMicStop' : 'aiMic')} disabled={busy} onClick={toggleMic}><Mic size={20} aria-hidden /></button>}
         {busy
           ? <button type="button" className="ai-send is-stop" aria-label={t('aiStop')} title={t('aiStop')} onClick={onStop}><Square size={16} fill="currentColor" aria-hidden /></button>
-          : <button type="submit" className="ai-send" aria-label={t('aiSend')} title={t('aiSend')} disabled={!canSend}><ArrowUp size={20} aria-hidden /></button>}
+          : <button type="submit" className="ai-send" aria-label={t('aiSend')} title={t('aiSend')} disabled={!canSend}><ArrowUp size={20} className="ai-send-ico" aria-hidden /><span className="ai-send-txt">{t('send')}</span></button>}
       </div>
     </form>
   );

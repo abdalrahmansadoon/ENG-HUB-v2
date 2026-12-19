@@ -330,10 +330,3 @@ a.c-who:hover { background: var(--surface-2); }
 .c-filters button { border-radius: 8px; }
 .c-list-head :is(h1, h2) { font-family: var(--font-body); font-weight: 800; letter-spacing: -.01em; }
 .c-row:has(> .c-item[aria-current='page']) { box-shadow: inset 3px 0 0 var(--primary); }
-
-/* ===== الدردشة صفحة كاملة: بلا إطار أو زوايا، لوحتان تملآن الشاشة (الكمبيوتر والجوال) ===== */
-@media (min-width: 900px) {
-  .shell.in-chat .content, .shell.in-chat .page { padding: 0; max-width: none; }
-  .c-app { border: 0; border-radius: 0; box-shadow: none; }
-  .c-app > .c-list { flex: 0 0 22rem; border-inline-end: 1px solid var(--line); }
-}

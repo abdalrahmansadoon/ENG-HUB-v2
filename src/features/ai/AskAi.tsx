@@ -30,9 +30,11 @@ const SUGGESTIONS: Key[] = ['aiExplain', 'aiExample', 'aiSteps'];
  * الجواب يستمر في الخلفية (runs.ts) فلا ينتظره القارئ: يصعد وينزل ويغادر المحادثة والصفحة ويجده محفوظاً.
  * تبديل الموديل في أي لحظة، حتى من فقاعة الجواب: الجديد يتسلم المحادثة كاملة ثم يجيب.
  */
-export function AskAiPanel({ store, initial, about = '', context, suggestions = SUGGESTIONS, autoFocus, file, onNew, onChat, footer }: {
+export function AskAiPanel({ store, initial, about = '', context, suggestions = SUGGESTIONS, autoFocus, file, onNew, onChat, onBalance, titled, footer }: {
   store: ChatStore; initial?: AiChat | null; about?: string; context?: string; suggestions?: Key[]; autoFocus?: boolean;
   file?: { name: string; url: string }; onNew?(): void; onChat?(id: string): void; footer?: ReactNode;
+  /** صفحة نبراس: رأس بالموديل الحالي، واقتراحات متابعة بعد كل جواب، ورصيد النقاط يصعد للصفحة */
+  onBalance?(left: number): void; titled?: boolean;
 }) {
   const { t, lang } = usePrefs();
   const { toast } = useFeedback();
@@ -47,6 +49,7 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
   const [switched, setSwitched] = useState('');
   const [editing, setEditing] = useState<{ at: number; text: string } | null>(null);
   const [regen, setRegen] = useState(false);
+  const [picking, setPicking] = useState(false);
   // مرفقات السؤال القادم: الصور تذهب مع سؤال واحد، والملفات النصية وPDF تبقى مصدراً لكل أسئلة المحادثة.
   const [attached, setAttached] = useState<Attachment[]>([]);
   const [reading, setReading] = useState(0);
@@ -104,7 +107,7 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
   useEffect(() => {
     if (!run?.done) return;
     if (run.final) setChat(run.final);
-    if (run.left !== undefined) setLeft(run.left);
+    if (run.left !== undefined) { setLeft(run.left); onBalance?.(run.left); }
     if (run.error) setError(run.error instanceof AiError && run.error.code === 'disabled' && run.error.notice ? run.error.notice : t(aiMessage(run.error) as Key));
     forgetRun(chat.id);
   }, [run, run?.done, chat.id, t]);
@@ -193,7 +196,14 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
   // ملف مصدر سبق إرساله لا يكفي وحده لسؤال جديد.
   const canSend = (text.trim().length > 0 || attached.some((a) => a.image || !announced.current.has(a.id))) && !busy && reading === 0;
   return (
-    <div className="ai-panel">
+    <div className={titled ? 'ai-panel is-titled' : 'ai-panel'}>
+      {titled && <header className="ai-head">
+        <span className="ai-head-id"><AiMark size="m" /><span><strong>{t('aiName')}</strong><small>{t('eAiKnows')}</small></span></span>
+        <span className="ai-head-model">
+          <span className="ai-head-badge"><bdi>{info.name[i]}</bdi> · <bdi>{info.cost}</bdi> {t('aiPointsUnit')}</span>
+          <button type="button" className="btn small" aria-haspopup="dialog" disabled={busy} onClick={() => setPicking(true)}>{t('eAiModel')}</button>
+        </span>
+      </header>}
       <div className="ai-bar">
         {(about || file) && <p className="ai-ctx" title={t('aiSees')}><NibrasIcon size={14} /><bdi>{about || file?.name}</bdi></p>}
         {onNew && <button type="button" className="icon-btn plain ai-bar-new" aria-label={t('aiNewChat')} title={t('aiNewChat')} onClick={onNew}><Plus size={20} aria-hidden /></button>}
@@ -252,6 +262,9 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
               </footer>
             </article>
           ))}
+          {titled && lastAssistant >= 0 && !busy && <div className="ai-follow" role="group" aria-label={t('aiAsk')}>
+            {(['eFollowExample', 'eFollowQuiz', 'eFollowCards'] as const).map((k) => <button key={k} type="button" onClick={() => send(t(({ eFollowExample: 'eFollowExampleAsk', eFollowQuiz: 'eFollowQuizAsk', eFollowCards: 'eFollowCardsAsk' } as const)[k]))}>{t(k)}</button>)}
+          </div>}
           {busy && live && <article className="ai-msg is-assistant is-live"><Markdown text={live} /></article>}
           {busy && !live && <p className="ai-typing" role="status"><span className="ai-dots" aria-hidden><i /><i /><i /></span>{t('aiThinking')}</p>}
           {error && <p className="notice" role="alert">{error}</p>}
@@ -270,6 +283,7 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
         </p>
         {footer}
       </div>
+      {picking && <ModelSheet title={t('aiModelPick')} value={model} models={settings.models} onClose={() => setPicking(false)} onPick={(k) => { setPicking(false); pick(k); }} />}
       {regen && <ModelSheet title={t('aiRegenTitle')} hint={t('aiRegenWith')} value={model} models={settings.models} onClose={() => setRegen(false)} onPick={(k) => { setRegen(false); regenerate(k); }} />}
     </div>
   );

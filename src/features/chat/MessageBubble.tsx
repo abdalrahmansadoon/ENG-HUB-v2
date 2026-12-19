@@ -81,8 +81,10 @@ export default function MessageBubble({ m, me, first, last, named, photo, tick, 
       onClickCapture={selecting && !m.trash ? (e) => { e.preventDefault(); e.stopPropagation(); onPick?.(); } : undefined}>
       {selecting && !m.trash && <span className={picked ? 'c-check on' : 'c-check'} role="checkbox" aria-checked={!!picked} aria-label={`${t('cSelect')}: ${own ? t('cYou') : m.name}`} tabIndex={0}
         onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onPick?.(); } }}>{picked && <Check size={15} aria-hidden />}</span>}
-      {named && !own && (last ? <PersonButton uid={m.uid} name={m.name} className="c-line-person"><Avatar name={m.name} url={photo} size="small" tone={memberTone(m.uid)} /></PersonButton> : <span className="c-gap" />)}
+      {named && !own && (first ? <PersonButton uid={m.uid} name={m.name} className="c-line-person"><Avatar name={m.name} url={photo} size="small" tone={memberTone(m.uid)} /></PersonButton> : <span className="c-gap" />)}
       <div className="c-stack" style={drag ? { translate: `${rtl ? -drag : drag}px 0` } : undefined}>
+        {/* سطر المرسل والوقت فوق أول فقاعة في السلسلة. */}
+        {first && !m.trash && <span className="c-byline"><bdi>{own ? t('cYou') : named ? m.name : ''}</bdi>{(own || named) && ' · '}<bdi>{formatTime(m.createdAt, lang)}</bdi></span>}
         {drag > 0 && <Reply size={18} className={drag > 56 ? 'c-swipe armed' : 'c-swipe'} aria-hidden />}
         <div ref={bubble} className={['c-bubble', big && 'big', pictureOnly && 'picture', !named && !own && 'plain'].filter(Boolean).join(' ')}
           onContextMenu={(e) => { e.preventDefault(); stop(); if (!m.trash && !selecting) open(); }}
@@ -120,6 +122,7 @@ export default function MessageBubble({ m, me, first, last, named, photo, tick, 
             <span aria-hidden="true">{r.emoji}</span>{r.count > 1 && <bdi aria-hidden="true">{r.count}</bdi>}</button>
         ))}</div>}
       </div>
+      {named && own && (first ? <Avatar name={m.name} url={photo} size="small" tone={memberTone(m.uid)} /> : <span className="c-gap" />)}
     </div>
   );
 }
