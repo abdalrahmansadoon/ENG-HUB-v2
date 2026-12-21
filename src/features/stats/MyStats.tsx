@@ -1,5 +1,6 @@
-import { Download, Printer } from '../../ui/brandIcons';
-import { Link } from 'react-router-dom';
+import { Download, NIcon, Printer } from '../../ui/brandIcons';
+import { Link, useOutletContext } from 'react-router-dom';
+import type { ShellContext } from '../../Layout';
 import { useCollection, useSession } from '../../data/context';
 import type { Item, Progress } from '../../data/types';
 import { countByDay, completionDay, daysEnding, dailyValues, percent, subjectActivity, taskFigures } from '../../lib/analytics';
@@ -28,6 +29,8 @@ export default function MyStats({ period }: { period: number }) {
   const items = useCollection<Item>('items');
   const quizzes = useQuizzes();
   const quiz = useQuizResults(quizzes.data);
+  const { planner } = useOutletContext<ShellContext>();
+  const streak = planner.loading || planner.error ? 0 : planner.streak;
 
   const now = today();
   const days = daysEnding(now, period);
@@ -51,6 +54,11 @@ export default function MyStats({ period }: { period: number }) {
     rows.push({ subjectId: r.quiz.subjectId, name: subjects.nameOf(r.quiz.subjectId), minutes: 0, completed: 0, assigned: 0, studied: 0, quiz: average(results.filter((x) => x.quiz.subjectId === r.quiz.subjectId)) });
   }
   const done = tasks.data.map((x) => completionDay(mine(x.id)));
+  // نشاط آخر 14 يوماً: درجة اللون من دقائق المذاكرة في اليوم
+  const heatDays = daysEnding(now, 14);
+  const byMinutes = minutesByDay(sessions.data);
+  const level = (m: number) => (m <= 0 ? 0 : m < 30 ? 1 : m < 60 ? 2 : m < 120 ? 3 : 4);
+  const share = (r: (typeof rows)[number]) => (r.quiz ?? percent(r.completed, r.assigned));
   const pct = (v: number | null) => (v === null ? '–' : `${v}%`);
   const summary: [string, string | number][] = [
     [t('stAssigned'), figures.assigned], [t('done'), figures.completed], [t('stOnTime'), pct(percent(figures.onTime, figures.completed))], [t('late'), figures.overdue],
@@ -65,19 +73,38 @@ export default function MyStats({ period }: { period: number }) {
 
   return (
     <>
-      <div className="actions no-print">
+      <div className="actions st-actions no-print">
         <button type="button" className="btn small" onClick={exportCsv}><Download size={16} aria-hidden />{t('exportCsv')}</button>
         <button type="button" className="btn small" onClick={() => print()}><Printer size={16} aria-hidden />{t('printPdf')}</button>
       </div>
-      <Figures items={summary} />
+      <Figures items={summary} lead={streak > 0 && (
+        <div className="is-streak mat pattern-dark"><dt>{t('fStreak')}</dt><dd><bdi>{streak}</bdi></dd><small><NIcon name="bolt" size={15} aria-hidden /> {t('fStreakDays')}</small></div>
+      )} />
       {rules3Old && <p className="notice">{t('rules3Student')}</p>}
-      <div className="chart-grid">
+      <div className="chart-grid st-charts">
+        {rules3 && (
+          <section className="card st-heat">
+            <h2>{t('fLast14')}</h2>
+            <ul className="heat" aria-label={t('fLast14')}>{heatDays.map((d) => <li key={d} className={`lv-${level(byMinutes[d] ?? 0)}`} title={`${formatShort(new Date(`${d}T12:00`).getTime(), lang)}: ${byMinutes[d] ?? 0} ${t('stMinutes')}`}><bdi>{Number(d.slice(8))}</bdi></li>)}</ul>
+            <p className="heat-key"><span>{t('fLess')}</span>{[0, 1, 2, 3, 4].map((n) => <i key={n} className={`lv-${n}`} />)}<span>{t('fMore')}</span></p>
+            <dl className="heat-sum">
+              <div><dt>{t('fActiveDays')}</dt><dd><bdi>{heatDays.filter((d) => (byMinutes[d] ?? 0) > 0).length}/14</bdi></dd></div>
+              <div><dt>{t('stHours')}</dt><dd><bdi>{hours(heatDays.reduce((n, d) => n + (byMinutes[d] ?? 0), 0))}</bdi></dd></div>
+            </dl>
+          </section>
+        )}
         {rules3 && <BarChart label={t('stMinutes')} days={dailyValues(days, minutesByDay(sessions.data))} tone="s2" empty={t('noStudyYet')} />}
         <BarChart label={t('actDone')} days={dailyValues(days, countByDay(done))} empty={t('noDoneYet')} />
       </div>
       <section className="group">
         <h2>{t('bySubject')}</h2>
-        {!rows.length ? <Empty title={t('noActivity')} /> : (
+        {!rows.length ? <Empty title={t('noActivity')} /> : (<>
+          <ul className="card st-bars">{rows.map((r) => { const v = share(r); return (
+            <li key={r.subjectId}>
+              <span className="st-bar-head"><span className={`subject-dot tone-${subjects.tone(r.subjectId)}`}>{r.name}</span><b><bdi>{pct(v)}</bdi></b></span>
+              <span className="st-bar" role="meter" aria-label={r.name} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v ?? 0}><i className={`tone-${subjects.tone(r.subjectId)}`} style={{ inlineSize: `${v ?? 0}%` }} /></span>
+            </li>); })}</ul>
+          <details className="st-details"><summary>{t('fDetails')}</summary>
           <div className="card table-card"><table className="data-table">
             <thead><tr><th scope="col">{t('subject')}</th><th scope="col">{t('tasks')}</th><th scope="col">{t('stMinutes')}</th><th scope="col">{t('stLectures')}</th><th scope="col">{t('stQuizAverage')}</th></tr></thead>
             <tbody>{rows.map((r) => (
@@ -89,7 +116,7 @@ export default function MyStats({ period }: { period: number }) {
                 <td data-label={t('stQuizAverage')}>{pct(r.quiz)}</td>
               </tr>
             ))}</tbody>
-          </table></div>
+          </table></div></details></>
         )}
         <p className="muted">{t('mostActiveNote')}</p>
       </section>

@@ -1,11 +1,12 @@
-import { Check, Download, FileUp, Search, ShieldCheck, UserRound } from '../../ui/brandIcons';
+import { Download, FileUp, Search, ShieldCheck } from '../../ui/brandIcons';
+import { agoLabel } from '../cards/labels';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSession, useStore } from '../../data/context';
 import { activityCounts, chunks, isIdle } from '../../lib/members';
 import { formatShort } from '../../lib/dates';
 import { downloadCsv } from '../../lib/download';
-import type { Entry, EntryStatus } from '../../lib/members';
+import type { Entry } from '../../lib/members';
 import { normalize } from '../../lib/search';
 import { parseAuthExport } from '../../lib/authExport';
 import { useFeedback } from '../../ui/feedback';
@@ -21,7 +22,6 @@ const filters = ['all', 'pending', 'active', 'suspended', 'helpers', 'idle'] as 
 const filterKeys = { all: 'flAll', pending: 'stPending', active: 'stActive', suspended: 'stSuspended', helpers: 'helpers', idle: 'flIdle' } as const;
 const matches = (entry: Entry, filter: (typeof filters)[number], now: number) =>
   filter === 'all' || (filter === 'idle' ? isIdle(entry, now) : (filter === 'helpers' ? Boolean(entry.staff) : filter === 'pending' ? entry.status === 'pending' || entry.status === 'outside' : entry.status === filter));
-const tagClass: Record<EntryStatus, string> = { pending: 'tag day-tag', outside: 'tag', active: 'tag done', suspended: 'tag declined' };
 
 export default function Members({ directory }: { directory: Directory }) {
   const { user, isAdmin, rules9, can } = useSession();
@@ -55,57 +55,64 @@ export default function Members({ directory }: { directory: Directory }) {
     ...shown.map((x) => [x.name, x.email, x.googleEmail, x.lastSeen ? formatShort(x.lastSeen, lang) : '', t(statusKeys[x.status]), x.staff?.perms.map((p) => t(permKeys[p])).join('، ') ?? '']),
   ]);
 
+  const isEmpty = !shown.length;
   return (
-    <section className="group">
-      <div className="filter-bar">
-        <label className="search"><Search size={18} aria-hidden /><input type="search" aria-label={t('searchMembers')} placeholder={t('searchMembers')} value={search} onChange={(e) => setSearch(e.target.value)} /></label>
-        <div className="segmented" role="group" aria-label={t('status')}>
+    <section className="ad-members">
+      <div className="ad-bar">
+        <label className="ad-search"><Search size={18} aria-hidden /><input type="search" aria-label={t('searchMembers')} placeholder={t('searchMembers')} value={search} onChange={(e) => setSearch(e.target.value)} /></label>
+        <div className="ad-chips" role="group" aria-label={t('status')}>
           {filters.filter((x) => x !== 'idle' || rules9).map((x) => (
             <button key={x} type="button" aria-pressed={filter === x} onClick={() => setParams(x === 'all' ? { tab: 'members' } : { tab: 'members', show: x }, { replace: true })}>{t(filterKeys[x])}</button>
           ))}
         </div>
-      </div>
-      {rules9 && <p className="muted act-summary">{t('actSummary')}: <bdi>{counts.day}</bdi> {t('actToday')} · <bdi>{counts.week}</bdi> {t('actSeenWeek')} · <bdi>{counts.idle}</bdi> {t('actIdle')} ({t('of')} <bdi>{counts.total}</bdi>)</p>}
-      <div className="group-head">
-        <span role="status">{t('found')}: <bdi>{shown.length}</bdi></span>
-        <div className="sort-by"><span>{t('sortBy')}</span>
-          <Choice<typeof sort> label={t('sortBy')} value={sort} onChange={setSort} options={[{ value: 'status', label: t('sortStatus') }, { value: 'name', label: t('sortName') }, { value: 'new', label: t('sortNew') }]} />
+        <div className="ad-bar-end">
+          <div className="sort-by"><span>{t('sortBy')}</span>
+            <Choice<typeof sort> label={t('sortBy')} value={sort} onChange={setSort} options={[{ value: 'status', label: t('sortStatus') }, { value: 'name', label: t('sortName') }, { value: 'new', label: t('sortNew') }]} />
+          </div>
+          {rules9 && can('members') && <label className="btn"><FileUp size={16} aria-hidden />{t('accImport')}<input type="file" accept=".json,application/json" hidden onChange={(e) => { void importAuth(e.target.files?.[0]); e.target.value = ''; }} /></label>}
+          {shown.length > 0 && <button type="button" className="btn" onClick={exportCsv}><Download size={16} aria-hidden />{t('exportCsv')}</button>}
         </div>
-        {rules9 && can('members') && <label className="btn small"><FileUp size={16} aria-hidden />{t('accImport')}<input type="file" accept=".json,application/json" hidden onChange={(e) => { void importAuth(e.target.files?.[0]); e.target.value = ''; }} /></label>}
-        {shown.length > 0 && <button type="button" className="btn small" onClick={exportCsv}><Download size={16} aria-hidden />{t('exportCsv')}</button>}
       </div>
-      {!shown.length && <Empty title={t(filter === 'pending' && !needle ? 'noRequests' : 'noMatches')} />}
-      {shown.length > 0 && <ul className="card member-list">{shown.map((x) => {
-        const self = x.id === user.uid;
-        // المشرف المساعد لا يغير حال نفسه ولا حال مشرف مساعد آخر.
-        const may = !self && (isAdmin || !x.staff);
-        const asks = x.status === 'pending' || x.status === 'outside';
-        return (
-          <li key={x.id}>
-            <Link to={`/people/${x.id}`} className="person-link" tabIndex={-1} aria-hidden><Avatar name={x.name} url={x.photoURL} tone={memberTone(x.id)} /></Link>
-            <span className="row-main">
-              <strong><Link to={`/people/${x.id}`} className="person-link"><bdi>{x.name}</bdi></Link>{self && <span className="muted"> ({t('you')})</span>}</strong>
-              <span className="member-mail" dir="ltr">{x.email ? <bdi>{x.email}</bdi> : <span className="muted">{t('accNoEmail')}</span>}</span>
-              {x.googleEmail && <span className="member-mail google" dir="ltr"><span className="tag" dir="auto">{t('accGoogle')}</span><bdi>{x.googleEmail}</bdi></span>}
-              <span className="meta">
-                <span className={tagClass[x.status]}>{t(statusKeys[x.status])}</span>
-                {x.at > 0 && <span>{t(x.status === 'pending' ? 'askedAt' : 'decidedAt')} <bdi>{formatShort(x.at, lang)}</bdi></span>}
-                {x.lastSeen > 0 && <span>{t('accLastSeen')} <bdi>{formatShort(x.lastSeen, lang)}</bdi></span>}
-              </span>
-              {x.staff && <span className="meta perms"><ShieldCheck size={14} aria-hidden />{x.staff.perms.map((p) => <span key={p} className="tag accepted">{t(permKeys[p])}</span>)}</span>}
-            </span>
-            <span className="member-actions">
-              <Link className="btn small" to={`/people/${x.id}`} aria-label={`${t('accOpenProfile')}: ${x.name}`}><UserRound size={16} aria-hidden />{t('accOpenProfile')}</Link>
-              {may && asks && <button type="button" className="btn small primary" aria-label={`${t('admit')}: ${x.name}`} onClick={() => run(() => actions.setStatus(x, 'active'), 'saved')}><Check size={16} aria-hidden />{t('admit')}</button>}
-              {may && x.status === 'pending' && <button type="button" className="btn small" aria-label={`${t('reject')}: ${x.name}`} onClick={async () => { if (await confirm('confirmReject')) await run(() => actions.reject(x), 'saved'); }}>{t('reject')}</button>}
-              {may && x.status === 'active' && <button type="button" className="btn small danger" aria-label={`${t('suspend')}: ${x.name}`} onClick={async () => { if (await confirm('confirmSuspend')) await run(() => actions.setStatus(x, 'suspended'), 'saved'); }}>{t('suspend')}</button>}
-              {may && x.status === 'suspended' && <button type="button" className="btn small" aria-label={`${t('reactivate')}: ${x.name}`} onClick={() => run(() => actions.setStatus(x, 'active'), 'saved')}>{t('reactivate')}</button>}
-              {isAdmin && !self && <button type="button" className="btn small tonal" aria-label={`${t('permissions')}: ${x.name}`} onClick={() => setEditing(x.id)}>{t('permissions')}</button>}
-            </span>
-          </li>
-        );
-      })}</ul>}
-      <p className="muted">{t('membersNote')}</p>
+      <p className="muted ad-count" role="status">{t('found')}: <bdi>{shown.length}</bdi>{rules9 && <> · {t('actSummary')}: <bdi>{counts.day}</bdi> {t('actToday')} · <bdi>{counts.week}</bdi> {t('actSeenWeek')} · <bdi>{counts.idle}</bdi> {t('actIdle')} ({t('of')} <bdi>{counts.total}</bdi>)</>}</p>
+      {isEmpty && <Empty title={t(filter === 'pending' && !needle ? 'noRequests' : 'noMatches')} />}
+      {!isEmpty && <div className="ad-table is-members"><table>
+        <thead><tr>
+          <th scope="col">{t('fMember')}</th><th scope="col">{t('email')}</th><th scope="col">{t('fRole')}</th><th scope="col">{t('fLastSeen')}</th><th scope="col">{t('status')}</th><th scope="col"><span className="sr">{t('action')}</span></th>
+        </tr></thead>
+        <tbody>{shown.map((x) => {
+          const self = x.id === user.uid;
+          // المشرف المساعد لا يغير حال نفسه ولا حال مشرف مساعد آخر.
+          const may = !self && (isAdmin || !x.staff);
+          const asks = x.status === 'pending' || x.status === 'outside';
+          const role = self && isAdmin ? 'admin' : x.staff ? 'helper' : 'member';
+          return (
+            <tr key={x.id}>
+              <th scope="row" data-label={t('fMember')}>
+                <Link to={`/people/${x.id}`} className="ad-person"><Avatar name={x.name} url={x.photoURL} tone={memberTone(x.id)} /><strong><bdi>{x.name || '—'}</bdi>{self && <span className="muted"> ({t('you')})</span>}</strong></Link>
+              </th>
+              <td data-label={t('email')} className="ad-mail" dir="ltr">
+                {x.email ? <bdi>{x.email}</bdi> : <span className="muted">{t('accNoEmail')}</span>}
+                {x.googleEmail && <span className="google"><span className="tag" dir="auto">{t('accGoogle')}</span><bdi>{x.googleEmail}</bdi></span>}
+              </td>
+              <td data-label={t('fRole')}>
+                <span className={role === 'member' ? 'ad-tag' : 'ad-tag is-role'}>{t(role)}</span>
+                {x.staff && <span className="ad-perms-line"><ShieldCheck size={13} aria-hidden />{x.staff.perms.map((p) => t(permKeys[p])).join(' · ')}</span>}
+              </td>
+              <td data-label={t('fLastSeen')}>{x.lastSeen > 0 ? agoLabel(t, x.lastSeen) : '—'}</td>
+              <td data-label={t('status')}><span className={`ad-tag is-${x.status}`}>{t(statusKeys[x.status])}</span></td>
+              <td className="ad-acts">
+                {may && asks && <button type="button" className="btn small primary" aria-label={`${t('admit')}: ${x.name}`} onClick={() => run(() => actions.setStatus(x, 'active'), 'saved')}>{t('admit')}</button>}
+                {may && x.status === 'pending' && <button type="button" className="ad-link" aria-label={`${t('reject')}: ${x.name}`} onClick={async () => { if (await confirm('confirmReject')) await run(() => actions.reject(x), 'saved'); }}>{t('reject')}</button>}
+                {may && x.status === 'active' && <button type="button" className="ad-link is-danger" aria-label={`${t('suspend')}: ${x.name}`} onClick={async () => { if (await confirm('confirmSuspend')) await run(() => actions.setStatus(x, 'suspended'), 'saved'); }}>{t('suspend')}</button>}
+                {may && x.status === 'suspended' && <button type="button" className="ad-link" aria-label={`${t('reactivate')}: ${x.name}`} onClick={() => run(() => actions.setStatus(x, 'active'), 'saved')}>{t('reactivate')}</button>}
+                {isAdmin && !self && <button type="button" className="ad-link" aria-label={`${t('permissions')}: ${x.name}`} onClick={() => setEditing(x.id)}>{t('permissions')}</button>}
+                <Link className="ad-link" to={`/people/${x.id}`} aria-label={`${t('accOpenProfile')}: ${x.name}`}>{t('accOpenProfile')}</Link>
+              </td>
+            </tr>
+          );
+        })}</tbody>
+      </table></div>}
+      {isAdmin && <aside className="f-panel ad-helper-note"><span className="f-ico"><ShieldCheck size={22} aria-hidden /></span><span><strong>{t('fHelperPerms')}</strong><small>{t('membersNote')}</small></span></aside>}
       {selected && <StaffDialog entry={selected} approval={directory.approval} onClose={() => setEditing('')} />}
     </section>
   );

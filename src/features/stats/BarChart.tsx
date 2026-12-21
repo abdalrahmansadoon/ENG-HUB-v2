@@ -24,7 +24,7 @@ export default function BarChart({ label, days, tone = 's1', empty }: Props) {
         <ul className={dense ? 'bars dense' : 'bars'} style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}>
           {days.map((d, i) => (
             <li key={d.day} className={i < days.length * 0.25 ? 'tip-start' : i >= days.length * 0.75 ? 'tip-end' : undefined}>
-              <button type="button" className="bar" data-today={d.day === now || undefined} aria-label={`${formatDay(d.day, lang)}: ${label} ${d.value}`}>
+              <button type="button" className="bar" data-today={d.day === now || undefined} data-max={(d.value === max && d.value > 0) || undefined} aria-label={`${formatDay(d.day, lang)}: ${label} ${d.value}`}>
                 <span className="bar-stack">
                   {d.value > 0 && !dense && <b>{d.value}</b>}
                   {d.value > 0 && <i className={tone} style={{ height: `${(d.value / max) * 6.5}rem` }} />}

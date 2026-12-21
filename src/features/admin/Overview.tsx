@@ -1,89 +1,72 @@
-import { ChevronLeft, ChevronRight, DoorClosed, DoorOpen } from '../../ui/brandIcons';
-import { useState, type ReactNode } from 'react';
+import { Flag } from '../../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import { useCollection, useSession } from '../../data/context';
 import type { Report } from '../../data/types';
-import { useFeedback } from '../../ui/feedback';
-import { Dialog, Form, Status } from '../../ui/kit';
+import { activityCounts } from '../../lib/members';
+import { Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
+import { agoLabel } from '../cards/labels';
 import { useChatReports } from '../chat/ChatReports';
 import { Figures } from '../stats/parts';
-import { useResponses } from '../tasks/responses';
-import { useTasks } from '../tasks/useTasks';
+import { useSubjects } from '../useSubjects';
 import type { AdminTab } from './AdminPage';
+import JoinRequests from './JoinRequests';
+import Permissions from './Permissions';
+import RecentActions from './RecentActions';
 import type { Directory } from './useDirectory';
-import { useMemberActions } from './useMemberActions';
 
-export default function Overview({ directory, open }: { directory: Directory; open(tab: AdminTab, show?: string): void }) {
-  const { user, isAdmin, can } = useSession();
-  const { t, lang } = usePrefs();
-  const reports = useCollection<Report>(can('content') ? 'reports' : null);
-  const chatReports = useChatReports();
-  const tasks = useTasks();
-  const { byTask } = useResponses();
+export default function Overview({ directory, open, reportCount }: { directory: Directory; open(tab: AdminTab, show?: string): void; reportCount: number }) {
+  const { isAdmin, rules9 } = useSession();
+  const { t } = usePrefs();
   if (directory.loading || directory.error) return <Status loading={directory.loading} error={directory.error} />;
-  const count = (status: string) => directory.entries.filter((x) => x.status === status).length;
-  const openReports = reports.data.filter((r) => can('content', r.subjectId)).length;
-  const toReview = tasks.data.filter((x) => x.review && !x.personal && can('tasks', x.subjectId))
-    .reduce((n, x) => n + (byTask[x.id] ?? []).filter((r) => r.status === 'submitted' && (isAdmin || r.id !== user.uid)).length, 0);
-  const Chevron = lang === 'ar' ? ChevronLeft : ChevronRight;
-  const line = (label: string, n: number, target: ReactNode) => (
-    <li key={label}>{target}<span className="row-main"><strong>{label}</strong></span><bdi className="tag day-tag">{n}</bdi><Chevron size={20} aria-hidden /></li>
-  );
-  const waiting = [
-    directory.waiting > 0 && line(t('joinRequests'), directory.waiting, <button type="button" className="cover" aria-label={`${t('joinRequests')}: ${directory.waiting}`} onClick={() => open('members', 'pending')} />),
-    openReports > 0 && line(t('reports'), openReports, <button type="button" className="cover" aria-label={`${t('reports')}: ${openReports}`} onClick={() => open('reports')} />),
-    chatReports.data.length > 0 && line(t('cReports'), chatReports.data.length, <button type="button" className="cover" aria-label={`${t('cReports')}: ${chatReports.data.length}`} onClick={() => open('reports')} />),
-    toReview > 0 && line(t('toReview'), toReview, <Link className="cover" to="/tasks" aria-label={`${t('toReview')}: ${toReview}`} />),
-  ].filter(Boolean);
+  const active = directory.entries.filter((x) => x.status === 'active').length;
+  const today = activityCounts(directory.entries, Date.now()).day;
   return (
     <>
-      <Figures items={[[t('membersCount'), directory.entries.length], [t('stActive'), count('active')], [t('stSuspended'), count('suspended')], [t('helpersCount'), directory.entries.filter((x) => x.staff).length]]} />
-      <div className="admin-grid">
-        <section className="group">
-          <h2>{t('needsYou')}</h2>
-          {waiting.length ? <ul className="card cover-list">{waiting}</ul> : <p className="card pad muted">{t('nothingWaiting')}</p>}
-        </section>
-        <AccessCard directory={directory} />
+      <Figures items={[
+        [t('fMembersIn'), directory.entries.length],
+        [t('fPendingNow'), directory.waiting, directory.waiting > 0],
+        [t(rules9 ? 'fActiveToday' : 'stActive'), rules9 ? today : active],
+        [t('fOpenReports'), reportCount],
+      ]} />
+      <div className="ad-grid">
+        <JoinRequests directory={directory} open={open} />
+        <div className="ad-side">
+          <Permissions directory={directory} />
+          <OpenReports open={open} />
+        </div>
       </div>
+      {isAdmin && <RecentActions open={open} />}
     </>
   );
 }
 
-/** من يدخل المنصة: أي حساب جديد، أو من يقبله المشرف فقط. */
-function AccessCard({ directory }: { directory: Directory }) {
-  const { user, isAdmin } = useSession();
+/** أحدث البلاغات المفتوحة (محاضرات ثم رسائل) بنقرة إلى تبويب البلاغات. */
+function OpenReports({ open }: { open(tab: AdminTab): void }) {
+  const { can } = useSession();
   const { t } = usePrefs();
-  const { run, confirm } = useFeedback();
-  const { setApproval } = useMemberActions();
-  const [asking, setAsking] = useState(false);
-  const [admitAll, setAdmitAll] = useState(true);
-  // من لا سجل له ينقطع دخوله عند التفعيل. المشرف الحالي والمشرفون المساعدون لا يتأثرون.
-  const outside = directory.entries.filter((x) => !x.recorded && !x.staff && x.id !== user.uid);
-  const on = directory.approval;
-  const Icon = on ? DoorClosed : DoorOpen;
+  const subjects = useSubjects();
+  const lecture = useCollection<Report>(can('content') ? 'reports' : null, { orderBy: ['createdAt', 'desc'], limit: 20 });
+  const chat = useChatReports();
+  if (!can('content') && !can('chat')) return null;
+  const rows = [
+    ...lecture.data.filter((r) => can('content', r.subjectId)).map((r) => ({ id: `l${r.id}`, title: r.text, who: r.name, at: r.createdAt, where: subjects.nameOf(r.subjectId) })),
+    ...chat.data.map((r) => ({ id: `c${r.id}`, title: r.text || r.reason, who: r.authorName, at: r.createdAt, where: '' })),
+  ].sort((a, b) => b.at - a.at).slice(0, 3);
   return (
-    <section className="group">
-      <h2>{t('whoJoins')}</h2>
-      <div className="card pad access-card">
-        <p className="access-state"><span className="tile small"><Icon size={18} aria-hidden /></span><strong>{t(on ? 'accessClosed' : 'accessOpen')}</strong></p>
-        <p className="muted">{t(on ? 'accessClosedHint' : 'accessOpenHint')}</p>
-        {isAdmin ? <button type="button" className={on ? 'btn' : 'btn primary'} onClick={async () => {
-          if (!on) { setAsking(true); return; }
-          if (await confirm('confirmOpenAccess')) await run(() => setApproval(false), 'saved');
-        }}>{t(on ? 'openAccess' : 'closeAccess')}</button> : <p className="muted">{t('accessAdminOnly')}</p>}
-      </div>
-      {asking && (
-        <Dialog title={t('closeAccess')} onClose={() => setAsking(false)}>
-          <Form submitLabel={t('closeAccess')} onSubmit={async () => {
-            if (await run(() => setApproval(true, admitAll ? outside : []), 'saved')) setAsking(false);
-          }}>
-            <p>{t('closeAccessText')}</p>
-            {outside.length > 0 && <label className="check"><input type="checkbox" checked={admitAll} onChange={(e) => setAdmitAll(e.target.checked)} /><span>{t('admitCurrent')} (<bdi>{outside.length}</bdi>)</span></label>}
-            {outside.length > 0 && !admitAll && <p className="notice">{t('admitWarning')}</p>}
-          </Form>
-        </Dialog>
+    <section className="f-panel">
+      <h2>{t('fOpenReports')}</h2>
+      {lecture.loading || chat.loading ? <Status loading /> : !rows.length ? <p className="muted">{t('noReports')}</p> : (
+        <ul className="ad-reports">{rows.map((r) => (
+          <li key={r.id}>
+            <button type="button" onClick={() => open('reports')}>
+              <span className="f-ico is-red"><Flag size={20} aria-hidden /></span>
+              <span><strong dir="auto">{r.title}</strong><small>{t('fFrom')} <bdi>{r.who}</bdi>{r.where && <> · {r.where}</>} · {agoLabel(t, r.at)}</small></span>
+            </button>
+          </li>
+        ))}</ul>
       )}
+      {rows.length > 0 && <Link className="text-btn" to="/admin?tab=reports">{t('fAllReports')}</Link>}
     </section>
   );
 }

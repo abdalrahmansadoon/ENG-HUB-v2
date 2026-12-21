@@ -928,6 +928,23 @@ const dict = {
   eFollowExampleAsk: ['أعطني مثالاً آخر', 'Give me another example'],
   eMoreChats: ['المحادثات', 'Chats'], eHowSample: ['مثال لبطاقة فاصلها الحالي 3 أيام', 'Example for a card whose current interval is 3 days'],
   // ekeys:end
+  // fkeys:start
+  fAnnSub: ['كل ما يخص الدفعة من المشرفين', 'Everything for the class from the staff'], fRecent: ['الإعلانات الأخيرة', 'Latest announcements'], fNew: ['جديد', 'New'], fFilter: ['تصفية', 'Filter'],
+  fPhoneAlerts: ['إشعارات الهاتف', 'Phone notifications'], fAlertSettings: ['إعدادات التنبيهات', 'Alert settings'], fDeviceDetails: ['تفاصيل هذا الجهاز', 'This device'], fQuietHours: ['ساعات الهدوء', 'Quiet hours'], fQuietOff: ['التنبيهات تصل في كل وقت', 'Alerts arrive at any time'],
+  fUnreadCount: ['غير مقروءة', 'unread'], fMarkAll: ['تعليم الكل كمقروء', 'Mark all as read'],
+  fProfileSub: ['بياناتك وتفضيلاتك وإعدادات الحساب', 'Your details, preferences and account settings'], fBasicData: ['البيانات الأساسية', 'Basic details'], fSaveChanges: ['حفظ التغييرات', 'Save changes'],
+  fSecurity: ['الأمان', 'Security'], fPasswordHint: ['نرسل رابط تغييرها إلى بريدك', 'We email you a link to change it'], fChange: ['تغيير', 'Change'], fSession: ['الجلسة الحالية', 'Current session'], fPreferences: ['التفضيلات', 'Preferences'],
+  fProfile: ['الملف الشخصي', 'Profile'],
+  fStreak: ['السلسلة', 'Streak'], fStreakDays: ['أيام متتالية', 'days in a row'], fLast14: ['نشاط آخر 14 يوماً', 'Activity, last 14 days'], fLess: ['أقل', 'Less'], fMore: ['أكثر', 'More'], fDetails: ['التفاصيل', 'Details'],
+  fStatsSub: ['تقدمك الدراسي ونتائجك', 'Your study progress and results'], fClassTab: ['الدفعة', 'Class'], fMyTab: ['إحصائياتي', 'My stats'],
+  fActiveDays: ['أيام نشطة', 'Active days'],
+  fAdminSub: ['الأعضاء والمحتوى والبلاغات وسجل الإجراءات', 'Members, content, reports and the action log'], fMembersIn: ['عضواً في الدفعة', 'members in the class'], fPendingNow: ['طلبات تنتظر قبولك', 'requests waiting for you'], fActiveToday: ['نشطون اليوم', 'active today'], fOpenReports: ['بلاغات مفتوحة', 'Open reports'],
+  fNewOnes: ['جديدة', 'new'], fAllRequests: ['كل الطلبات', 'All requests'], fAdmitAll: ['قبول الأعضاء الحاليين دفعة واحدة', 'Admit all pending at once'], fConfirmAdmitAll: ['قبول كل الطلبات المنتظرة الآن؟', 'Admit every pending request now?'],
+  fClassPerms: ['صلاحيات الدفعة', 'Class permissions'], fRequireApproval: ['اشتراط الموافقة', 'Require approval'], fAiLimit: ['الحد اليومي {n} نقطة للطالب', 'Daily limit {n} points per student'],
+  fFrom: ['من', 'from'], fAllReports: ['كل البلاغات', 'All reports'], fRecentActions: ['آخر إجراءات المشرفين', 'Latest staff actions'], fFullLog: ['السجل كاملاً', 'Full log'], fStaff: ['المشرف', 'Staff'], fItem: ['العنصر', 'Item'], fWhen: ['الوقت', 'When'],
+  fMember: ['العضو', 'Member'], fRole: ['الدور', 'Role'], fLastSeen: ['آخر نشاط', 'Last seen'], fHelperPerms: ['صلاحيات المشرف المساعد', 'Assistant admin permissions'],
+  fSettings: ['الإعدادات', 'Settings'],
+  // fkeys:end
 } as const;
 
 export type Key = keyof typeof dict;
