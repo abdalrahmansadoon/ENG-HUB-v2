@@ -173,3 +173,8 @@
 /* الأرقام الكبيرة تُعرض لاتينية في العربية والإنجليزية */
 .hm-stats b, .hm-kpi b { font-variant-numeric: tabular-nums; }
 @media (min-width: 900px) and (max-width: 1319.98px) { .content { padding-inline: 2rem; } }
+
+/* الشرائط (تجريبي/تحديث/دون اتصال) تبدأ تحت صف الأدوات المطلق على الكمبيوتر كي لا تتداخل معه */
+@media (min-width: 900px) {
+  .shell:not(.in-chat) .page > .banner:first-child { margin-block-start: 5.4rem; }
+}
