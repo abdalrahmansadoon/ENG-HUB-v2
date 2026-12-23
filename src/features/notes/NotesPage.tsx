@@ -1,4 +1,4 @@
-import { Plus } from '../../ui/brandIcons';
+import { NotebookPen, Plus } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { formatTime } from '../../lib/dates';
@@ -62,6 +62,7 @@ function List() {
           {found.map((n) => (
             <li key={n.id}>
               <Link to={`/notes/${n.id}`} className={`nt-card tone-${subjects.tone(n.subjectId)}`}>
+                <span className="nt-ico" aria-hidden="true"><NotebookPen size={22} /></span>
                 <span className="nt-chip">{subjects.nameOf(n.subjectId)}</span>
                 <strong dir="auto">{n.title || t('untitled')}</strong>
                 <p dir="auto">{preview(n.body) || (n.images.length ? t('imagesOnly') : '')}</p>

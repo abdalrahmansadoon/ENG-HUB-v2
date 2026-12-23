@@ -1,5 +1,5 @@
-import Logo from '../ui/Logo';
-import { Eye, EyeOff, Lock, Mail, Moon, Sun, UserRound } from '../ui/brandIcons';
+import BrandLockup from '../ui/BrandLockup';
+import { Eye, EyeOff, Moon, Sun } from '../ui/brandIcons';
 import { useState, type ReactNode } from 'react';
 import { useBackend } from '../data/context';
 import { isAndroid } from '../lib/pwa';
@@ -9,11 +9,11 @@ import { Form } from '../ui/kit';
 import { usePrefs } from '../ui/prefs';
 
 /** حقل بأيقونة ثابتة في طرفه، وزر إظهار كلمة المرور اختيارياً. */
-function IconField({ label, icon, children, end }: { label: string; icon: ReactNode; children: ReactNode; end?: ReactNode }) {
+function IconField({ label, children, end }: { label: string; children: ReactNode; end?: ReactNode }) {
   return (
     <label className="field b-field">
       <span>{label}</span>
-      <span className="b-input">{children}<i className="b-ico" aria-hidden>{icon}</i>{end}</span>
+      <span className="b-input">{children}{end}</span>
     </label>
   );
 }
@@ -41,11 +41,7 @@ export default function AuthPage() {
     <main className="auth b-auth">
       <div className="auth-side b-auth-side">
         <header className="b-top">
-          <span className="b-logo"><span className="wm" dir="ltr">Enghub</span><Logo size={36} /></span>
-          <span className="b-top-tools">
-            <button type="button" className="b-chip" lang={lang === 'ar' ? 'en' : 'ar'} onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'العربية'}</button>
-            <button type="button" className="b-chip b-chip-icon" aria-label={t(dark ? 'bLight' : 'bDark')} onClick={() => setTheme(dark ? 'light' : 'dark')}>{dark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}</button>
-          </span>
+          <span className="b-logo"><BrandLockup /></span>
         </header>
         <section className="b-form">
           <p className="auth-welcome">{t('bWelcome')}</p>
@@ -58,9 +54,9 @@ export default function AuthPage() {
               </div>
               <Form submitLabel={t(creating ? 'signUp' : 'bEnter')}
                 onSubmit={() => run(() => (creating ? auth.signUp(name.trim(), email.trim(), password) : auth.signIn(email.trim(), password)))}>
-                {creating && <IconField label={t('name')} icon={<UserRound size={20} />}><input required maxLength={60} pattern=".*\S.*" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></IconField>}
-                <IconField label={t('email')} icon={<Mail size={20} />}><input type="email" required dir="ltr" autoComplete="email" placeholder="name@eng.cu.edu.eg" value={email} onChange={(e) => setEmail(e.target.value)} /></IconField>
-                <IconField label={t('password')} icon={<Lock size={20} />}
+                {creating && <IconField label={t('name')}><input required maxLength={60} pattern=".*\S.*" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></IconField>}
+                <IconField label={t('email')}><input type="email" required dir="ltr" autoComplete="email" placeholder="name@eng.cu.edu.eg" value={email} onChange={(e) => setEmail(e.target.value)} /></IconField>
+                <IconField label={t('password')}
                   end={<button type="button" className="b-eye" aria-label={t(shown ? 'bHidePass' : 'bShowPass')} aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden />}</button>}>
                   <input type={shown ? 'text' : 'password'} required minLength={6} dir="ltr" autoComplete={creating ? 'new-password' : 'current-password'} value={password} onChange={(e) => setPassword(e.target.value)} />
                 </IconField>
@@ -69,9 +65,12 @@ export default function AuthPage() {
                   if (await run(() => auth.resetPassword(email.trim()))) toast('resetSent');
                 }}>{t('forgot')}</button>}
               </Form>
-              <div className="b-or"><span>{t('bOr')}</span></div>
               <button className="btn block b-google" onClick={() => run(() => auth.google())}><GoogleMark />{t('google')}</button>
           </>
+          <div className="b-top-tools">
+            <button type="button" className="b-chip" lang={lang === 'ar' ? 'en' : 'ar'} onClick={() => setLang(lang === 'ar' ? 'en' : 'ar')}>{lang === 'ar' ? 'English' : 'العربية'}</button>
+            <button type="button" className="b-chip b-chip-icon" aria-label={t(dark ? 'bLight' : 'bDark')} onClick={() => setTheme(dark ? 'light' : 'dark')}>{dark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}</button>
+          </div>
           {demo && <div className="b-demo">
             <p className="muted">{t('demoNote')}</p>
             <button className="btn" onClick={() => run(() => auth.signIn('admin@demo.local', ''))}>{t('asAdmin')}</button>
