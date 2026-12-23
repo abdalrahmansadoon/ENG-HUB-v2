@@ -6,6 +6,7 @@ import type { Task } from '../../data/types';
 import { addDays, today, weekdayIndex } from '../../lib/dates';
 import { bucketOf, byUrgency } from '../../lib/tasks';
 import { Empty, PageHead, Status } from '../../ui/kit';
+import { useCollectionView, ViewPicker } from '../../ui/CollectionView';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 import { taskPath } from './actions';
@@ -48,6 +49,7 @@ type List = ReturnType<typeof useTaskList>;
 function Board({ list, canAdd, onAdd }: { list: List; canAdd: boolean; onAdd(): void }) {
   const { user, isAdmin, can, rules2 } = useSession();
   const { t } = usePrefs();
+  const display = useCollectionView('tasks', 'rows');
   const subjects = useSubjects();
   const [params, setParams] = useSearchParams();
   const pill = (pills.some(([p]) => p === params.get('f')) ? params.get('f') : 'all') as Pill;
@@ -105,12 +107,13 @@ function Board({ list, canAdd, onAdd }: { list: List; canAdd: boolean; onAdd(): 
   const withTasks = subjects.data.filter((s) => visible.some((x) => x.subjectId === s.id));
 
   return (
-    <div className="b-tasks">
+    <div className="b-tasks collection-page" data-view={display.view}>
       <div className="b-bar">
         <div className="b-pills" role="group" aria-label={t('bPillsLabel')}>
           {pills.map(([p, k]) => <button key={p} type="button" aria-pressed={pill === p} onClick={() => set('f', p, 'all')}>{t(k)} · <bdi>{sets[p].length}</bdi></button>)}
         </div>
         <div className="b-bar-actions">
+          <ViewPicker {...display} />
           {canAdd && <button type="button" className="btn primary b-newtask" onClick={onAdd}><Plus size={20} aria-hidden />{t('bNewTask')}</button>}
           <label className={subject ? 'b-filter is-on' : 'b-filter'}>
             <NIcon name="filter" size={20} aria-hidden />

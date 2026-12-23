@@ -1,6 +1,6 @@
 import NibrasIcon from './ui/NibrasIcon';
-import { Bell, BookOpen, CalendarDays, ChartColumn, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, MessagesSquare, NIcon, NotebookPen, Search, ShieldCheck, Timer } from './ui/brandIcons';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { Bell, BookOpen, CalendarDays, ChartColumn, ChevronDown, ClipboardList, FolderOpen, House, Layers, LayoutGrid, ListChecks, Megaphone, MessagesSquare, NotebookPen, Search, ShieldCheck, Timer } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { useBackend, useSession } from './data/context';
 import { useJoinRequests } from './features/admin/useJoinRequests';
@@ -10,14 +10,11 @@ import { useInbox } from './features/inbox/inbox';
 import { useErrorLog } from './features/errors/useErrorLog';
 import { useUsage } from './features/usage/useUsage';
 import { usePlanner, type Planner } from './features/planner/usePlanner';
-import { savedTerm, terms } from './features/subjects/terms';
-import QuickAdd from './features/QuickAdd';
 import TimerChip from './features/study/TimerChip';
 import RoomKeeper from './features/study/RoomKeeper';
 import { useResponses } from './features/tasks/responses';
 import { useTasks } from './features/tasks/useTasks';
 import { addDays, today } from './lib/dates';
-import { streakKey } from './lib/home';
 import { navKind, type NavKind } from './lib/nav';
 import { applyUpdate, useUpdateReady } from './lib/pwa';
 import { Avatar, Status } from './ui/kit';
@@ -25,7 +22,7 @@ import Logo from './ui/Logo';
 import { usePrefs } from './ui/prefs';
 
 /** ما يمرره الهيكل لصفحاته عبر useOutletContext، كي لا تُفتح اشتراكات الجلسات مرتين. */
-export interface ShellContext { planner: Planner }
+export interface ShellContext { planner: Planner; openSearch: () => void }
 const SearchDialog = lazy(() => import('./features/search/SearchDialog'));
 /** أقسام تظهر على الهاتف تحت «المزيد». */
 const underMore = /^\/(more|assistant|admin|calendar|study|notes|cards|files|quizzes|stats|announcements|notifications|profile)(\/|$)/;
@@ -33,7 +30,7 @@ const underMore = /^\/(more|assistant|admin|calendar|study|notes|cards|files|qui
 export default function Layout() {
   const { demo } = useBackend();
   const { user, name, photoURL, isAdmin, can } = useSession();
-  const { t, lang } = usePrefs();
+  const { t } = usePrefs();
   const location = useLocation();
   const tasks = useTasks();
   const { unread } = useInbox();
@@ -45,11 +42,6 @@ export default function Layout() {
   const { unreadChats } = useChat();
   const main = useRef<HTMLElement>(null);
   const planner = usePlanner();
-  // طي العمود الجانبي يُحفظ بين الزيارات.
-  const [mini, setMini] = useState(() => { try { return localStorage.getItem('enghub.rail') === 'collapsed'; } catch { return false; } });
-  const toggleRail = () => setMini((v) => { try { localStorage.setItem('enghub.rail', v ? 'open' : 'collapsed'); } catch { /* التخزين غير متاح */ } return !v; });
-  const [, termNo] = savedTerm();
-  const termKey = terms.find(([v]) => v === termNo)?.[1] ?? 'term1';
   const ai = useAiSettings();
   useUsage();
   useErrorLog();
@@ -109,69 +101,49 @@ export default function Layout() {
   ];
   if (can('members')) tools.push({ to: '/admin', label: t('adminPage'), Icon: ShieldCheck, badge: requests });
   const more = { to: '/more', label: t('more'), Icon: LayoutGrid, badge: requests };
-  const links = (list: (typeof home)[]) => list.map(({ to, label, Icon, badge }) => (
+  const links = (list: { to: string; label: string; Icon: ComponentType<{ size?: number; 'aria-hidden'?: boolean }>; badge: number }[]) => list.map(({ to, label, Icon, badge }) => (
     <NavLink key={to} to={to} end={to === '/'} title={label} className={({ isActive }) => (isActive || (to === '/more' && underMore.test(location.pathname)) ? 'active' : '')}>
       <span className="nav-icon"><Icon size={22} aria-hidden /></span><span className="nav-label">{label}</span>
       {!!badge && <bdi className="badge">{badge}</bdi>}
     </NavLink>
   ));
-  const streak = planner.loading || planner.error ? 0 : planner.streak;
-  const Chevron = (lang === 'ar') === mini ? 'chevron-left' : 'chevron-right';
 
   return (
-    <div className={`${chat ? (conversation ? 'shell in-chat in-conv' : 'shell in-chat') : assistant ? 'shell in-chat in-conv in-ai' : 'shell'}${mini ? ' rail-min' : ''}`}>
+    <div className={chat ? (conversation ? 'shell in-chat in-conv' : 'shell in-chat') : assistant ? 'shell in-chat in-conv in-ai' : 'shell'}>
       <button className="btn primary skip" onClick={() => main.current?.focus()}>{t('skip')}</button>
       <div className="frame">
         <header className="appbar">
-          <div className="rail-top">
-            <Link to="/" className="brand" dir="ltr" aria-label="Enghub"><Logo size={34} /><span className="wm">Enghub</span></Link>
-            <button type="button" className="rail-toggle" aria-label={t(mini ? 'aRailOpen' : 'aRailClose')} aria-expanded={!mini} onClick={toggleRail}><NIcon name={Chevron} size={16} aria-hidden /></button>
-          </div>
+          <Link to="/" className="brand" dir="ltr" aria-label="Enghub"><Logo size={34} /><span className="wm">Enghub</span></Link>
           <nav className="topnav" aria-label={t('mainNav')}>
-            {links([home, taskLink, calendar])}
-            <span className="rail-label">{t('railStudy')}</span>
-            {links([subjects, quizzes, study, ...['/notes', '/cards', '/files'].map((to) => tools.find((x) => x.to === to)!)])}
-            <span className="rail-label">{t('railCommunity')}</span>
-            {links([chatLink, ...(ai.enabled ? [assistantLink] : []), ...tools.filter((x) => x.to === '/announcements')])}
-            <span className="rail-label">{t('railFollow')}</span>
-            {links(tools.filter((x) => ['/stats', '/admin'].includes(x.to)))}
+            {links([home, subjects, taskLink, quizzes, study, tools.find((x) => x.to === '/files')!, chatLink])}
+            <details className="nav-more">
+              <summary className={underMore.test(location.pathname) && !location.pathname.startsWith('/study') && !location.pathname.startsWith('/files') && !location.pathname.startsWith('/quizzes') ? 'active' : ''}>{t('more')} <ChevronDown size={15} aria-hidden /></summary>
+              <div className="nav-more-menu">
+                {links([calendar, ...(ai.enabled ? [assistantLink] : []), ...tools.filter((x) => x.to !== '/files')])}
+                <button type="button" onClick={(e) => { e.currentTarget.closest('details')?.removeAttribute('open'); setSearching(true); }}><Search size={20} aria-hidden />{t('search')}</button>
+              </div>
+            </details>
           </nav>
           <Link to="/profile" className="usercard" aria-label={t('profile')} title={name}>
             <Avatar name={name} url={photoURL} />
-            <span className="usercard-text"><bdi className="usercard-name">{name}</bdi><span>{t('aPrep')} · {t(termKey)}</span></span>
+            <span className="usercard-text"><bdi className="usercard-name">{name}</bdi><span>{t('profile')}</span></span>
           </Link>
           <div className="appbar-actions mobile-only">
-            {ai.enabled && <Link to="/assistant" className="icon-btn plain ai-launch wide-only" aria-label={t('aiAsk')} title={t('aiAsk')}><NibrasIcon size={22} /></Link>}
-            <QuickAdd />
-            <button className="icon-btn plain search-btn" aria-label={t('search')} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}>
-              <Search size={20} aria-hidden /><span aria-hidden="true">{t('search')}</span><kbd aria-hidden="true" dir="ltr">Ctrl K</kbd>
-            </button>
             <Link to="/notifications" className="icon-btn plain bell" aria-label={unread ? `${t('notifications')}: ${unread} ${t('unreadOne')}` : t('notifications')}>
               <Bell size={20} aria-hidden />{unread > 0 && <bdi className="badge" aria-hidden="true">{unread > 9 ? '9+' : unread}</bdi>}
             </Link>
           </div>
         </header>
         <main ref={main} tabIndex={-1} className={reading ? 'content' : 'content wide'}>
-          {/* أدوات كل صفحة: تتحرك مع المحتوى ولا شريط علوي ثابتاً لها. */}
-          <div className="shell-tools" role="toolbar" aria-label={t('aTools')}>
-            {streak > 0 && <Link to="/study" className="tb-streak"><NIcon name="bolt" size={20} aria-hidden /><span>{t(streakKey(streak)).replace('{n}', String(streak))}</span></Link>}
-            <button type="button" className="tb-search" aria-label={t('search')} aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}>
-              <Search size={20} aria-hidden /><span>{t('aSearchHint')}</span><kbd aria-hidden="true" dir="ltr">Ctrl K</kbd>
-            </button>
-            <Link to="/notifications" className="tb-bell" aria-label={unread ? `${t('notifications')}: ${unread} ${t('unreadOne')}` : t('notifications')}>
-              <NIcon name="bell" size={20} aria-hidden />{unread > 0 && <i aria-hidden="true" />}
-            </Link>
-            <QuickAdd className="tb-add" />
-          </div>
           <div className="page" key={chat ? 'chat' : location.pathname} data-nav={move.kind}>
             {updateReady && <p className="banner" role="status">{t('updateReady')}<button className="btn small primary" onClick={applyUpdate}>{t('updateNow')}</button></p>}
             {demo && !chat && <p className="banner">{t('demoNote')}</p>}
             {!online && <p className="banner bad" role="status">{t('offline')}</p>}
-            <Suspense fallback={<Status loading />}><Outlet context={{ planner } satisfies ShellContext} /></Suspense>
+            <Suspense fallback={<Status loading />}><Outlet context={{ planner, openSearch: () => setSearching(true) } satisfies ShellContext} /></Suspense>
           </div>
         </main>
       </div>
-      <nav className="tabbar" aria-label={t('mainNav')}>{links([home, taskLink, subjects, ...(ai.enabled ? [{ ...assistantLink, label: t('aiName') }] : []), chatLink, more])}</nav>
+      <nav className="tabbar" aria-label={t('mainNav')}>{links([home, subjects, taskLink, study, more])}</nav>
       <TimerChip />
       <RoomKeeper />
       {searching && <Suspense fallback={null}><SearchDialog onClose={() => setSearching(false)} /></Suspense>}

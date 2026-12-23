@@ -6,6 +6,7 @@ import type { Quiz } from '../../data/types';
 import { formatShort, formatTime } from '../../lib/dates';
 import { allowed, windowState } from '../../lib/quiz';
 import { Empty, PageHead, Status, Select } from '../../ui/kit';
+import { useCollectionView, ViewPicker } from '../../ui/CollectionView';
 import { usePrefs } from '../../ui/prefs';
 import AskAiButton from '../ai/AskAi';
 import { useCards } from '../cards/useCards';
@@ -33,6 +34,7 @@ const pctOf = (s?: QuizStanding) => (s?.best && s.best.total ? Math.round((s.bes
 export default function QuizzesPage() {
   const { can } = useSession();
   const { t, lang } = usePrefs();
+  const display = useCollectionView('quizzes');
   const subjects = useSubjects();
   const quizzes = useQuizzes();
   const [params, setParams] = useSearchParams();
@@ -106,13 +108,14 @@ export default function QuizzesPage() {
 
   const bars = scored.slice(-5);
   return (
-    <>
+    <div className="collection-page" data-view={display.view}>
       <PageHead title={t('quizzes')}><p>{t('dQzSub')}</p></PageHead>
       <div className="qz-bar">
         <nav className="tabline" aria-label={t('dQzViews')}>
           {tabs.map((k) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{t(tabKey[k])}{k !== 'mistakes' && <> · <bdi>{count[k]}</bdi></>}</button>)}
         </nav>
         <div className="qz-bar-tools">
+          <ViewPicker {...display} />
           <Select aria-label={t('subject')} value={filter} onChange={(e) => setParams(e.target.value ? { subject: e.target.value } : {}, { replace: true })}>
             <option value="">{t('allSubjects')}</option>
             {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
@@ -161,6 +164,6 @@ export default function QuizzesPage() {
         </aside>
       </div>
       {adding && <QuizForm subjectId={filter} onClose={() => setAdding(false)} />}
-    </>
+    </div>
   );
 }

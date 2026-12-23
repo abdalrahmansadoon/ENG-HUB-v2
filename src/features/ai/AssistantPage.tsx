@@ -35,13 +35,6 @@ export default function AssistantPage() {
     <>
       <header className="page-head ai-pagehead"><h1>{t('aiName')}</h1><p>{t('eAiSub')}</p></header>
       <div className="ai-app">
-        <header className="ai-top">
-          <div className="ai-top-id"><AiMark size="l" /><div><h1>{t("aiName")}</h1><small>{t("eAiSub")}</small></div></div>
-          <div className="ai-head-actions">
-            <button type="button" className="icon-btn plain ai-history-btn" aria-haspopup="dialog" aria-label={t('aiHistory')} title={t('aiHistory')} onClick={() => setHistory(true)}><History size={22} aria-hidden /></button>
-            <button type="button" className="icon-btn plain ai-new" aria-label={t('aiNewChat')} title={t('aiNewChat')} onClick={start}><Plus size={22} aria-hidden /></button>
-          </div>
-        </header>
         <div className="ai-page">
           <aside className="ai-side" aria-label={t('aiHistory')}>
             <button type="button" className="btn primary block ai-side-new" onClick={start}><Plus size={18} aria-hidden />{t('aiNewChat')}</button>
@@ -53,7 +46,16 @@ export default function AssistantPage() {
               <small>{used === null ? <><bdi>{cap}</bdi> {t('aiPointsUnit')}</> : <bdi>{t('eAiPointsOf').replace('{a}', String(used)).replace('{b}', String(cap))}</bdi>}</small>
             </div>
           </aside>
-          <section className="ai-main"><AskAiPanel key={open?.id ?? `new${round}`} store={store} initial={open} autoFocus titled onBalance={setLeft} onChat={onChat} /></section>
+          <section className="ai-main">
+            <header className="ai-top">
+              <div className="ai-top-id"><AiMark size="l" /><div><h1>{t('aiName')}</h1><small>{t('eAiSub')}</small></div></div>
+              <div className="ai-head-actions">
+                <button type="button" className="icon-btn plain ai-history-btn" aria-haspopup="dialog" aria-label={t('aiHistory')} title={t('aiHistory')} onClick={() => setHistory(true)}><History size={22} aria-hidden /></button>
+                <button type="button" className="icon-btn plain ai-new" aria-label={t('aiNewChat')} title={t('aiNewChat')} onClick={start}><Plus size={22} aria-hidden /></button>
+              </div>
+            </header>
+            <AskAiPanel key={open?.id ?? `new${round}`} store={store} initial={open} autoFocus titled onBalance={setLeft} onChat={onChat} />
+          </section>
         </div>
         {history && <Dialog title={t('aiHistory')} onClose={() => setHistory(false)} className="ai-history">{list}</Dialog>}
       </div>

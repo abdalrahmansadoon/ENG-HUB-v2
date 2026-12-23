@@ -1,4 +1,5 @@
-import { Plus, Search } from '../../ui/brandIcons';
+import { Plus } from '../../ui/brandIcons';
+import { Star } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCollection, useSession, useStore } from '../../data/context';
@@ -7,6 +8,10 @@ import type { Item, Progress } from '../../data/types';
 import { itemKind } from '../../lib/video';
 import { useFeedback } from '../../ui/feedback';
 import { Empty, PageHead, Status, Select } from '../../ui/kit';
+import { useCollectionView, ViewPicker } from '../../ui/CollectionView';
+import CompactSearch from '../../ui/CompactSearch';
+import SubjectCover from '../../ui/SubjectCover';
+import SubjectCoverPicker from '../../ui/SubjectCoverPicker';
 import { byLecture } from '../../lib/lectures';
 import { usePrefs } from '../../ui/prefs';
 import { toneOf } from '../../ui/tone';
@@ -18,7 +23,29 @@ import { rememberTerm, savedTerm, terms, years } from './terms';
 export default function SubjectsPage() {
   const store = useStore();
   const { user, isAdmin } = useSession();
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
+  const display = useCollectionView('subjects');
+  const favoriteKey = `enghub.subjectFavorites.${user.uid}`;
+  const coverKey = `enghub.subjectCovers.${user.uid}`;
+  const [covers, setCovers] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(localStorage.getItem(coverKey) ?? '{}') as Record<string, string>; } catch { return {}; }
+  });
+  const [coverError, setCoverError] = useState(false);
+  const changeCover = (id: string, value: string) => {
+    const next = { ...covers };
+    if (value) next[id] = value; else delete next[id];
+    try { localStorage.setItem(coverKey, JSON.stringify(next)); setCovers(next); setCoverError(false); }
+    catch { setCoverError(true); }
+  };
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try { const v: unknown = JSON.parse(localStorage.getItem(favoriteKey) ?? '[]'); return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []; }
+    catch { return []; }
+  });
+  const toggleFavorite = (id: string) => setFavorites((old) => {
+    const next = old.includes(id) ? old.filter((x) => x !== id) : [...old, id];
+    try { localStorage.setItem(favoriteKey, JSON.stringify(next)); } catch { /* storage unavailable */ }
+    return next;
+  });
   const { run } = useFeedback();
   const subjects = useSubjects();
   const items = useCollection<Item>('items');
@@ -41,7 +68,7 @@ export default function SubjectsPage() {
     setParams(next, { replace: true });
   };
 
-  const [filter, setFilter] = useState<'all' | 'active' | 'done'>('all');
+  const [filter, setFilter] = useState<'all' | 'active' | 'done' | 'favorites'>('all');
   // حالة كل مقرر من محاضراته المذاكَرة: يُرشَّح بها ويُوسَم
   const stats = (id: string) => {
     const own = items.data.filter((i) => i.subjectId === id);
@@ -51,22 +78,21 @@ export default function SubjectsPage() {
     const next = lectures.find((i) => !studied.has(i.id));
     return { own, lectures, pct, next, at: next ? lectures.indexOf(next) + 1 : 0 };
   };
-  const listed = shown.filter((s) => { const { pct } = stats(s.id); return filter === 'all' || (filter === 'done' ? pct === 100 : pct < 100); });
+  const listed = shown.filter((s) => { const { pct } = stats(s.id); return filter === 'all' || (filter === 'favorites' ? favorites.includes(s.id) : filter === 'done' ? pct === 100 : pct < 100); });
   const yearLabel = t(years.find(([v]) => v === year)?.[1] ?? 'yearPrep');
   const termLabel = t(terms.find(([v]) => v === term)?.[1] ?? 'term1');
-  const covers = ['pattern-dark', 'pattern-blue', 'pattern-soft'] as const;
 
   return (
-    <>
+    <div className="collection-page" data-view={display.view}>
       <PageHead title={t('aNavSubjects')}><p>{yearLabel} · {termLabel} · <bdi>{shown.length}</bdi> {t('rcCount')}</p></PageHead>
+      {coverError && <p role="alert">{lang === 'ar' ? 'تعذر حفظ الصورة على هذا الجهاز.' : 'Could not save the image on this device.'}</p>}
       <div className="c-toolbar">
         <div className="c-chips" role="group" aria-label={t('rcFilter')}>
           {(['all', 'active', 'done'] as const).map((k) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{t(k === 'all' ? 'rcAllSubjects' : k === 'active' ? 'rcActive' : 'rcDone')}</button>)}
+          <button type="button" aria-pressed={filter === 'favorites'} onClick={() => setFilter('favorites')}>{lang === 'ar' ? 'المفضلة' : 'Favorites'}</button>
         </div>
-        <label className="search c-search">
-          <Search size={20} aria-hidden />
-          <input type="search" aria-label={t('searchContent')} placeholder={t('searchContent')} value={search} onChange={(e) => setSearch(e.target.value)} />
-        </label>
+        <CompactSearch label={t('searchContent')} value={search} onChange={setSearch} />
+        <ViewPicker {...display} />
         {!needle && <div className="filters">
           <Select aria-label={t('year')} value={year} onChange={(e) => select('year', e.target.value)}>{years.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</Select>
           <Select aria-label={t('term')} value={term} onChange={(e) => select('term', e.target.value)}>{terms.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</Select>
@@ -103,7 +129,7 @@ export default function SubjectsPage() {
               return (
                 <li key={s.id}>
                   <Link to={`/subjects/${s.id}`} className={`c-course tone-${toneOf(s.order)}`}>
-                    <span className={`c-cover ${covers[n % covers.length]}`} aria-hidden="true" />
+                    <SubjectCover index={s.order} src={covers[s.id]} />
                     <span className="c-body">
                       <span className="c-tags">
                         {pct === 100 ? <span className="b-pill is-green">{t('rcDone')}</span> : pct > 0 && <span className="b-pill is-blue">{t('rcActive')}</span>}
@@ -116,6 +142,8 @@ export default function SubjectsPage() {
                       </span>
                     </span>
                   </Link>
+                  <SubjectCoverPicker value={covers[s.id]} onChange={(value) => changeCover(s.id, value)} />
+                  <button type="button" className="subject-fav" aria-label={lang === 'ar' ? 'المفضلة' : 'Favorite'} aria-pressed={favorites.includes(s.id)} onClick={() => toggleFavorite(s.id)}><Star size={20} aria-hidden /></button>
                 </li>
               );
             })}
@@ -123,6 +151,6 @@ export default function SubjectsPage() {
         </>
       )}
       {adding && <SubjectForm year={year} term={term} order={Math.max(0, ...subjects.data.map((s) => s.order)) + 1} onClose={() => setAdding(false)} />}
-    </>
+    </div>
   );
 }

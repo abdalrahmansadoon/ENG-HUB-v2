@@ -10,6 +10,7 @@ import { useFeedback } from '../../ui/feedback';
 import { Dialog } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { AnswerInput, noFiles, Prompt, typeKeys, type Files } from './QuestionView';
+import QuestionExport from './QuestionExport';
 import { typeOf, marksOf } from '../../lib/quiz';
 import type { Head } from './StudentView';
 
@@ -207,6 +208,7 @@ export default function Runner({ quiz, questions, path, n, attempt, now, onSavin
             </div>}
             {!single && <div className="qz-prog" role="progressbar" aria-label={t('dRqProgress')} aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={at + 1}><i style={{ inlineSize: `${((at + 1) / questions.length) * 100}%` }} /></div>}
             <Prompt question={question} n={undefined} />
+              <QuestionExport question={question} number={at + 1} />
             <AnswerInput question={question} slot={index} disabled={over || busy} answer={work.answers[index]} files={work} allowFiles={rules5}
               onChange={(answer) => change((old) => ({ ...old, answers: old.answers.map((a, i) => (i === index ? answer : a)) }))}
               onFiles={(next) => change((old) => ({ ...old, ...next({ ...noFiles, urls: old.urls, names: old.names, slots: old.slots }) }))}

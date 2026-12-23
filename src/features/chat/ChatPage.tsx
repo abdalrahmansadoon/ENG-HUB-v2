@@ -10,10 +10,7 @@ import ChatList from './ChatList';
 import { useChat, type Conv } from './ChatProvider';
 import Conversation from './Conversation';
 
-const FOLDED = 'enghub.chat.folded';
-const readFolded = () => { try { return localStorage.getItem(FOLDED) === '1'; } catch { return false; } };
-
-/** على الهاتف: القائمة ثم المحادثة. على الشاشات الأوسع: الاثنتان معاً، ويمكن طي القائمة. */
+/** على الهاتف: القائمة ثم المحادثة. على الشاشات الأوسع: الاثنتان معاً. */
 export default function ChatPage() {
   const { roomId, chatId } = useParams();
   const { all, loading } = useChat();
@@ -32,22 +29,14 @@ export default function ChatPage() {
   } : undefined;
   const conv = found ?? draft;
 
-  const [folded, setFolded] = useState(readFolded);
-  const fold = (next: boolean) => {
-    setFolded(next);
-    try { localStorage.setItem(FOLDED, next ? '1' : ''); } catch { /* التخزين غير متاح */ }
-    // التركيز ينتقل إلى الزر الذي يعكس ما حدث.
-    requestAnimationFrame(() => document.querySelector<HTMLElement>(next ? '[data-unfold]' : '[data-fold]')?.focus());
-  };
-
   return (
     <>
     <header className="page-head c-pagehead"><h1>{t('chat')}</h1><p>{t('eChatSub')}</p></header>
-    <div className={['c-app', id && 'is-open', id && folded && 'is-folded'].filter(Boolean).join(' ')}>
-      <ChatList active={conv?.key} open={!!id} onFold={conv ? () => fold(true) : undefined} />
+    <div className={['c-app', id && 'is-open'].filter(Boolean).join(' ')}>
+      <ChatList active={conv?.key} open={!!id} />
       <div className="c-main">
         {!id ? <div className="c-welcome"><Logo size={72} /><p><strong>{t('cPick')}</strong></p><p className="muted">{t('cPickHint')}</p></div>
-          : conv ? <Conversation key={conv.key} conv={conv} onUnfold={folded ? () => fold(false) : undefined} />
+          : conv ? <Conversation key={conv.key} conv={conv} />
             : loading || (partner && profile.loading) ? <Status loading />
               : <Empty page title={t(chatId && rules7Old ? 'rules7Chat' : 'notFound')}><Link to="/chat" className="btn">{t('cBackToChats')}</Link></Empty>}
       </div>

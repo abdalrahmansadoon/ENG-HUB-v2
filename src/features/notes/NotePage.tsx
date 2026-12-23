@@ -1,5 +1,6 @@
 import { NIcon, Eye, Image as ImageIcon, Pencil, Play, Sigma, Trash2, X, type IconProps } from '../../ui/brandIcons';
 import ShareTextButton from '../chat/ShareTextButton';
+import ExportActions from '../../ui/ExportActions';
 import AskAiButton from '../ai/AskAi';
 import { joinContext } from '../../lib/ai';
 import { ViewLink } from '../viewer/ViewerProvider';
@@ -124,6 +125,9 @@ function Editor({ id, initial, existing }: { id: string; initial: Draft; existin
             {preview ? <Pencil size={18} aria-hidden /> : <Eye size={18} aria-hidden />}{t(preview ? 'editNote' : 'previewNote')}
           </button>
           {existing && <ShareTextButton label={t('eShareClass')} text={`${draft.title}\n\n${draft.body}`} />}
+            {existing && <ExportActions title={draft.title || t('untitled')} lines={[draft.body]} image={false}>
+              <RichText text={draft.body} />{draft.images.map((url) => <img key={url} src={url} alt="" />)}
+            </ExportActions>}
           <button type="button" className="icon-btn danger" aria-label={t('delete')} onClick={async () => {
             if (!await confirm('confirmNote')) return;
             removed.current = true;

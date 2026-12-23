@@ -34,6 +34,7 @@ import './styles/rb-e.css';
 import './styles/rb-f.css';
 import './styles/rb-g.css';
 import './styles/motion.css';
+import './styles/redesign.css';
 import { FeedbackProvider } from './ui/feedback';
 import { PrefsProvider } from './ui/prefs';
 

@@ -10,6 +10,7 @@ import { formatDay, relativeDay, today } from '../../lib/dates';
 import { agoLabel } from '../cards/labels';
 import { useFeedback } from '../../ui/feedback';
 import { Empty, PageHead, Status } from '../../ui/kit';
+import { useCollectionView, ViewPicker } from '../../ui/CollectionView';
 import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
@@ -17,6 +18,7 @@ import AnnouncementForm from './AnnouncementForm';
 import { kindKeys, useAnnouncements } from './useAnnouncements';
 
 function List() {
+  const display = useCollectionView('announcements');
   const store = useStore();
   const { can } = useSession();
   const editor = can('announce');
@@ -60,13 +62,14 @@ function List() {
     </span>
   );
   return (
-    <>
+    <div className="collection-page" data-view={display.view}>
       <div className="an-bar">
         <div className="an-filters" role="group" aria-label={t('fFilter')}>
           <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{t('eAll')}</button>
           {sorted.some((a) => a.pinned) && <button type="button" aria-pressed={filter === 'pinned'} onClick={() => setFilter('pinned')}>{t('pinned')}</button>}
           {kinds.map((k) => <button key={k} type="button" aria-pressed={filter === k} onClick={() => setFilter(k)}>{t(kindKeys[k])}</button>)}
         </div>
+        <ViewPicker {...display} />
         {editor && <button type="button" className="btn primary an-new" onClick={() => setForm({})}><Plus size={20} aria-hidden />{t('newAnnouncement')}</button>}
       </div>
       {!sorted.length && <Empty title={t('noAnnouncements')}><span>{t(editor ? 'noAnnouncementsAdmin' : 'noAnnouncementsStudent')}</span></Empty>}
@@ -116,7 +119,7 @@ function List() {
       )}
       {editor && <button type="button" className="btn primary fab an-fab" onClick={() => setForm({})}><Plus size={20} aria-hidden />{t('newAnnouncement')}</button>}
       {form && <AnnouncementForm item={form.item} onClose={() => setForm(null)} />}
-    </>
+    </div>
   );
 }
 
