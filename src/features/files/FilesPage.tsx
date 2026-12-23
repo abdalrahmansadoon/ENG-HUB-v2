@@ -1,4 +1,4 @@
-import { NIcon, Search } from '../../ui/brandIcons';
+import { NIcon } from '../../ui/brandIcons';
 import { useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useCollection, useSession } from '../../data/context';
@@ -6,6 +6,8 @@ import type { Item } from '../../data/types';
 import { collectFiles, libraryTypes } from '../../lib/files';
 import { normalize } from '../../lib/search';
 import { Empty, PageHead, Status, Select } from '../../ui/kit';
+import { useCollectionView, ViewPicker } from '../../ui/CollectionView';
+import CompactSearch from '../../ui/CompactSearch';
 import { usePrefs } from '../../ui/prefs';
 import { terms, years } from '../subjects/terms';
 import { useTasks } from '../tasks/useTasks';
@@ -19,6 +21,7 @@ const PAGE = 40;
 export default function FilesPage() {
   const { can } = useSession();
   const { t } = usePrefs();
+  const display = useCollectionView('files');
   const subjects = useSubjects();
   const items = useCollection<Item>('items');
   const quizzes = useQuizzes();
@@ -57,17 +60,15 @@ export default function FilesPage() {
   const pick = subjects.data.find((s) => s.id === subjectId);
 
   return (
-    <>
+    <div className="collection-page" data-view={display.view}>
       <PageHead title={pick ? subjects.label(pick) : t('rcFilesTitle')}><p>{t('rcFilesSub')} · <bdi>{all.length}</bdi> {t('rcFile')}</p></PageHead>
       <div className="c-toolbar">
         <div className="c-chips" role="group" aria-label={t('fileKind')}>
           <button type="button" aria-pressed={!type} onClick={() => set('type', '')}>{t('rcAllFiles')}</button>
           {libraryTypes.map((x) => <button key={x} type="button" aria-pressed={type === x} onClick={() => set('type', x)}>{t(fileTypeKeys[x])}</button>)}
         </div>
-        <label className="search c-search">
-          <Search size={20} aria-hidden />
-          <input type="search" aria-label={t('searchFiles')} placeholder={t('searchFiles')} value={query} onChange={(e) => { setQuery(e.target.value); setCount(PAGE); }} />
-        </label>
+        <CompactSearch label={t('searchFiles')} value={query} onChange={(value) => { setQuery(value); setCount(PAGE); }} />
+        <ViewPicker {...display} />
         <div className="filters">
           <Select aria-label={t('subject')} value={subjectId} onChange={(e) => set('subject', e.target.value)}>
             <option value="">{t('allSubjects')}</option>
@@ -87,6 +88,6 @@ export default function FilesPage() {
         {shown.length > count && <button type="button" className="btn block" onClick={() => setCount(count + PAGE)}>{t('showMore')}</button>}
         <p className="c-info"><NIcon name="info" size={20} aria-hidden />{t('videosNotFiles')}</p>
       </>}
-    </>
+    </div>
   );
 }

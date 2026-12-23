@@ -1,4 +1,6 @@
 import { Pencil, Printer, Trash2 } from '../../ui/brandIcons';
+import QuestionExport from './QuestionExport';
+import { Prompt } from './QuestionView';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
@@ -103,6 +105,12 @@ function QuizView({ quiz }: { quiz: Quiz }) {
       {(manage || !quiz.guarded) && !pdf && Boolean(questions?.length) && <p className="no-print">
         <Link className="text-btn" to={`/quizzes/${quiz.id}/print`}><Printer size={16} aria-hidden />{t('printQuiz')}</Link>
       </p>}
+      {(manage || !quiz.guarded) && !pdf && Boolean(questions?.length) && <details className="question-exports no-print">
+        <summary>{lang === 'ar' ? 'تصدير سؤال' : 'Export a question'}</summary>
+        {questions!.map((question, i) => <section className="card question-export-row" key={i}>
+          <Prompt question={question} n={i + 1} /><QuestionExport question={question} number={i + 1} />
+        </section>)}
+      </details>}
       {manage ? (
         <>
           {rules5Old && <p className="notice">{t('rules5Admin')}</p>}

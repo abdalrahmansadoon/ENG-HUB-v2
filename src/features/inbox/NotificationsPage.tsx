@@ -6,6 +6,7 @@ import { agoLabel } from '../cards/labels';
 import type { Key } from '../../lib/i18n';
 import { categories, dismiss, groupNotices, isRead, markAllRead, markRead, restore, type Category, type Notice, type NoticeKind } from '../../lib/notifications';
 import { Empty, Field, PageHead, Status } from '../../ui/kit';
+import { useCollectionView, ViewPicker } from '../../ui/CollectionView';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 import { DeviceAlerts } from './DeviceAlerts';
@@ -85,6 +86,7 @@ function Settings() {
 }
 
 export default function NotificationsPage() {
+  const display = useCollectionView('notifications');
   const { t } = usePrefs();
   const subjects = useSubjects();
   const { notices, state, unread, loading, error, save } = useInbox();
@@ -93,8 +95,9 @@ export default function NotificationsPage() {
   const list = notices.filter((n) => (filter === 'all' ? true : filter === 'unread' ? !isRead(n, state) : n.category === filter));
   const groups = groupNotices(list);
   return (
-    <>
+    <div className="collection-page" data-view={display.view}>
       <PageHead title={t('notifications')}><p>{unread > 0 ? <><bdi>{unread}</bdi> {t('fUnreadCount')}</> : t('allRead')}</p></PageHead>
+      <ViewPicker {...display} />
       <div className="nf-layout">
         <div className="nf-main">
           <div className="nf-bar">
@@ -135,6 +138,6 @@ export default function NotificationsPage() {
         </div>
         <Settings />
       </div>
-    </>
+    </div>
   );
 }

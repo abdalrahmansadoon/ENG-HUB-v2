@@ -125,7 +125,7 @@ export default function HomePage() {
   return (
     <div className="hm">
       <header className="hm-head">
-        <p className="hm-date m-only" dir="ltr">{new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }).format(new Date()).replace(/,/g, ' ·').toUpperCase()}</p>
+        <p className="hm-date" dir="ltr">{new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'short', day: 'numeric', month: 'long' }).format(new Date())}</p>
         <h1>{t(hour < 12 ? 'aGreetMorning' : 'aGreetEvening')} <bdi>{first}</bdi></h1>
         <p className="hm-sub d-only">{t('aClassLine')} · {t(termKey)}</p>
       </header>
@@ -139,12 +139,10 @@ export default function HomePage() {
             <p className="hm-code" dir="auto"><bdi>{subjects.nameOf(next.subjectId)}</bdi>{nthNo > 0 && nth.length > 0 && <> · <bdi dir="ltr">{nthNo}/{nth.length}</bdi></>}</p>
             <h2 className="hm-course" dir="auto">{subjects.nameOf(next.subjectId)}</h2>
             <p className="hm-lecture" dir="auto">{t('aLectureN').replace('{n}', String(nthNo || ''))} · {next.title}</p>
-            {last && (
               <div className="hm-progress">
-                <bdi dir="ltr" className="hm-time">{clock(position)} / {clock(last.dur)}</bdi>
-                <span role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round((position / last.dur) * 100)} aria-label={t('progress')}><i style={{ inlineSize: `${(position / last.dur) * 100}%` }} /></span>
+                <bdi dir="ltr" className="hm-time">{last ? `${clock(position)} / ${clock(last.dur)}` : '0%'}</bdi>
+                <span role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={last ? Math.round((position / last.dur) * 100) : 0} aria-label={t('progress')}><i style={{ inlineSize: `${last ? (position / last.dur) * 100 : 0}%` }} /></span>
               </div>
-            )}
             <div className="hm-hero-actions">
               <Link className="hm-go" to={`/subjects/${next.subjectId}/items/${next.id}`}>
                 <NIcon name="play" size={18} aria-hidden /><span className="d-only">{t(last ? 'aContinueLecture' : 'aStartLecture')}</span><span className="m-only">{t(last ? 'aWatchOn' : 'aStartLecture')}</span>
@@ -155,6 +153,7 @@ export default function HomePage() {
           </section>
         )}
         <div className="hm-stats d-only">
+          <h2>{lang === 'ar' ? 'ملخص اليوم' : 'Today’s summary'}</h2>
           {rules3 && !planner.loading && !planner.error && (
             <div className="hm-card hm-hours"><span className="hm-ico"><NIcon name="clock" size={22} aria-hidden /></span><div><b dir="ltr">{hm(minutesToday)}</b><span>{t('aHoursToday')}</span></div></div>
           )}

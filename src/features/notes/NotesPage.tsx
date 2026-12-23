@@ -1,10 +1,12 @@
-import { Plus, Search } from '../../ui/brandIcons';
+import { Plus } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { formatTime } from '../../lib/dates';
 import { splitMath } from '../../lib/math';
 import { normalize } from '../../lib/search';
 import { Empty, PageHead, Status } from '../../ui/kit';
+import { useCollectionView, ViewPicker } from '../../ui/CollectionView';
+import CompactSearch from '../../ui/CompactSearch';
 import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
 import { agoLabel } from '../cards/labels';
@@ -13,6 +15,7 @@ import { useNotes } from './useNotes';
 
 function List() {
   const { t, lang } = usePrefs();
+  const display = useCollectionView('notes');
   const notes = useNotes();
   const subjects = useSubjects();
   const [params, setParams] = useSearchParams();
@@ -39,14 +42,15 @@ function List() {
   if (notes.loading || notes.error) return <Status loading={notes.loading} error={notes.error} />;
   if (!notes.data.length) return <Empty title={t('noNotes')}><span>{t('noNotesHint')}</span><Link className="btn primary" to="/notes/new">{t('newNote')}</Link></Empty>;
   return (
-    <>
+    <div className="collection-page" data-view={display.view}>
       <div className="nt-bar">
         <div className="nt-chips" role="group" aria-label={t('subject')}>
           <button type="button" aria-pressed={!subject} onClick={() => set('subject', '')}>{t('eAll')} · <bdi>{notes.data.length}</bdi></button>
           {used.map((s) => <button key={s.id} type="button" aria-pressed={subject === s.id} onClick={() => set('subject', subject === s.id ? '' : s.id)}>{subjects.label(s)} <bdi>{count(s.id)}</bdi></button>)}
           {notes.data.some((n) => !n.subjectId) && <button type="button" aria-pressed={subject === 'general'} onClick={() => set('subject', subject === 'general' ? '' : 'general')}>{t('general')} <bdi>{notes.data.filter((n) => !n.subjectId).length}</bdi></button>}
         </div>
-        <label className="nt-find"><Search size={18} aria-hidden /><input type="search" aria-label={t('searchNotes')} placeholder={t('searchNotes')} value={text} onChange={(e) => setText(e.target.value)} /></label>
+        <CompactSearch label={t('searchNotes')} value={text} onChange={setText} />
+        <ViewPicker {...display} />
         <Link to="/notes/new" className="btn primary nt-new">{t('newNote')}<Plus size={20} aria-hidden /></Link>
       </div>
       {tags.length > 0 && <div className="nt-chips nt-tags" role="group" aria-label={t('tag')}>
@@ -68,7 +72,7 @@ function List() {
           <li><Link to="/notes/new" className="nt-card nt-start"><Plus size={34} aria-hidden /><span>{t('eStartNote')}</span></Link></li>
         </ul>
       )}
-    </>
+    </div>
   );
 }
 
