@@ -90,8 +90,7 @@ export function BackLink({ to }: { to: string }) {
 }
 
 export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
-  const { lang } = usePrefs();
-  return <header className="page-head"><p className="kicker">{lang === 'ar' ? 'مساحة الطالب' : 'Student workspace'} / {title}</p><h1>{title}</h1>{children}</header>;
+  return <header className="page-head"><p className="kicker">Enghub / {title}</p><h1>{title}</h1>{children}</header>;
 }
 
 /** قائمة اختيار بثيم الموقع بدل قائمة النظام: زر ثم قائمة خيارات، بلوحة المفاتيح ودون خروج من الصفحة. */

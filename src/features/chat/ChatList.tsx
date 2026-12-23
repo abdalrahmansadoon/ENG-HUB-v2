@@ -46,7 +46,7 @@ export default function ChatList({ active, open, onFold }: { active?: string; op
     <aside className="c-list" aria-label={t('cBackToChats')}>
       <header className="c-list-head">
         {archive && <button type="button" className="icon-btn plain" aria-label={t('cBackToChats')} onClick={() => setArchive(false)}><Back size={20} aria-hidden /></button>}
-        <Title>{t(archive ? 'cArchived' : 'chat')}</Title>
+        <Title>{archive ? t('cArchived') : lang === 'ar' ? 'المحادثات' : 'Conversations'}</Title>
         {can('chat') && rules7 && <button type="button" className="icon-btn plain c-flag" aria-label={reports.data.length ? `${t('cReports')}: ${reports.data.length}` : t('cReports')} onClick={() => setDialog('reports')}>
           <Flag size={20} aria-hidden />{reports.data.length > 0 && <bdi className="c-count-badge" aria-hidden="true">{reports.data.length}</bdi>}</button>}
         {onFold && <button type="button" data-fold className="icon-btn plain c-wide" aria-label={t('cHideList')} title={t('cHideList')} onClick={onFold}><Fold size={20} aria-hidden /></button>}
@@ -95,7 +95,7 @@ function Row({ conv: c, active }: { conv: Conv; active: boolean }) {
       {/* صورة الشخص تفتح حسابه، وبقية السطر تفتح المحادثة. */}
       {c.type === 'dm' && c.partner && <PersonButton uid={c.partner} name={c.title} className="c-row-person"><ConvAvatar conv={c} /></PersonButton>}
       <Link to={convRoute(c.kind, c.id)} className={['c-item', c.type === 'dm' && 'has-person', c.unread > 0 && 'unread'].filter(Boolean).join(' ')} aria-current={active ? 'page' : undefined}>
-        {c.type !== 'dm' && (c.kind === 'room' ? <span className="c-hash" aria-hidden>#</span> : <ConvAvatar conv={c} />)}
+        {c.type !== 'dm' && <ConvAvatar conv={c} />}
         <span className="c-item-main">
           <span className="c-item-top">
             <strong><bdi>{c.title}</bdi></strong>

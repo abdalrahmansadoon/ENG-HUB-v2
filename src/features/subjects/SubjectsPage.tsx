@@ -1,5 +1,5 @@
 import { Plus } from '../../ui/brandIcons';
-import { Star } from 'lucide-react';
+import { Pencil, SlidersHorizontal, Star } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCollection, useSession, useStore } from '../../data/context';
@@ -31,6 +31,7 @@ export default function SubjectsPage() {
     try { return JSON.parse(localStorage.getItem(coverKey) ?? '{}') as Record<string, string>; } catch { return {}; }
   });
   const [coverError, setCoverError] = useState(false);
+  const [editingCovers, setEditingCovers] = useState(false);
   const changeCover = (id: string, value: string) => {
     const next = { ...covers };
     if (value) next[id] = value; else delete next[id];
@@ -84,7 +85,7 @@ export default function SubjectsPage() {
 
   return (
     <div className="collection-page" data-view={display.view}>
-      <PageHead title={t('aNavSubjects')}><p>{yearLabel} · {termLabel} · <bdi>{shown.length}</bdi> {t('rcCount')}</p></PageHead>
+      <PageHead title={t('aNavSubjects')}><p>{lang === 'ar' ? 'مقررات الفصل الدراسي وتقدمك فيها.' : 'Your courses and progress this term.'}</p></PageHead>
       {coverError && <p role="alert">{lang === 'ar' ? 'تعذر حفظ الصورة على هذا الجهاز.' : 'Could not save the image on this device.'}</p>}
       <div className="c-toolbar">
         <div className="c-chips" role="group" aria-label={t('rcFilter')}>
@@ -93,10 +94,13 @@ export default function SubjectsPage() {
         </div>
         <CompactSearch label={t('searchContent')} value={search} onChange={setSearch} />
         <ViewPicker {...display} />
-        {!needle && <div className="filters">
+        {!needle && <details className="course-period">
+          <summary title={`${yearLabel} · ${termLabel}`} aria-label={`${t('year')} / ${t('term')}`}><SlidersHorizontal size={18} aria-hidden /></summary>
+          <div className="filters">
           <Select aria-label={t('year')} value={year} onChange={(e) => select('year', e.target.value)}>{years.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</Select>
           <Select aria-label={t('term')} value={term} onChange={(e) => select('term', e.target.value)}>{terms.map(([v, k]) => <option key={v} value={v}>{t(k)}</option>)}</Select>
-        </div>}
+          </div>
+        </details>}
         {isAdmin && <button className="btn small c-add" onClick={() => setAdding(true)}><Plus size={18} aria-hidden />{t('addSubject')}</button>}
       </div>
       {needle ? (
@@ -129,7 +133,7 @@ export default function SubjectsPage() {
               return (
                 <li key={s.id}>
                   <Link to={`/subjects/${s.id}`} className={`c-course tone-${toneOf(s.order)}`}>
-                    <SubjectCover index={s.order} src={covers[s.id]} />
+                    <SubjectCover index={s.order} icon={s.icon} src={covers[s.id]} />
                     <span className="c-body">
                       <span className="c-tags">
                         {pct === 100 ? <span className="b-pill is-green">{t('rcDone')}</span> : pct > 0 && <span className="b-pill is-blue">{t('rcActive')}</span>}
@@ -142,12 +146,15 @@ export default function SubjectsPage() {
                       </span>
                     </span>
                   </Link>
-                  <SubjectCoverPicker value={covers[s.id]} onChange={(value) => changeCover(s.id, value)} />
+                  {editingCovers && <SubjectCoverPicker value={covers[s.id]} onChange={(value) => changeCover(s.id, value)} />}
                   <button type="button" className="subject-fav" aria-label={lang === 'ar' ? 'المفضلة' : 'Favorite'} aria-pressed={favorites.includes(s.id)} onClick={() => toggleFavorite(s.id)}><Star size={20} aria-hidden /></button>
                 </li>
               );
             })}
           </ul>}
+          {listed.length > 0 && <button type="button" className="btn small cover-mode" aria-pressed={editingCovers} onClick={() => setEditingCovers(!editingCovers)}>
+            <Pencil size={16} aria-hidden />{lang === 'ar' ? (editingCovers ? 'إنهاء التخصيص' : 'تخصيص صور المقررات') : (editingCovers ? 'Finish editing' : 'Customize course images')}
+          </button>}
         </>
       )}
       {adding && <SubjectForm year={year} term={term} order={Math.max(0, ...subjects.data.map((s) => s.order)) + 1} onClose={() => setAdding(false)} />}

@@ -964,3 +964,87 @@ hr { border: 0; border-top: 1px solid var(--line); }
   .export-print { display: block; color: #111; background: #fff; }
   .paper, .question { break-inside: avoid; }
 }
+
+/* Approved sheet proportions and navigation */
+.user-mobile { display: none; }
+.account-menu { position: relative; order: 3; }
+.account-menu > summary { list-style: none; }
+.account-menu > summary::-webkit-details-marker { display: none; }
+.account-menu .nav-more-menu { top: calc(100% + .6rem); }
+.account-profile {
+  display: block; padding: .6rem .75rem; color: var(--blue);
+  font-weight: 600; border-bottom: 1px solid var(--line);
+}
+.sheet-footer {
+  flex: none; height: 1.9rem; margin-inline: clamp(2rem, 3.5vw, 3.5rem);
+  border-top: 1px solid var(--line); display: flex; align-items: center;
+  justify-content: space-between; color: var(--muted); font-size: .72rem;
+}
+.sheet-number {
+  font-family: 'Plus Jakarta Sans Variable', Arial, sans-serif;
+  font-weight: 600; letter-spacing: .02em;
+}
+.ut .badge {
+  top: .35rem; inset-inline-start: .4rem; width: 7px; height: 7px;
+  min-width: 0; padding: 0; font-size: 0;
+}
+.dashboard .feature { min-height: 15rem; justify-content: flex-start; }
+.dashboard .intro { align-items: center; }
+.dashboard .feature-bottom { margin-top: auto; }
+.dashboard .schedule-panel { min-height: 17rem; }
+.dashboard .schedule-panel .list-row { min-height: 4.1rem; }
+.schedule-time {
+  font: 600 1rem/1 'Plus Jakarta Sans Variable', Arial, sans-serif;
+  color: var(--muted);
+}
+.dashboard .tasks-panel { min-height: 12.8rem; }
+.dashboard .assistant-card { min-height: 9.5rem; }
+.assistant-heading {
+  display: flex; align-items: center; gap: .65rem;
+  padding-bottom: .55rem; border-bottom: 1px solid var(--line);
+}
+.assistant-heading p { font-size: .85rem; }
+.dashboard .notice { display: block; min-height: 8.3rem; }
+.dashboard .notice .panel-head { margin-bottom: .45rem; }
+.dashboard .notice p { font-size: .85rem; }
+.collection-page:not([data-view='grid']) .c-course { min-height: 9.2rem; }
+.collection-page:not([data-view='grid']) .subject-cover { width: 9.7rem; }
+.collection-page:not([data-view='grid']) .c-prog { width: min(100%, 26.2rem); }
+.course-period { position: relative; }
+.course-period > summary {
+  list-style: none; width: 2.5rem; height: 2.5rem; display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: .7rem; background: var(--surface);
+  color: var(--muted);
+}
+.course-period > summary::-webkit-details-marker { display: none; }
+.course-period > .filters {
+  position: absolute; top: calc(100% + .35rem); inset-inline-end: 0;
+  z-index: 10; width: max-content; max-width: 80vw; padding: .6rem;
+  border: 1px solid var(--line); border-radius: .7rem; background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.cover-mode { margin-top: .85rem; }
+.collection-page:not([data-view='grid']) .c-body { padding-inline-end: 3rem; }
+.c-thread { justify-content: flex-start; }
+.c-day { align-items: center; gap: .6rem; }
+.c-day::before, .c-day::after { content: ''; height: 1px; flex: 1; background: var(--line); }
+.c-day span { padding: 0; border: 0; background: transparent; }
+.c-bubble { border-radius: .8rem; }
+.c-line.own .c-bubble { background: var(--surface); border-color: var(--line); }
+@media (min-width: 901px) {
+  .c-toolbar .c-chips { margin-inline-end: auto; }
+  .c-toolbar .filters { margin-inline-start: 0; }
+}
+@media (max-width: 900px) {
+  .account-menu, .sheet-footer { display: none; }
+  .user-mobile { display: inline-flex; order: 2; border: 0; padding: 0; }
+  .mobile-bottom .badge { display: none; }
+  .dashboard .feature { min-height: 10.2rem; }
+  .dashboard .schedule-panel, .dashboard .tasks-panel,
+  .dashboard .assistant-card, .dashboard .notice { min-height: 0; }
+  .collection-page:not([data-view='grid']) .c-course { min-height: 5.7rem; }
+  .collection-page:not([data-view='grid']) .subject-cover { width: 6.2rem; }
+}
+@media print {
+  .sheet-footer { display: none; }
+}
