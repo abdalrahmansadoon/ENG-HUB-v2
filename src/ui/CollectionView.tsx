@@ -5,7 +5,7 @@ import { usePrefs } from './prefs';
 export type CollectionLayout = 'rows' | 'grid';
 
 /** Keep each collection's display preference independently. */
-export function useCollectionView(key: string, initial: CollectionLayout = 'grid') {
+export function useCollectionView(key: string, initial: CollectionLayout = 'rows') {
   const storageKey = `enghub.view.${key}`;
   const [view, setView] = useState<CollectionLayout>(() => {
     try {

@@ -137,8 +137,8 @@ export default function SubjectsPage() {
                       <strong dir="auto">{subjects.label(s)}</strong>
                       <span className="c-meta" dir="auto">{next ? <>{t('rcLecture')} <bdi>{at}</bdi> · {next.title}</> : own.length ? t('rcAllDone') : t('noItems')}</span>
                       <span className="c-prog" role="meter" aria-label={`${t('progress')}: ${subjects.label(s)}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+                        <span className="c-prog-label"><span>{t('progress')}</span><b className="mono" dir="ltr">{pct}%</b></span>
                         <span className="c-bar"><i className={pct === 100 ? 'is-done' : n % 2 ? 'is-2' : ''} style={{ inlineSize: `${pct}%` }} /></span>
-                        <b className="mono" dir="ltr">{pct}%</b>
                       </span>
                     </span>
                   </Link>

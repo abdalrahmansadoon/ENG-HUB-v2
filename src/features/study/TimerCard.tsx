@@ -1,4 +1,5 @@
 import { Pause, Play, Save, SlidersHorizontal } from '../../ui/brandIcons';
+import { Timer } from 'lucide-react';
 import { useState } from 'react';
 import { clock, limits, type Phase, type PomodoroSettings } from '../../lib/pomodoro';
 import { Dialog, Field, Form, Select } from '../../ui/kit';
@@ -45,7 +46,8 @@ export default function TimerCard() {
   const done = timer.length ? 1 - left / timer.length : 0;
   const round = (timer.rounds % settings.every) + (timer.phase === 'focus' ? 1 : 0) || settings.every;
   return (
-    <section className="st-timer mat pattern-dark" aria-label={t('focusTimer')}>
+    <section className="panel timer-card" aria-label={t('focusTimer')}>
+      <div className="panel-head"><h3><Timer size={20} aria-hidden />{t('focusTimer')}</h3></div>
       <div className="st-phases" role="group" aria-label={t('timerPhase')}>
         {(['focus', 'short', 'long'] as Phase[]).map((p) => (
           <button key={p} type="button" aria-pressed={timer.phase === p} disabled={started && timer.phase !== p} onClick={() => timer.phase !== p && pomodoro.select(p)}>
@@ -53,10 +55,12 @@ export default function TimerCard() {
           </button>
         ))}
       </div>
+      <div className="st-timer">
       <p className="st-clock" role="timer" aria-label={t('timeLeft')} dir="ltr"><bdi>{clock(left)}</bdi></p>
       <p className="st-sub">{t('dStSession')} <bdi>{round}</bdi> {t('dStOf')} <bdi>{settings.every}</bdi> · <span dir="auto">{timer.goal || subjects.nameOf(timer.subjectId)}</span></p>
       <p className="sr" role="status">{t(running ? 'timerRunning' : started ? 'timerPaused' : 'timerReady')}</p>
       <span className="st-bar" aria-hidden="true"><i style={{ inlineSize: `${Math.min(100, Math.max(0, done * 100))}%` }} /></span>
+      </div>
       <div className="st-actions">
         <button type="button" className="btn primary st-main" onClick={running ? pomodoro.pause : pomodoro.start}>
           {running ? <Pause size={20} aria-hidden /> : <Play size={20} aria-hidden />}

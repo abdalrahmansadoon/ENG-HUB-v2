@@ -1,11 +1,12 @@
 import Logo from '../../ui/Logo';
-import { useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useDoc, useSession } from '../../data/context';
 import type { Profile } from '../../data/types';
-import { convKey, convPath, partnerFromId } from '../../lib/chat';
+import { convKey, convPath, convRoute, partnerFromId } from '../../lib/chat';
 import { Empty, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
+import { useMediaQuery } from '../../ui/useMediaQuery';
 import ChatList from './ChatList';
 import { useChat, type Conv } from './ChatProvider';
 import Conversation from './Conversation';
@@ -13,6 +14,8 @@ import Conversation from './Conversation';
 /** على الهاتف: القائمة ثم المحادثة. على الشاشات الأوسع: الاثنتان معاً. */
 export default function ChatPage() {
   const { roomId, chatId } = useParams();
+  const navigate = useNavigate();
+  const desktop = useMediaQuery('(min-width: 901px)');
   const { all, loading } = useChat();
   const { user, rules7, rules7Old } = useSession();
   const { t } = usePrefs();
@@ -28,6 +31,12 @@ export default function ChatPage() {
     title: profile.data.name, photo: profile.data.photoURL, partner, lastAt: 0, unread: 0, readAt: opened, muted: false, pinned: false, archived: false,
   } : undefined;
   const conv = found ?? draft;
+  useEffect(() => {
+    if (!id && desktop && !loading && all.length) {
+      const first = all.find((c) => c.type === 'subject' && !c.archived) ?? all.find((c) => !c.archived) ?? all[0];
+      navigate(convRoute(first.kind, first.id), { replace: true });
+    }
+  }, [id, desktop, loading, all, navigate]);
 
   return (
     <>

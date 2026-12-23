@@ -42,7 +42,11 @@ export default function ProfilePage() {
   return (
     <>
       <PageHead title={t('fProfile')}><p>{t('fProfileSub')}</p></PageHead>
-      <header className="pf-hero mat pattern-dark">
+      {!user.emailVerified && <div className="notice"><p>{t('verifyNote')}</p><button className="btn small" onClick={() => run(() => auth.verifyEmail(), 'sent')}>{t('sendVerify')}</button></div>}
+      <div className="pf-layout">
+        <div className="pf-col">
+          <Section title={t('fBasicData')}>
+      <header className="pf-hero">
         <Avatar name={name} url={photoURL} size="large" tone={memberTone(user.uid)} />
         <div className="pf-id">
           <h2><bdi>{name}</bdi></h2>
@@ -61,10 +65,6 @@ export default function ProfilePage() {
           </label>
         )}
       </header>
-      {!user.emailVerified && <div className="notice"><p>{t('verifyNote')}</p><button className="btn small" onClick={() => run(() => auth.verifyEmail(), 'sent')}>{t('sendVerify')}</button></div>}
-      <div className="pf-layout">
-        <div className="pf-col pf-wide">
-          <Section title={t('fBasicData')}>
             <ProfileDetails dirty={value.trim() !== name && value.trim() !== ''} onSave={() => store.set(`profiles/${user.uid}`, { name: value.trim(), photoURL })}
               lead={<div className="two">
                 <Field label={t('name')}><input required maxLength={60} value={value} onChange={(e) => setValue(e.target.value)} /></Field>
