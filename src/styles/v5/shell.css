@@ -1,0 +1,71 @@
+/* ENG HUB v5: هيكل التطبيق (G0). شريط علوي للكمبيوتر، رأس وشريط سفلي للهاتف.
+   فئات على .shell للمجموعات الأخرى: .full (صفحة بعرض كامل: الدردشة ونبراس) و.in-chat و.in-conv (محادثة مفتوحة تخفي الشريطين على الهاتف) و.in-ai.
+   متغيرات: --topbar-h و--tabbar-h (الهاتف) تعطيان ارتفاع المحتوى: calc(100dvh - var(--topbar-h) - var(--tabbar-h)) */
+.flip { } [dir='rtl'] .flip { transform: scaleX(-1); }
+.badge { display: inline-grid; place-items: center; min-inline-size: 18px; block-size: 18px; padding-inline: 5px; border-radius: 9px; background: var(--primary); color: #fff; font: 700 11px/1 var(--font-latin); }
+.wm { font-family: var(--font-latin); font-weight: 800; letter-spacing: -.03em; color: var(--ink); font-size: 22px; line-height: 1; }
+.logo .lg-a { fill: var(--logo-a); } .logo .lg-b { fill: var(--logo-b); }
+
+.shell { min-block-size: 100dvh; display: flex; flex-direction: column; }
+
+/* الشريط العلوي */
+.appbar { position: sticky; inset-block-start: 0; z-index: 40; block-size: var(--topbar-h); background: var(--surface); border-block-end: 1px solid var(--line); flex: none; }
+.appbar-in { block-size: 100%; max-inline-size: calc(var(--page-w) + 2 * var(--gutter)); margin-inline: auto; padding-inline: var(--gutter); display: flex; align-items: center; gap: 45px; }
+.brand { display: inline-flex; align-items: center; gap: 8px; flex: none; color: var(--ink); }
+.topnav { display: flex; align-items: stretch; gap: 28px; block-size: 100%; }
+.nv { position: relative; display: flex; align-items: center; }
+.nv-link { display: inline-flex; align-items: center; gap: 6px; padding-block: 2px 1px; border-block-end: 2px solid transparent; color: var(--soft); font-size: 15px; font-weight: 500; line-height: 22px; white-space: nowrap; }
+.nv-link:hover { color: var(--ink); }
+.nv-link.active { color: var(--link); font-weight: 700; border-block-end-color: var(--primary); }
+.nv-pop { position: absolute; inset-block-start: 100%; inset-inline-start: -14px; z-index: 50; min-inline-size: 190px; padding: 6px; margin: 0; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); box-shadow: var(--shadow-pop); display: none; }
+.nv-pop li { list-style: none; }
+.nv-pop a, .nv-pop button { display: flex; align-items: center; gap: 10px; inline-size: 100%; min-block-size: 38px; padding: 6px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 14px; font-weight: 500; text-align: start; }
+.nv-pop a:hover, .nv-pop button:hover, .nv-pop a.active { background: var(--primary-soft); color: var(--on-primary-soft); }
+.nv.is-open > .nv-pop, .nv:focus-within > .nv-pop, .acct.is-open > .nv-pop { display: block; }
+@media (hover: hover) { .nv:hover > .nv-pop { display: block; } }
+.appbar-end { margin-inline-start: auto; display: flex; align-items: center; gap: 12px; }
+.bar-bell { position: relative; display: inline-grid; place-items: center; inline-size: 38px; block-size: 38px; border: 1px solid var(--line); border-radius: var(--r-ctl); background: var(--surface); color: var(--ink); }
+.bar-bell:hover { background: var(--control-hover); }
+.dot { position: absolute; right: 9px; top: 8px; inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--primary); border: 1.5px solid var(--surface); box-sizing: content-box; margin: -1.5px; }
+.bar-sep { inline-size: 1px; block-size: 37px; background: var(--line); }
+.acct { position: relative; }
+.acct-btn { display: flex; align-items: center; gap: 10px; padding: 0; border: 0; background: none; color: var(--ink); font-size: 14px; font-weight: 600; }
+.acct-pop { inset-inline-start: auto; inset-inline-end: 0; }
+
+/* المحتوى */
+.content { flex: 1; inline-size: 100%; max-inline-size: calc(var(--page-w) + 2 * var(--gutter)); margin-inline: auto; padding: 23px var(--gutter) 56px; outline: 0; min-inline-size: 0; }
+.content.narrow { max-inline-size: 960px; }
+.page { animation: page-in .35s var(--ease); }
+@keyframes page-in { from { opacity: 0; } }
+.page-head { margin-block-end: 18px; }
+
+/* صفحة بعرض كامل (الدردشة ونبراس) */
+.shell.full .content { max-inline-size: none; padding: 0; display: flex; flex-direction: column; }
+.shell.full .page { flex: 1; display: flex; flex-direction: column; min-block-size: 0; block-size: calc(100dvh - var(--topbar-h) - var(--tabbar-h)); animation: none; }
+.shell.full .page > .banner { margin: 8px 14px 0; }
+
+/* الشريط السفلي: للهاتف فقط */
+.tabbar { display: none; }
+@media (max-width: 899.98px) {
+  .appbar { background: var(--bg); border-block-end: 0; padding-block-start: env(safe-area-inset-top); block-size: calc(var(--topbar-h) + env(safe-area-inset-top)); }
+  .appbar-in { padding-inline: 14px; }
+  .topnav, .bar-sep, .acct-name { display: none; }
+  .wm { font-size: 20px; }
+  .appbar-end { gap: 12px; }
+  .bar-bell { border: 0; background: none; inline-size: 34px; }
+  .dot { right: 6px; top: 6px; }
+  .acct-btn .avatar { inline-size: 34px; block-size: 34px; }
+  .content { padding: 15px var(--gutter) calc(var(--tabbar-h) + 24px); }
+  .page-head { margin-block-end: 12px; }
+  .tabbar { position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 40; display: flex; block-size: var(--tabbar-h); padding-block-end: var(--safe-b); background: var(--surface); border-block-start: 1px solid var(--line); }
+  .tabbar a { position: relative; flex: 1; display: grid; place-items: center; color: var(--soft); }
+  .tabbar a.active { color: var(--link); }
+  .tabbar a.active::before { content: ''; position: absolute; inset-block-start: -1px; inline-size: 28px; block-size: 2px; background: var(--primary); border-radius: 0 0 2px 2px; }
+  .tabbar .badge { position: absolute; inset-block-start: 8px; inset-inline-start: calc(50% + 6px); min-inline-size: 16px; block-size: 16px; font-size: 10px; }
+  .shell.in-conv .appbar, .shell.in-conv .tabbar { display: none; }
+  .shell.in-conv { --topbar-h: 0px; --tabbar-h: 0px; }
+  .shell.full .content { padding: 0; }
+  .shell.in-chat:not(.in-conv) .page { block-size: calc(100dvh - var(--topbar-h) - var(--tabbar-h)); }
+}
+.demo-note { margin-block: 20px 0; }
+.h-home > .notice-card, .h-home > .card:last-child { margin-block-start: 16px; }

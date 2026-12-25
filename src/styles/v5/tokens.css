@@ -1,0 +1,128 @@
+/* ENG HUB v5: المتغيرات كلها مستخرجة من ملف التصميم (الصفحة 1200pt = 1600px، الهاتف 430px).
+   الداكن معرَّف مرتين (تفضيل النظام ثم data-theme) فعدّل الاثنين معاً. */
+:root {
+  color-scheme: light;
+  /* الصفحة */
+  --bg: #f1f5f9; --surface: #ffffff; --surface-2: #e6edf6; --surface-inner: #f8fafc;
+  --ink: #0f172a; --soft: #52647c; --faint: #64748b;
+  --line: #dce4ef; --line-soft: #e7edf5; --field-line: #cbd5e1; --control: #e6edf6; --control-hover: #e4ebf5;
+  /* الإجراء */
+  --primary: #2563eb; --btn: #2458d9; --btn-hover: #1d4ed8; --on-btn: #ffffff;
+  --link: #2563eb; --primary-soft: #eaf1ff; --primary-soft-2: #dbeafe; --on-primary-soft: #1d4ed8; --primary-line: #cadcff;
+  --notice-bg: #e8f1ff; --notice-line: #cadcff;
+  /* بطاقة البطل والتقدم */
+  --hero: #0f172a; --on-hero: #ffffff; --on-hero-soft: #c0cde0; --hero-accent: #8ce6f4; --hero-btn: #ffffff; --on-hero-btn: #2458d9;
+  --track: #e2e8f0; --track-hero: #35445d;
+  /* سماوي وحالات */
+  --cyan: #06b6d4; --cyan-soft: #dff7fb; --on-cyan-soft: #087588; --cyan-ink: #08798a;
+  --green: #10b981; --green-soft: #dff5ea; --on-green-soft: #087a55;
+  --amber-soft: #fff1d9; --on-amber-soft: #9a5706;
+  --red: #dc2626; --red-soft: #fee8e8; --on-red-soft: #b42318; --danger: #c81e1e; --on-danger: #ffffff;
+  --gray-soft: #edf2f7; --on-gray-soft: #52647c;
+  --on-blue-soft: #1d4ed8;
+  --avatar: #dbeafe; --on-avatar: #1d4ed8; --toggle-off: #cbd5e1;
+  --series-1: #2563eb; --series-2: #06b6d4;
+  --logo-a: #0f172a; --logo-b: #2563eb; --icon-accent: #2563eb; --icon-ink: #0f172a;
+  --scrim: rgb(15 23 42 / .45); --toast: #0f172a; --on-toast: #ffffff;
+  --shadow-seg: 0 1px 2px rgb(15 23 42 / .075); --shadow-pop: 0 12px 32px rgb(15 23 42 / .14);
+  /* الخطوط (عربي ثم لاتيني؛ الأرقام والشعار Plus Jakarta) */
+  --font-body: 'IBM Plex Sans Arabic', 'Plus Jakarta Sans Variable', Tahoma, Arial, sans-serif;
+  --font-latin: 'Plus Jakarta Sans Variable', 'IBM Plex Sans Arabic', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', Consolas, monospace;
+  /* مقاسات الخط (كمبيوتر؛ الهاتف أدناه). استعملها بدل الأرقام المباشرة */
+  --fs-title: 31px; --fs-hero: 28px; --fs-card: 19px; --fs-row: 16px; --fs-btn: 15px; --fs-body: 14px; --fs-small: 13px; --fs-tag: 12px; --fs-crumb: 12px; --fs-sub: 15px; --fs-stat: 22px;
+  /* الزوايا */
+  --r-card: 15px; --r-ctl: 11px; --r-btn: 10px; --r-field: 11px; --r-tag: 7px; --r-tile: 11px; --r-hero: 16px; --r-seg: 12px; --r-seg-on: 9px; --r-dialog: 22px; --r-bar: 4px;
+  /* المسافات والارتفاعات */
+  --page-w: 1488px; --gutter: 56px; --topbar-h: 72px; --btn-h: 40px; --ctl-h: 39px; --field-h: 45px; --tag-h: 27px; --tile: 37px; --card-pad: 22px;
+  --tabbar-h: 0px; --safe-b: env(safe-area-inset-bottom, 0px);
+  --ease: cubic-bezier(.16, 1, .3, 1); --dur: .18s;
+}
+html[lang='en'] { --font-body: 'Plus Jakarta Sans Variable', 'IBM Plex Sans Arabic', Arial, sans-serif; }
+
+/* الهاتف: المقاسات من صفحات الهاتف في الملف */
+@media (max-width: 899.98px) {
+  :root {
+    --fs-title: 24px; --fs-hero: 19px; --fs-card: 17px; --fs-row: 14px; --fs-btn: 13px; --fs-body: 13px; --fs-small: 12px; --fs-tag: 11px; --fs-crumb: 11px; --fs-sub: 13px; --fs-stat: 17px;
+    --r-card: 13px; --r-ctl: 10px; --r-btn: 9px; --r-field: 10px; --r-tag: 7px; --r-tile: 9px; --r-hero: 14px; --r-seg: 11px; --r-seg-on: 8px; --r-dialog: 18px;
+    --gutter: 14px; --topbar-h: 57px; --btn-h: 38px; --ctl-h: 34px; --field-h: 41px; --tag-h: 23px; --tile: 32px; --card-pad: 14px;
+    --tabbar-h: calc(58px + var(--safe-b));
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0b1423; --surface: #162236; --surface-2: #101a2c; --surface-inner: #101a2c;
+    --ink: #edf3ff; --soft: #b0bfd5; --faint: #8fa1bb;
+    --line: #304059; --line-soft: #304059; --field-line: #3b4d69; --control: #213657; --control-hover: #253e68;
+    --primary: #91b2ff; --btn: #2458d9; --btn-hover: #2f66ea; --on-btn: #ffffff;
+    --link: #91b2ff; --primary-soft: #253e68; --primary-soft-2: #253e68; --on-primary-soft: #bcd1ff; --primary-line: #304059;
+    --notice-bg: #213657; --notice-line: #304059;
+    --hero: #101a2c; --on-hero: #ffffff; --on-hero-soft: #c0cde0; --hero-accent: #8be7f4; --hero-btn: #f4f7ff; --on-hero-btn: #1c4bbd;
+    --track: #304059; --track-hero: #304059;
+    --cyan: #27d1e6; --cyan-soft: #123a48; --on-cyan-soft: #8be7f4; --cyan-ink: #87e8f5;
+    --green: #10b981; --green-soft: #173b35; --on-green-soft: #6ee7b7;
+    --amber-soft: #402f1d; --on-amber-soft: #fbd28a;
+    --red: #f87171; --red-soft: #3f1f26; --on-red-soft: #fca5a5; --danger: #c81e1e; --on-danger: #ffffff;
+    --gray-soft: #213657; --on-gray-soft: #b0bfd5;
+    --on-blue-soft: #bcd1ff;
+    --avatar: #253e68; --on-avatar: #bcd1ff; --toggle-off: #3b4d69;
+    --series-1: #91b2ff; --series-2: #27d1e6;
+    --logo-a: #edf3ff; --logo-b: #27d1e6; --icon-accent: #91b2ff; --icon-ink: #bcd1ff;
+    --scrim: rgb(0 0 0 / .6); --toast: #edf3ff; --on-toast: #0b1423;
+    --shadow-seg: 0 1px 2px rgb(0 0 0 / .4); --shadow-pop: 0 12px 32px rgb(0 0 0 / .5);
+  }
+}
+@media screen {
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0b1423; --surface: #162236; --surface-2: #101a2c; --surface-inner: #101a2c;
+  --ink: #edf3ff; --soft: #b0bfd5; --faint: #8fa1bb;
+  --line: #304059; --line-soft: #304059; --field-line: #3b4d69; --control: #213657; --control-hover: #253e68;
+  --primary: #91b2ff; --btn: #2458d9; --btn-hover: #2f66ea; --on-btn: #ffffff;
+  --link: #91b2ff; --primary-soft: #253e68; --primary-soft-2: #253e68; --on-primary-soft: #bcd1ff; --primary-line: #304059;
+  --notice-bg: #213657; --notice-line: #304059;
+  --hero: #101a2c; --on-hero: #ffffff; --on-hero-soft: #c0cde0; --hero-accent: #8be7f4; --hero-btn: #f4f7ff; --on-hero-btn: #1c4bbd;
+  --track: #304059; --track-hero: #304059;
+  --cyan: #27d1e6; --cyan-soft: #123a48; --on-cyan-soft: #8be7f4; --cyan-ink: #87e8f5;
+  --green: #10b981; --green-soft: #173b35; --on-green-soft: #6ee7b7;
+  --amber-soft: #402f1d; --on-amber-soft: #fbd28a;
+  --red: #f87171; --red-soft: #3f1f26; --on-red-soft: #fca5a5; --danger: #c81e1e; --on-danger: #ffffff;
+  --gray-soft: #213657; --on-gray-soft: #b0bfd5;
+  --on-blue-soft: #bcd1ff;
+  --avatar: #253e68; --on-avatar: #bcd1ff; --toggle-off: #3b4d69;
+  --series-1: #91b2ff; --series-2: #27d1e6;
+  --logo-a: #edf3ff; --logo-b: #27d1e6; --icon-accent: #91b2ff; --icon-ink: #bcd1ff;
+  --scrim: rgb(0 0 0 / .6); --toast: #edf3ff; --on-toast: #0b1423;
+  --shadow-seg: 0 1px 2px rgb(0 0 0 / .4); --shadow-pop: 0 12px 32px rgb(0 0 0 / .5);
+}
+}
+
+/* ألوان المواد والأعضاء: tone-0..7 (toneOf وmemberTone في ui/tone.ts) */
+.tone-0 { --tone: var(--soft); --tone-soft: var(--gray-soft); }
+.tone-1 { --tone: #1d4ed8; --tone-soft: #eaf1ff; }
+.tone-2 { --tone: #6d3fc0; --tone-soft: #efe7fb; }
+.tone-3 { --tone: #087588; --tone-soft: #dff7fb; }
+.tone-4 { --tone: #b4440e; --tone-soft: #fde9dc; }
+.tone-5 { --tone: #a31d5f; --tone-soft: #fbe3ee; }
+.tone-6 { --tone: #9a5706; --tone-soft: #fff1d9; }
+.tone-7 { --tone: #087a55; --tone-soft: #dff5ea; }
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .tone-1 { --tone: #bcd1ff; --tone-soft: #253e68; }
+  :root:not([data-theme='light']) .tone-2 { --tone: #d3b8ff; --tone-soft: #33254f; }
+  :root:not([data-theme='light']) .tone-3 { --tone: #8be7f4; --tone-soft: #123a48; }
+  :root:not([data-theme='light']) .tone-4 { --tone: #ffb999; --tone-soft: #46261a; }
+  :root:not([data-theme='light']) .tone-5 { --tone: #ffadd0; --tone-soft: #46182f; }
+  :root:not([data-theme='light']) .tone-6 { --tone: #fbd28a; --tone-soft: #402f1d; }
+  :root:not([data-theme='light']) .tone-7 { --tone: #6ee7b7; --tone-soft: #173b35; }
+}
+@media screen {
+:root[data-theme='dark'] .tone-1 { --tone: #bcd1ff; --tone-soft: #253e68; }
+:root[data-theme='dark'] .tone-2 { --tone: #d3b8ff; --tone-soft: #33254f; }
+:root[data-theme='dark'] .tone-3 { --tone: #8be7f4; --tone-soft: #123a48; }
+:root[data-theme='dark'] .tone-4 { --tone: #ffb999; --tone-soft: #46261a; }
+:root[data-theme='dark'] .tone-5 { --tone: #ffadd0; --tone-soft: #46182f; }
+:root[data-theme='dark'] .tone-6 { --tone: #fbd28a; --tone-soft: #402f1d; }
+:root[data-theme='dark'] .tone-7 { --tone: #6ee7b7; --tone-soft: #173b35; }
+}

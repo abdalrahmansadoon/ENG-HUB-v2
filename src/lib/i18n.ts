@@ -945,6 +945,18 @@ const dict = {
   fMember: ['العضو', 'Member'], fRole: ['الدور', 'Role'], fLastSeen: ['آخر نشاط', 'Last seen'], fHelperPerms: ['صلاحيات المشرف المساعد', 'Assistant admin permissions'],
   fSettings: ['الإعدادات', 'Settings'],
   // fkeys:end
+  // g0keys:begin (الرئيسية والدخول وحالات الحساب والمزيد والهيكل)
+  g0Workspace: ['مساحة الطالب', 'Student workspace'], g0Library: ['المكتبة', 'Library'], g0Connect: ['التواصل', 'Connect'], g0Account: ['الحساب', 'Account'], g0Today: ['اليوم', 'Today'],
+  g0Hello: ['مرحبًا،', 'Hello,'], g0Summary: ['ملخص اليوم', "Today's summary"], g0StudyTime: ['وقت المذاكرة', 'Study time'], g0TasksDone: ['المهام المنجزة', 'Tasks done'], g0StreakDays: ['أيام مذاكرة متتالية', 'Study days in a row'],
+  g0Resume: ['متابعة المحاضرة', 'Continue the lecture'], g0LectureProgress: ['تقدم المحاضرة', 'Lecture progress'], g0Nearest: ['المهام الأقرب', 'Nearest tasks'], g0Calendar: ['التقويم', 'Calendar'], g0AllTasks: ['كل المهام', 'All tasks'],
+  g0AiTitle: ['المساعدة الذكية للدراسة', 'Your AI study helper'], g0AiSub: ['اسأل نبراس عن دروسك.', 'Ask Nibras about your lessons.'], g0OpenAi: ['فتح نبراس', 'Open Nibras'], g0LastPinned: ['آخر إعلان مثبت', 'Latest pinned notice'], g0LastNotice: ['آخر إعلان', 'Latest notice'],
+  g0Welcome: ['مرحبًا بك في', 'Welcome to'], g0SignInSub: ['ادخل إلى حسابك لمتابعة دراستك.', 'Sign in to keep studying.'], g0SignUpTitle: ['إنشاء حساب', 'Create account'], g0SignUpSub: ['أنشئ حسابك للانضمام إلى الدفعة.', 'Create your account to join the class.'],
+  g0FullName: ['الاسم الكامل', 'Full name'], g0Remember: ['البقاء مسجلًا', 'Stay signed in'], g0Terms: ['أوافق على قواعد الاستخدام', 'I agree to the usage rules'], g0DownloadApp: ['تنزيل تطبيق أندرويد', 'Download the Android app'],
+  g0AccStatus: ['حالة الحساب', 'Account status'], g0AccSub: ['متابعة طلب الانضمام إلى الدفعة.', 'Follow your class join request.'], g0AccCrumb: ['حالة الطلب', 'Request status'], g0ReqData: ['بيانات الطلب', 'Request details'], g0Student: ['الطالب', 'Student'], g0Batch: ['الدفعة', 'Class'],
+  g0Done: ['مكتمل', 'Done'], g0InReview: ['قيد المراجعة', 'In review'], g0Stopped: ['موقوف', 'Suspended'], g0NotSent: ['لم يُرسل', 'Not sent'], g0ReqReceived: ['تم استلام طلبك', 'Your request was received'], g0ReqNotSent: ['أرسل طلبك ليراجعه المشرف', 'Send your request for the admin to review'], g0ReviewWait: ['بانتظار مراجعة بياناتك', 'Waiting for the admin to review'], g0AccStopped: ['تم إيقاف الحساب', 'The account was suspended'],
+  g0Resend: ['إرسال الطلب', 'Send request'], g0Refresh: ['تحديث الحالة', 'Refresh status'], g0MoreSub: ['جميع أقسام مساحة الطالب.', 'Every section of the student workspace.'], g0Profile: ['الملف الشخصي', 'Profile'], g0Search: ['البحث الشامل', 'Global search'],
+  g0NoLecture: ['لا توجد محاضرة للمتابعة بعد', 'No lecture to continue yet'], g0BrowseCourses: ['استعرض المقررات', 'Browse courses'], g0ScheduleNone: ['لا شيء مجدول اليوم.', 'Nothing scheduled today.'], g0TasksNone: ['لا مهام مفتوحة. أحسنت.', 'No open tasks. Well done.'],
+  // g0keys:end
 } as const;
 
 export type Key = keyof typeof dict;

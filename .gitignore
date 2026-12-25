@@ -4,3 +4,5 @@ dist/
 .env.local
 *.log
 .firebase/
+tools/v5/design.pdf
+dist-*/

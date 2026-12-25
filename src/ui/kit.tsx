@@ -89,8 +89,24 @@ export function BackLink({ to }: { to: string }) {
   return <Link to={to} className="back" aria-label={t('back')}><Icon size={20} aria-hidden /></Link>;
 }
 
-export function PageHead({ title, children }: { title: string; children?: ReactNode }) {
-  return <header className="page-head"><h1>{title}</h1>{children}</header>;
+/** ترويسة الصفحة: فتات الخبز «مساحة الطالب / …» ثم العنوان والعنوان الفرعي؛ children هي أدوات الصفحة (أزرار) في الطرف المقابل. */
+export function PageHead({ title, sub, crumb, children }: { title: string; sub?: string; crumb?: string | string[]; children?: ReactNode }) {
+  const { t } = usePrefs();
+  const trail = [t('g0Workspace'), ...(crumb === undefined ? [title] : Array.isArray(crumb) ? crumb : [crumb])];
+  // توافقاً مع الاستعمال القديم: عنصر <p> بين الأبناء هو العنوان الفرعي، وغيره أدوات.
+  const kids = Children.toArray(children);
+  const subEl = kids.find((c) => isValidElement(c) && c.type === 'p') as ReactElement<{ children?: ReactNode; dir?: string }> | undefined;
+  const tools = kids.filter((c) => c !== subEl);
+  return (
+    <header className="page-head">
+      <div>
+        <p className="crumbs">{trail.join(' / ')}</p>
+        <h1>{title}</h1>
+        {sub ? <p className="sub">{sub}</p> : subEl && <p className="sub" dir={subEl.props.dir}>{subEl.props.children}</p>}
+      </div>
+      {tools.length > 0 && <div className="tools">{tools}</div>}
+    </header>
+  );
 }
 
 /** قائمة اختيار بثيم الموقع بدل قائمة النظام: زر ثم قائمة خيارات، بلوحة المفاتيح ودون خروج من الصفحة. */

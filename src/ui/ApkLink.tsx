@@ -1,4 +1,4 @@
-import { Smartphone } from './brandIcons';
+import { Download } from './brandIcons';
 import { apkUrl, offersApk } from '../lib/pwa';
 import { usePrefs } from './prefs';
 
@@ -6,5 +6,5 @@ import { usePrefs } from './prefs';
 export function ApkLink({ className = 'btn tonal' }: { className?: string }) {
   const { t } = usePrefs();
   if (!offersApk()) return null;
-  return <a className={className} href={apkUrl} download="eng-hub.apk"><Smartphone size={18} aria-hidden />{t('downloadApk')}</a>;
+  return <a className={className} href={apkUrl} download="eng-hub.apk"><Download size={18} aria-hidden />{t('g0DownloadApp')}</a>;
 }
