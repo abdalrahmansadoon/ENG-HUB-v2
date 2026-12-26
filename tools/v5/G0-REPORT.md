@@ -1,0 +1,16 @@
+# تقرير G0 (الأساس) — فئات base.css المتاحة
+- التخطيط: .page-wrap .page-head (.crumbs .sub .tools) .grid-2 .stack .row-flex .spacer .muted .mono .sr .hide-m .show-m
+- الأزرار: .btn (.primary .tonal .soft .ghost .outline .danger .small .block .icon) .icon-btn (.plain .danger) .text-btn .link
+- الوسوم: .tag (.blue .cyan .green .amber .red .gray، وقديمها .soft .good .warn .bad)
+- البطاقات: .card (.pad0 .flat .notice-card) .card-head .tile (.blue .cyan .green .amber .red) .hero-card
+- القوائم: .list .row .row-main .row-title .row-sub .row-end .kv .stat
+- الحقول: .field + input/select/textarea، .check، .switch (أو input[role=switch])، .form، .two، .actions، .search، .filters، .chips
+- التبويب: .tabs .segmented (.seg-label)
+- الجدول: .table-wrap .table
+- الحالات: .progress (.cyan .small) .meter .avatar (.small .large) .empty .notice (.warn .bad .good) .banner .loading .splash .fallback .toast .back .badge
+- النوافذ: dialog (.dialog-head) .choice .flip
+- أحجام الخط: متغيرات --fs-* في tokens.css (تتبدّل على الهاتف) — استعملها.
+- الدردشة ونبراس: أضف .full على .shell مع .in-chat .in-conv .in-ai (تملأ الارتفاع وتخفي الشريطين على الهاتف في المحادثة المفتوحة).
+- PageHead (src/ui/kit.tsx) يقبل sub وcrumb. tone-0..7 معرّفة في tokens.css. مفاتيح i18n لـ G0 تبدأ بـ g0 بين // g0keys:begin و// g0keys:end (أضف مفاتيح مجموعتك بين علامتين مماثلتين باسم مجموعتك).
+- shot.mjs ينقر «الدخول كطالب/مشرف» في بطاقة الدخول (ديمو).
+- قياسات G0: الرئيسية فاتح كمبيوتر 92.6%، داكن كمبيوتر 80.7%، هاتف فاتح 82.3%، هاتف داكن 76.1% (الداكن يحتاج ضبطاً؛ سيتولاه المنسّق).
