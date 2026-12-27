@@ -1,4 +1,4 @@
-import { CalendarPlus, ChevronDown, ClipboardList, Copy, ExternalLink, Pencil, SendHorizontal, Trash2 } from '../../ui/brandIcons';
+import { CalendarPlus, ChevronDown, ClipboardList, Copy, ExternalLink, NIcon, Pencil, SendHorizontal, Trash2 } from '../../ui/brandIcons';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ViewLink } from '../viewer/ViewerProvider';
@@ -10,7 +10,7 @@ import { formatDay, formatShort, relativeDay, toKey, today } from '../../lib/dat
 import { memberOptions, viewStatus } from '../../lib/tasks';
 import { itemKind, safeUrl } from '../../lib/video';
 import { useFeedback } from '../../ui/feedback';
-import { Avatar, BackLink, Dialog, Empty, PageHead, Status } from '../../ui/kit';
+import { Avatar, BackLink, Dialog, Empty, Status } from '../../ui/kit';
 import ShareButton from '../chat/ShareButton';
 import AskAiButton from '../ai/AskAi';
 import { joinContext } from '../../lib/ai';
@@ -23,10 +23,11 @@ import { PersonButton } from '../people/Person';
 import { useTaskActions } from './actions';
 import SubmissionBox from './SubmissionBox';
 import { useStamp } from './Submissions';
-import { PriorityTag, priorityKeys, StatusTag } from './tags';
+import { PriorityTag, priorityKeys, StatusTag, statusKeys } from './tags';
 import TaskForm from './TaskForm';
 import Tracking from './Tracking';
-import { Deadline, Peers, StageList, useLeft, useNow } from './TaskParts';
+import { useLeft, useNow } from './TaskParts';
+import { useStateTag } from './TaskRow';
 import { useTasks } from './useTasks';
 
 export default function TaskPage({ personal = false }: { personal?: boolean }) {
@@ -101,16 +102,21 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
   const left = useLeft(task, now);
   const createdDay = toKey(new Date(task.createdAt || Date.now()));
   const since = relativeDay(createdDay, today(), lang);
-  const audience = task.personal ? t('personal') : task.audience.includes('all') ? t('bAudAll') : t('bAudSome');
+  
+  const finished = members.filter((m) => { const st = responses.data.find((r) => r.id === m.id)?.status; return st === 'done' || st === 'submitted' || st === 'review'; }).length;
+  const tag = useStateTag(task, mine);
+  const dueLabel = relativeDay(task.dueDate, today(), lang);
 
   return (
-    <>
-      <PageHead title={task.title}>
-        <p>{[subject, !task.personal && `${t('bPublished')} ${since}`, `${t('bDueAt')} ${formatDay(task.dueDate, lang)}`].filter(Boolean).join(' · ')}</p>
-      </PageHead>
-      <nav className="b-crumbs" aria-label={t('tasks')}>
-        <Link to="/tasks">{t('tasks')}</Link><span aria-hidden>/</span><span aria-current="page">{task.title}</span>
+    <div className="g1-page g1-task">
+      <header className="page-head">
+        <div>
+          <p className="crumbs"><Link to="/tasks">{t('tasks')}</Link> / {t('g1TaskDetails')}</p>
+          <h1 dir="auto">{task.title}</h1>
+          <p className="sub"><bdi>{subject}</bdi>{!task.personal && <> · {t('bPublished')} {since}</>}</p>
+        </div>
         <div className="tools">
+          <span className={`tag ${tag.cls}`}>{tag.text}</span>
           {!task.personal && !task.cancelled && <ShareButton to={`/tasks/${task.id}`} title={task.title} />}
           {manage && <>
             <button className="icon-btn" onClick={() => setDialog('copy')} aria-label={t('duplicate')}><Copy size={18} aria-hidden /></button>
@@ -118,80 +124,73 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
             <button className="icon-btn danger" onClick={askDelete} aria-label={t('delete')}><Trash2 size={18} aria-hidden /></button>
           </>}
         </div>
-      </nav>
-      <div className="task-page b-taskpage">
-        <div className="task-head">
-          <section className="b-card b-need">
-            <p className="b-tags">
-              <span className={`b-chip-subject tone-${subjects.tone(task.subjectId)}`}>{subject}</span>
-              {!task.cancelled && <span className={left.over ? 'b-chip-due is-late' : left.soon ? 'b-chip-due is-soon' : 'b-chip-due'}>{left.text}</span>}
-              <span className="b-chip-plain">{audience}</span>
-              <PriorityTag priority={task.priority} />
-              {task.seriesId && <span className="b-chip-plain">{t('recurring')}</span>}
-            </p>
-            <h2>{t('bRequired')}</h2>
+      </header>
+      <div className="g1-split">
+        <div className="g1-main-col">
+          <section className="card">
+            <div className="card-head"><h2><NIcon name="clipboard" size={20} className="ico" aria-hidden />{t('g1Required')}</h2>{task.priority && task.priority !== 'normal' && <PriorityTag priority={task.priority} />}</div>
             {task.cancelled && <p className="notice">{t('cancelledNote')}</p>}
-            {task.details ? <p className="pre b-text" dir="auto">{task.details}</p> : !task.criteria && <p className="muted">{t('bNoDetails')}</p>}
-            {task.criteria && <><h3>{t('criteria')}</h3><p className="pre b-text" dir="auto">{task.criteria}</p></>}
-            {(links.length > 0 || item.data || quiz.data) && <ul className="b-attach">
-              {item.data && <li><Link to={`/subjects/${item.data.subjectId}/items/${item.data.id}`} className="b-file"><span className="b-file-ico"><KindIcon kind={itemKind(item.data.url)} size={20} /></span><span><b>{item.data.title}</b></span><span className="b-open">{t('bOpen')}</span></Link></li>}
-              {quiz.data && <li><Link to={`/quizzes/${quiz.data.id}`} className="b-file"><span className="b-file-ico"><ClipboardList size={20} aria-hidden /></span><span><b>{quiz.data.title}</b></span><span className="b-open">{t('bOpen')}</span></Link></li>}
+            {task.details ? <p className="pre g1-text" dir="auto">{task.details}</p> : !task.criteria && <p className="muted">{t('bNoDetails')}</p>}
+            {task.criteria && <><h3 className="g1-sub-h">{t('criteria')}</h3><p className="pre g1-text" dir="auto">{task.criteria}</p></>}
+            {(links.length > 0 || item.data || quiz.data) && <ul className="g1-files">
+              {item.data && <li><span className="tile"><KindIcon kind={itemKind(item.data.url)} size={20} /></span><span className="g1-fmeta"><b dir="auto">{item.data.title}</b><small>{t('g1LinkedLecture')}</small></span><Link to={`/subjects/${item.data.subjectId}/items/${item.data.id}`} className="btn small">{t('bOpen')}</Link></li>}
+              {quiz.data && <li><span className="tile"><ClipboardList size={20} aria-hidden /></span><span className="g1-fmeta"><b dir="auto">{quiz.data.title}</b><small>{t('g1LinkedQuiz')}</small></span><Link to={`/quizzes/${quiz.data.id}`} className="btn small">{t('bOpen')}</Link></li>}
               {links.map((a, i) => {
                 const url = safeUrl(a.url);
                 const host = new URL(url).hostname;
-                return <li key={`${a.url}-${i}`}><ViewLink url={url} name={a.name} className="b-file">
-                  <span className="b-file-ico"><ExternalLink size={20} aria-hidden /></span>
-                  <span><b><bdi>{a.name}</bdi></b>{a.name !== host && <small><bdi dir="ltr">{host}</bdi></small>}</span><span className="b-open">{t('bOpen')}</span>
-                </ViewLink></li>;
+                return <li key={`${a.url}-${i}`}><span className="tile"><NIcon name="file-text" size={20} aria-hidden /></span><span className="g1-fmeta"><b dir="auto">{a.name}</b><small><bdi dir="ltr">{host}</bdi></small></span><ViewLink url={url} name={a.name} className="btn small"><ExternalLink size={16} aria-hidden />{t('bOpen')}</ViewLink></li>;
               })}
             </ul>}
-            {!task.cancelled && <AskAiButton label={t('aiAsk')} suggestions={['aiTaskPlan', 'aiExplain', 'aiSteps']} context={joinContext([`مهمة: ${task.title}`, `المادة: ${subject}`, `موعد التسليم: ${task.dueDate}`, task.details, task.criteria && `المعايير: ${task.criteria}`])} />}
           </section>
           {assigned && task.review && !task.personal && !task.cancelled && <SubmissionBox task={task} mine={mine} disabled={responses.loading} />}
+          {!task.cancelled && <div className="g1-ask"><AskAiButton label={t('aiAsk')} suggestions={['aiTaskPlan', 'aiExplain', 'aiSteps']} context={joinContext([`مهمة: ${task.title}`, `المادة: ${subject}`, `موعد التسليم: ${task.dueDate}`, task.details, task.criteria && `المعايير: ${task.criteria}`])} /></div>}
         </div>
 
-        <div className="task-side">
-          {!task.cancelled && mine?.status !== 'done' && <Deadline task={task} />}
+        <div className="g1-side-col">
+          <section className="card">
+            <div className="card-head"><h2><NIcon name="clock" size={20} className="ico" aria-hidden />{t('taskInfo')}</h2></div>
+            <dl className="kv">
+              <div><dt>{t('bDueAt')}</dt><dd>{dueLabel}</dd></div>
+              {!task.cancelled && mine?.status !== 'done' && <div><dt>{t('g1TimeLeft')}</dt><dd className={left.over ? 'is-late' : ''}>{left.text}</dd></div>}
+              {info.map(([k, v]) => <div key={k}><dt>{k}</dt><dd dir="auto"><bdi>{v}</bdi></dd></div>)}
+              {!task.personal && members.length > 0 && <div><dt>{t('g1PeersDone')}</dt><dd><bdi>{finished}</bdi> / <bdi>{members.length}</bdi></dd></div>}
+              {task.review && !task.personal && <div><dt>{t('g1AdminReview')}</dt><dd>{mine?.reviewedAt ? t(statusKeys[view]) : mine?.version ? t('stSubmitted') : t('g1WaitHand')}</dd></div>}
+            </dl>
+          </section>
           {rules3 && assigned && !task.cancelled && mine?.status !== 'done' && (
             <button type="button" className="btn tonal no-print" onClick={() => setPlanning(true)}><CalendarPlus size={18} aria-hidden />{t('planForTask')}</button>
           )}
           {planning && <SessionForm preset={{ taskId: task.id, subjectId: task.subjectId, goal: task.title.slice(0, 200) }} onClose={() => setPlanning(false)} />}
-          {assigned && !task.cancelled && (
-            <section className="b-card b-status no-print">
-              <h2>{t('myStatus')}</h2>
-              {!task.personal && <StageList task={task} mine={mine} view={view} since={since} />}
+          {assigned && !task.cancelled && !task.review && (
+            <section className="card no-print">
+              <div className="card-head"><h2><NIcon name="check" size={20} className="ico" aria-hidden />{t('myStatus')}</h2></div>
               {task.personal ? (
-                <button className={mine ? 'btn tonal' : 'btn primary'} aria-pressed={Boolean(mine)} onClick={() => respond('done')}>{t(mine ? 'undo' : 'markDone')}</button>
+                <button className={mine ? 'btn tonal block' : 'btn primary block'} aria-pressed={Boolean(mine)} onClick={() => respond('done')}>{t(mine ? 'undo' : 'markDone')}</button>
               ) : options.reply && (
-                <div className="segmented respond" role="group" aria-label={t('myReply')}>
+                <div className="segmented g1-respond" role="group" aria-label={t('myReply')}>
                   {([['accepted', 'accept'], ['done', 'markDone'], ['declined', 'decline']] as const).filter(([status]) => status !== 'done' || options.done).map(([status, label]) => (
-                    <button key={status} className={status} aria-pressed={mine?.status === status} disabled={responses.loading}
+                    <button key={status} aria-pressed={mine?.status === status} disabled={responses.loading}
                       onClick={() => respond(status)}>{t(mine?.status === status ? status : label)}</button>
                   ))}
                 </div>
               )}
             </section>
           )}
-          <section className="b-card">
-            <h2>{t('taskInfo')}</h2>
-            <dl className="info b-info">{info.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><bdi>{v}</bdi></dd></div>)}</dl>
-          </section>
-          {!task.personal && !responses.loading && !profiles.loading && members.length > 0 && <Peers members={members} responses={responses.data} />}
-          {!task.personal && !lead && <details className="group b-replies">
+          {!task.personal && !lead && members.length > 0 && <details className="card g1-replies">
             <summary><span>{t('replies')}</span><ChevronDown size={20} aria-hidden /></summary>
             <Status loading={responses.loading || profiles.loading} error={responses.error ?? profiles.error} />
-            {!responses.loading && members.length > 0 && <ul className="card">
+            {!responses.loading && <ul className="list">
               {members.map((m) => (
                 <li key={m.id} className="row">
                   <PersonButton uid={m.id} name={m.name} className="row-person"><Avatar name={m.name} url={m.photoURL} size="small" tone={memberTone(m.id)} /><bdi>{m.name}</bdi></PersonButton>
-                  <StatusTag status={viewStatus(task, responses.data.find((r) => r.id === m.id)?.status, today())} />
+                  <span className="row-end"><StatusTag status={viewStatus(task, responses.data.find((r) => r.id === m.id)?.status, today())} /></span>
                 </li>
               ))}
             </ul>}
           </details>}
         </div>
 
-        {!task.personal && <div className="task-talk">
+        {!task.personal && <div className="g1-talk">
           {lead && <>
             <Status loading={responses.loading || profiles.loading} error={responses.error ?? profiles.error} />
             {!responses.loading && !profiles.loading && !responses.error && <Tracking task={task} members={members} responses={responses.data} />}
@@ -210,7 +209,7 @@ function TaskView({ task, own }: { task: Task; own: TaskResponse[] | null }) {
           <button className="btn" onClick={() => setDialog(null)}>{t('cancel')}</button>
         </div>
       </Dialog>}
-    </>
+    </div>
   );
 }
 
@@ -234,8 +233,8 @@ function Comments({ task, profiles }: { task: Task; profiles: (Profile & { id: s
     setSending(false);
   };
   return (
-    <section className="group comments">
-      <h2>{t('comments')}</h2>
+    <section className="card g1-comments">
+      <div className="card-head"><h2><NIcon name="chat-dots" size={20} className="ico" aria-hidden />{t('comments')}</h2></div>
       <Status loading={comments.loading} error={comments.error} />
       {!comments.loading && !comments.data.length && open && <p className="muted">{t('noComments')}</p>}
       {comments.data.length > 0 && <ul className="thread">
@@ -271,7 +270,7 @@ function Activity({ task, responses, nameOf }: { task: Task; responses: TaskResp
     ]),
   ].sort((a, b) => b.at - a.at).slice(0, 20);
   return (
-    <details className="group no-print">
+    <details className="card g1-replies no-print">
       <summary><span>{t('activityLog')} (<bdi>{events.length}</bdi>)</span><ChevronDown size={20} aria-hidden /></summary>
       <ol className="activity">{events.map((e) => <li key={e.key}><span>{e.text}</span><time>{stamp(e.at)}</time></li>)}</ol>
     </details>

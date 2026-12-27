@@ -1,10 +1,8 @@
 import AskAiButton from '../ai/AskAi';
 import { terms } from './terms';
-import { ViewLink } from '../viewer/ViewerProvider';
 import { Avatar } from '../../ui/kit';
-import { fileTypeKeys } from '../files/FileRow';
 import { joinContext } from '../../lib/ai';
-import { Check, ClipboardList, FileText, MessagesSquare, NotebookPen, Pencil, Play, Plus, Search, Trash2 } from '../../ui/brandIcons';
+import { Check, ClipboardList, FileText, NIcon, NotebookPen, Pencil, Play, Plus, Search, Trash2 } from '../../ui/brandIcons';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
@@ -20,7 +18,6 @@ import { useFeedback } from '../../ui/feedback';
 import { BackLink, Empty, Status } from '../../ui/kit';
 import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
-import { toneOf } from '../../ui/tone';
 import FileRow from '../files/FileRow';
 import { useNotes } from '../notes/useNotes';
 import QuizForm from '../quizzes/QuizForm';
@@ -55,7 +52,6 @@ function SubjectView({ subject }: { subject: Subject }) {
   const { user, isAdmin, can, rules3 } = useSession();
   const { t, lang } = usePrefs();
   const { run, confirm } = useFeedback();
-  const taskList = useTaskList();
   const editor = can('content', subject.id);
   const log = useLog();
   const { label } = useSubjects();
@@ -103,7 +99,7 @@ function SubjectView({ subject }: { subject: Subject }) {
     const seen = lecturePercent(parts.map((p) => p.id), watched[i.id]);
     return (
       <li key={i.id}>
-        <Link to={itemPath(i.id)} className="row link">
+        <Link to={itemPath(i.id)} className="row link g1-lnk">
           <span className={i === next ? 'tile solid' : 'tile'}>{i.number ? <bdi className="lecture-number">{i.number}</bdi> : <KindIcon kind={type} />}</span>
           <span className="row-main">
             <strong dir="auto">{i.title}</strong>
@@ -127,18 +123,15 @@ function SubjectView({ subject }: { subject: Subject }) {
     const done = studied.has(i.id);
     const live = !done && seen > 0;
     const mins = Math.round(dur / 60);
-    const left = Math.max(0, Math.round((dur * (100 - seen)) / 6000));
     return (
-      <li key={i.id}>
-        <Link to={itemPath(i.id)} className={`c-lec${live ? ' is-live' : ''}${i === next ? ' is-next' : ''}`}>
-          <b className="c-no mono" aria-hidden="true">{String(lectures.indexOf(i) + 1).padStart(2, '0')}</b>
-          <span className="c-lec-main">
-            <strong dir="auto">{i.title}</strong>
-            {live
-              ? <span className="c-lec-prog"><span className="c-bar"><i style={{ inlineSize: `${seen}%` }} /></span>{dur > 0 && <small>{t('rcLeft')} <bdi>{left}</bdi> {t('rcMinutes')}</small>}</span>
-              : <small>{mins > 0 ? <><bdi>{mins}</bdi> {t('rcMinutes')}</> : t(`kind_${itemKind(i.url)}`)}{parts.length > 1 && <> · {t('partsCount')} <bdi>{parts.length}</bdi></>}</small>}
+      <li key={i.id} className="row g1-lec">
+        <Link to={itemPath(i.id)} className="g1-lec-link">
+          <b className="g1-no mono" aria-hidden="true">{String(lectures.indexOf(i) + 1).padStart(2, '0')}</b>
+          <span className="row-main">
+            <span className="row-title" dir="auto">{i.title}</span>
+            <span className="row-sub">{t(`kind_${itemKind(i.url)}`)}{mins > 0 && <> · <bdi>{mins}</bdi> {t('rcMinutes')}</>}{parts.length > 1 && <> · {t('partsCount')} <bdi>{parts.length}</bdi></>}{live && <> · {t('watched')} <bdi>{seen}%</bdi></>}</span>
           </span>
-          {done ? <span className="b-pill is-green">{t('rcCompleted')}</span> : live ? <span className="b-pill is-blue">{t('rcWatching')}</span> : i === next ? <span className="b-pill is-blue">{t('next')}</span> : null}
+          {done ? <span className="tag green row-end">{t('g1Watched')}</span> : live ? <span className="tag blue row-end">{t('rcWatching')}</span> : <span className="tag blue row-end">{i === next ? t('next') : t('g1New')}</span>}
         </Link>
       </li>
     );
@@ -146,88 +139,71 @@ function SubjectView({ subject }: { subject: Subject }) {
   const addItem = editor && <button className="btn dashed block" onClick={() => setForm('item')}><Plus size={18} aria-hidden />{t('addItem')}</button>;
   const doneLectures = lectures.filter((i) => studied.has(i.id)).length;
   const ratio = lectures.length ? doneLectures / lectures.length : 0;
-  const nextNo = next ? lectures.indexOf(next) + 1 : 0;
   const quiz = subjectQuizzes.find((q) => q.published);
-  const latest = collectFiles({ items: items.data }).sort((a, b) => b.at - a.at).slice(0, 3);
-  const taskCount = taskList.ready.filter((x) => x.subjectId === subject.id && !x.cancelled).length;
-  const fileCount = others.length + attachments.length;
-  const counts: Partial<Record<Tab, number>> = { lectures: lectures.length, files: fileCount, quizzes: subjectQuizzes.length, tasks: taskCount };
-  const R = 52;
-
+  
   return (
-    <>
-      <div className="topbar c-topbar">
-        <nav className="c-crumbs" aria-label={t('rcCrumbs')}>
-          <Link to={back}>{t('aNavSubjects')}</Link><span aria-hidden="true">/</span><span dir="auto" aria-current="page">{label(subject)}</span>
-        </nav>
-        <div className="tools">
-          <button className="icon-btn" aria-label={t('searchSubject')} aria-pressed={search !== null} onClick={() => setSearch(search === null ? '' : null)}><Search size={18} aria-hidden /></button>
-          {editor && <button className="icon-btn" aria-label={t('editSubject')} onClick={() => setForm('subject')}><Pencil size={18} aria-hidden /></button>}
-          {isAdmin && <button className="icon-btn danger" aria-label={t('delete')} onClick={remove} disabled={items.loading}><Trash2 size={18} aria-hidden /></button>}
-        </div>
-      </div>
-      <header className={`c-hero mat pattern-dark tone-${toneOf(subject.order)}`}>
-        <div className="c-hero-main">
-          <span className="c-hero-tags"><span className="c-hero-tag">{t(terms.find(([v]) => v === subject.term)?.[1] ?? 'term1')}</span></span>
+    <div className="g1-page g1-subject">
+      <header className="page-head">
+        <div>
+          <p className="crumbs"><Link to={back}>{t('aNavSubjects')}</Link> / {t('g1SubjectDetails')}</p>
           <h1 dir="auto">{label(subject)}</h1>
-          {!items.loading && <p className="c-hero-meta"><bdi>{lectures.length}</bdi> {t('lectures')} · <bdi>{fileCount}</bdi> {t('filesShort')} · <bdi>{subjectQuizzes.length}</bdi> {t('quizzes')} · <bdi>{taskCount}</bdi> {t('tasks')}</p>}
-          <div className="c-hero-go">
-            {next && <Link to={itemPath(next.id)} className="btn primary"><Play size={18} aria-hidden />{t('rcContinue')} <bdi>{nextNo}</bdi></Link>}
-            {rules3 && <Link to={`/chat/${subject.id}`} className="btn c-ghost"><MessagesSquare size={18} aria-hidden />{t('discussSubject')}</Link>}
-          </div>
+          <p className="sub">{subject.nameEn && label(subject) !== subject.nameEn ? <bdi>{subject.nameEn}</bdi> : null}{subject.nameEn && label(subject) !== subject.nameEn ? ' · ' : ''}{t(terms.find(([v]) => v === subject.term)?.[1] ?? 'term1')}</p>
         </div>
-        {lectures.length > 0 && <div className="c-ring" role="img" aria-label={`${t('progress')}: ${Math.round(ratio * 100)}%`}>
-          <span className="c-dial"><svg viewBox="0 0 120 120" width="130" height="130" aria-hidden="true"><circle cx="60" cy="60" r={R} /><circle className="c-ring-val" cx="60" cy="60" r={R} strokeDasharray={`${2 * Math.PI * R * ratio} ${2 * Math.PI * R}`} /></svg>
-          <b className="mono" dir="ltr">{Math.round(ratio * 100)}%</b></span>
-          <span><strong>{t('rcYourProgress')}</strong><small><bdi>{doneLectures}</bdi> {t('of')} <bdi>{lectures.length}</bdi> {t('rcLectures')}</small></span>
-        </div>}
+        <div className="tools">
+          <button className="g1-icobtn" aria-label={t('searchSubject')} aria-pressed={search !== null} onClick={() => setSearch(search === null ? '' : null)}><Search size={18} aria-hidden /></button>
+          {editor && <button className="g1-icobtn" aria-label={t('editSubject')} onClick={() => setForm('subject')}><Pencil size={18} aria-hidden /></button>}
+          {isAdmin && <button className="g1-icobtn danger" aria-label={t('delete')} onClick={remove} disabled={items.loading}><Trash2 size={18} aria-hidden /></button>}
+        </div>
       </header>
-      <div className="c-cols">
-      <div className="c-main">
-      <section className="c-panel">
-      {search === null ? (
-        <nav className="c-tabs" aria-label={t('section')} ref={bar}>
-          {tabs.map((x) => (
-            <button key={x} aria-current={tab === x ? 'page' : undefined} onClick={() => open(x)}>{t(tabKeys[x])}{counts[x] ? <> · <bdi>{counts[x]}</bdi></> : null}</button>
-          ))}
-        </nav>
-      ) : (
-        <label className="search c-panel-search">
-          <Search size={20} aria-hidden />
-          <input type="search" autoFocus aria-label={t('searchSubject')} placeholder={t('searchSubject')} value={search} onChange={(e) => setSearch(e.target.value)} />
-        </label>
-      )}
-      <div className="c-panel-body">
+      <div className="g1-bar">
+        {search === null ? (
+          <nav className="tabs g1-tabs" aria-label={t('section')} ref={bar}>
+            {tabs.map((x) => (
+              <button key={x} className={tab === x ? 'is-active' : ''} aria-current={tab === x ? 'page' : undefined} onClick={() => open(x)}>{t(tabKeys[x])}</button>
+            ))}
+            {rules3 && <Link to={`/chat/${subject.id}`} className="g1-tablink">{t('g1Discuss')}</Link>}
+          </nav>
+        ) : (
+          <label className="search g1-search"><Search size={18} aria-hidden />
+            <input type="search" autoFocus aria-label={t('searchSubject')} placeholder={t('searchSubject')} value={search} onChange={(e) => setSearch(e.target.value)} />
+          </label>
+        )}
+      </div>
+      <div className="g1-split g1-subj">
+      <div className="g1-main-col">
+      <section className="card g1-panel">
       <Status loading={items.loading} error={items.error} />
 
-      {search !== null && !items.loading && words.length > 0 && (found.length ? <ul className="c-list">{found.map((i) => row(i, true))}</ul> : <Empty title={t('noMatches')} />)}
+      {search !== null && !items.loading && words.length > 0 && (found.length ? <ul className="list">{found.map((i) => row(i, true))}</ul> : <Empty title={t('noMatches')} />)}
 
       {search === null && !items.loading && !items.error && <>
         {tab === 'overview' && <SubjectOverview subject={subject} lectures={lectures} studied={studied} watched={watched} next={next} quizzes={subjectQuizzes} />}
 
         {tab === 'lectures' && <>
+          <div className="card-head"><h2><NIcon name="book" size={20} className="ico" aria-hidden />{t('g1CourseLectures')}</h2></div>
+          {subject.description && <p className="muted g1-desc" dir="auto">{subject.description}</p>}
           {!lectures.length && <Empty title={t('noItems')} />}
           {groups.map((g) => (
-            <section key={g.key} className="c-group">
-              {g.title && <h2 dir="auto">{g.title}</h2>}
-              <ol className="c-ledger">{g.items.map((i) => ledgerRow(i))}</ol>
+            <section key={g.key} className="g1-group">
+              {g.title && <h3 dir="auto">{g.title}</h3>}
+              <ol className="list g1-ledger">{g.items.map((i) => ledgerRow(i))}</ol>
             </section>
           ))}
           {addItem}
         </>}
 
         {tab === 'files' && <>
-          <div className="segmented" role="group" aria-label={t('section')}>
+          <div className="segmented g1-seg" role="group" aria-label={t('section')}>
             {(['', ...fileCategories] as const).map((c) => <button key={c || 'all'} type="button" aria-pressed={(kind ?? '') === c} onClick={() => setParams(c ? { tab: 'files', kind: c } : { tab: 'files' }, { replace: true })}>{t(c === '' ? 'allNotices' : c === 'exams' ? 'examsShort' : c)}</button>)}
           </div>
           {!others.length && (kind || !attachments.length) && <Empty title={t('noItems')} />}
           {groupItems(others).map((g) => (
-            <section key={g.key} className="group">
-              {g.title && <h2 dir="auto">{g.title}</h2>}
-              <ul className="card">{g.items.map((i) => row(i, !kind))}</ul>
+            <section key={g.key} className="g1-group">
+              {g.title && <h3 dir="auto">{g.title}</h3>}
+              <ul className="list">{g.items.map((i) => row(i, !kind))}</ul>
             </section>
           ))}
-          {!kind && attachments.length > 0 && <section className="group"><h2>{t('lectureFiles')}</h2><ul className="file-grid">{attachments.map((f) => <FileRow key={f.id} file={f} />)}</ul></section>}
+          {!kind && attachments.length > 0 && <section className="g1-group"><h3>{t('lectureFiles')}</h3><ul className="list">{attachments.map((f) => <FileRow key={f.id} file={f} />)}</ul></section>}
           {addItem}
           <Link className="btn block" to={`/files?subject=${subject.id}`}><FileText size={18} aria-hidden />{t('openLibrary')}</Link>
         </>}
@@ -236,32 +212,34 @@ function SubjectView({ subject }: { subject: Subject }) {
         {tab === 'tasks' && <TaskTab subjectId={subject.id} onAdd={() => setForm('task')} />}
         {tab === 'notes' && <NeedsRules><NoteTab subjectId={subject.id} /></NeedsRules>}
       </>}
-      </div>
       </section>
+      <div className="g1-ask"><AskAiButton small={false} label={t('aiAsk')} about={label(subject)} suggestions={['aiSubjectPlan', 'aiQuizMe', 'aiExplain']} context={joinContext([`مادة: ${label(subject)}`, `عدد العناصر: ${items.data.length}`, ...items.data.slice(0, 40).map((i) => `- ${i.title}${studied.has(i.id) ? ' (تمت مذاكرتها)' : ''}`)])} /></div>
       </div>
-      <aside className="c-side">
+      <aside className="g1-side-col">
+        <section className="card">
+          <div className="card-head"><h2><NIcon name="chart-bar" size={20} className="ico" aria-hidden />{t('g1YourProgress')}</h2></div>
+          <p className="g1-big mono" dir="ltr">{Math.round(ratio * 100)}%</p>
+          <div className="progress" role="meter" aria-label={t('progress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(ratio * 100)}><i style={{ inlineSize: `${ratio * 100}%` }} /></div>
+          <p className="g1-prog-note"><bdi>{doneLectures}</bdi> {t('of')} <bdi>{lectures.length}</bdi> {t('rcLectures')}</p>
+          {next && <Link to={itemPath(next.id)} className="btn primary g1-end"><Play size={16} aria-hidden />{t('rcContinue')}</Link>}
+        </section>
         {quiz && (
-          <section className="c-card">
-            <h2>{t('rcLatestQuiz')}</h2>
-            <div className="c-mini"><span className="c-mini-ic is-dark"><ClipboardList size={20} aria-hidden /></span><span><strong dir="auto">{quiz.title}</strong><small>{formatShort(quiz.createdAt, lang)}</small></span></div>
-            <Link to={`/quizzes/${quiz.id}`} className="btn primary block">{t('rcTakeQuiz')}</Link>
-          </section>
-        )}
-        {latest.length > 0 && (
-          <section className="c-card">
-            <div className="c-card-head"><h2>{t('rcLatestFiles')}</h2><Link className="text-btn" to={`/files?subject=${subject.id}`}>{t('rcAll')}</Link></div>
-            <ul>{latest.map((f, n) => <li key={f.id}><ViewLink url={f.url} name={f.name} className="c-mini"><span className={`c-mini-ic${n % 2 ? ' is-cyan' : ''}`}><FileText size={20} aria-hidden /></span><span><strong dir="auto">{f.name}</strong><small>{t(fileTypeKeys[f.type])}</small></span></ViewLink></li>)}</ul>
+          <section className="card">
+            <div className="card-head"><h2><NIcon name="file-text" size={20} className="ico" aria-hidden />{t('g1NextQuiz')}</h2></div>
+            <p className="g1-qtitle" dir="auto">{quiz.title}</p>
+            <p className="muted g1-qmeta">{formatShort(quiz.createdAt, lang)}{quiz.duration ? <> · <bdi>{quiz.duration}</bdi> {t('rcMinutes')}</> : null}</p>
+            <Link to={`/quizzes/${quiz.id}`} className="btn g1-end"><Play size={16} aria-hidden />{t('rcTakeQuiz')}</Link>
           </section>
         )}
         {!!subject.lecturers?.length && (
-          <section className="c-card">
-            <h2>{t('rcStaff')}</h2>
-            <ul>{subject.lecturers.map((l) => <li key={l.id} className="c-mini"><Avatar name={l.name} url={l.photo} /><span><strong dir="auto">{l.name}</strong>{l.bio && <small dir="auto">{l.bio}</small>}</span></li>)}</ul>
+          <section className="card">
+            <div className="card-head"><h2><NIcon name="users" size={20} className="ico" aria-hidden />{t('rcStaff')}</h2></div>
+            <ul className="list">{subject.lecturers.map((l) => (
+              <li key={l.id} className="row"><Avatar name={l.name} url={l.photo} /><span className="row-main"><span className="row-title" dir="auto">{l.name}</span>{l.bio && <span className="row-sub" dir="auto">{l.bio}</span>}</span>
+                {rules3 && <Link to={`/chat/${subject.id}`} className="text-btn row-end"><NIcon name="message" size={16} aria-hidden />{t('g1Message')}</Link>}</li>
+            ))}</ul>
           </section>
         )}
-        <div className="c-ask">
-          <AskAiButton small={false} label={t('aiAsk')} about={label(subject)} suggestions={['aiSubjectPlan', 'aiQuizMe', 'aiExplain']} context={joinContext([`مادة: ${label(subject)}`, `عدد العناصر: ${items.data.length}`, ...items.data.slice(0, 40).map((i) => `- ${i.title}${studied.has(i.id) ? ' (تمت)' : ''}`)], 4000)} />
-        </div>
       </aside>
       </div>
 
@@ -269,7 +247,7 @@ function SubjectView({ subject }: { subject: Subject }) {
       {form === 'subject' && <SubjectForm subject={subject} year={subject.year} term={subject.term} order={subject.order} onClose={() => setForm(null)} />}
       {form === 'quiz' && <QuizForm subjectId={subject.id} onClose={() => setForm(null)} />}
       {form === 'task' && <TaskForm subjectId={subject.id} onClose={() => setForm(null)} />}
-    </>
+    </div>
   );
 }
 
@@ -279,7 +257,7 @@ function QuizList({ quizzes, loading, onAdd }: { quizzes: Quiz[]; loading: boole
   return (
     <>
       {!quizzes.length && <Empty title={t('noQuizzes')} />}
-      {quizzes.length > 0 && <ul className="card">{quizzes.map((q) => (
+      {quizzes.length > 0 && <ul className="list">{quizzes.map((q) => (
         <li key={q.id}><Link to={`/quizzes/${q.id}`} className="row link"><span className="tile">{q.kind === 'pdf' ? <FileText size={22} aria-hidden /> : <ClipboardList size={22} aria-hidden />}</span>
           <span className="row-main"><strong dir="auto">{q.title}</strong><span className="meta"><span>{formatShort(q.createdAt, lang)}</span>{!q.published && <span className="tag">{t('draft')}</span>}</span></span></Link></li>
       ))}</ul>}
@@ -315,7 +293,7 @@ function NoteTab({ subjectId }: { subjectId: string }) {
   return (
     <>
       {!list.length && <Empty title={t('noSubjectNotes')} />}
-      {list.length > 0 && <ul className="card">{list.map((n) => (
+      {list.length > 0 && <ul className="list">{list.map((n) => (
         <li key={n.id}><Link to={`/notes/${n.id}`} className="row link"><span className="tile"><NotebookPen size={20} aria-hidden /></span><span className="row-main"><strong dir="auto">{n.title || t('untitled')}</strong><span className="meta">{formatShort(n.updatedAt, lang)}</span></span></Link></li>
       ))}</ul>}
       <Link className="btn dashed block" to={`/notes/new?subject=${subjectId}`}><Plus size={18} aria-hidden />{t('newNote')}</Link>

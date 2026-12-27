@@ -957,6 +957,20 @@ const dict = {
   g0Resend: ['إرسال الطلب', 'Send request'], g0Refresh: ['تحديث الحالة', 'Refresh status'], g0MoreSub: ['جميع أقسام مساحة الطالب.', 'Every section of the student workspace.'], g0Profile: ['الملف الشخصي', 'Profile'], g0Search: ['البحث الشامل', 'Global search'],
   g0NoLecture: ['لا توجد محاضرة للمتابعة بعد', 'No lecture to continue yet'], g0BrowseCourses: ['استعرض المقررات', 'Browse courses'], g0ScheduleNone: ['لا شيء مجدول اليوم.', 'Nothing scheduled today.'], g0TasksNone: ['لا مهام مفتوحة. أحسنت.', 'No open tasks. Well done.'],
   // g0keys:end
+  // g1keys:begin (المهام والمقررات والملفات والعارض والبحث)
+  g1ViewMode: ['طريقة العرض', 'View'], g1Rows: ['صفوف', 'Rows'], g1Matrix: ['مصفوفة', 'Grid'], g1Done: ['منجزة', 'Done'], g1Private: ['خاصة', 'Private'], g1Waiting: ['منتظرة', 'Waiting'],
+  g1Coming: ['القادمة', 'Upcoming'], g1Late: ['المتأخرة', 'Overdue'], g1DonePill: ['المنجزة', 'Done'], g1TasksSub: ['تابع مهام الدفعة ومهامك الخاصة.', 'Follow class tasks and your own.'],
+  g1AddTask: ['إضافة مهمة', 'Add task'], g1AllSubjects: ['كل المقررات', 'All subjects'], g1TaskList: ['قائمة المهام', 'Task list'],
+  g1TaskDetails: ['تفاصيل المهمة', 'Task details'], g1Required: ['المطلوب في المهمة', 'What is required'], g1LinkedLecture: ['محاضرة مرتبطة', 'Linked lecture'], g1LinkedQuiz: ['اختبار مرتبط', 'Linked quiz'], g1TimeLeft: ['المتبقي', 'Time left'], g1PeersDone: ['سلم من الزملاء', 'Classmates done'], g1AdminReview: ['مراجعة المشرف', 'Admin review'], g1WaitHand: ['بانتظار التسليم', 'Waiting for your hand-in'],
+  g1HandIn: ['تسليم الحل', 'Hand in your solution'], g1PickFile: ['اختر صورة أو ملف PDF', 'Choose a photo or PDF'],
+  g1Watched: ['مشاهدة', 'Watched'], g1New: ['جديدة', 'New'], g1SubjectDetails: ['تفاصيل المقرر', 'Course details'], g1Discuss: ['النقاش', 'Discussion'], g1CourseLectures: ['محاضرات المقرر', 'Course lectures'], g1YourProgress: ['تقدمك في المقرر', 'Your progress in the course'], g1NextQuiz: ['الاختبار القادم', 'Next quiz'], g1Message: ['مراسلة', 'Message'],
+  g1Customize: ['التخصيص', 'Customize'], g1CoverTitle: ['صور المقررات', 'Course images'], g1CoverSub: ['اختر صورة من جهازك أو استخدم الرسم الافتراضي.', 'Choose a photo from your device or use the default drawing.'], g1CoverOf: ['صورة المقرر', 'Course image'], g1UploadImage: ['رفع صورة', 'Upload image'], g1RestoreDefault: ['استعادة الافتراضية', 'Restore default'], g1CoverTips: ['إرشادات الصورة', 'Image tips'], g1CoverTip: ['استخدم صورة واضحة بنسبة أفقية. يمكنك تغييرها في أي وقت.', 'Use a clear landscape image. You can change it any time.'], g1CoverLocal: ['تُحفظ الصورة على هذا الجهاز فقط.', 'The image is saved on this device only.'], g1CoverFull: ['مساحة التخزين ممتلئة', 'Storage is full'], g1CoverFail: ['تعذّرت قراءة الصورة', 'Could not read the image'],
+  g1All: ['الكل', 'All'], g1Studying: ['قيد الدراسة', 'In progress'], g1Completed: ['المكتملة', 'Completed'], g1Favorites: ['المفضلة', 'Favorites'], g1SubjectsSub: ['مقررات الفصل الدراسي وتقدمك فيها.', 'This term\'s courses and your progress.'], g1AddSubject: ['إضافة مقرر', 'Add course'], g1Term: ['الفرقة والفصل', 'Year and term'], g1NoFavs: ['لا مقررات مفضلة بعد. اضغط النجمة على أي مقرر.', 'No favorites yet. Tap the star on a course.'], g1NextLecture: ['المحاضرة التالية', 'Next lecture'], g1LateTask: ['مهمة متأخرة', 'Late task'], g1NewFile: ['ملف جديد', 'New file'], g1CustomizeCovers: ['تخصيص صور المقررات', 'Customize course images'],
+  g1BackToCourse: ['العودة للمقرر', 'Back to course'],
+  g1Now: ['الآن', 'Now'],
+  g1FilesSub: ['ملفات الدفعة مرتبة حسب النوع والمقرر.', 'Class files sorted by type and course.'], g1UploadFile: ['رفع ملف', 'Upload file'], g1Filter: ['تصفية', 'Filter'],
+  g1SearchSub: ['ابحث في المحاضرات والملفات والأسئلة والملاحظات.', 'Search lectures, files, questions and notes.'], g1Results: ['النتائج', 'Results'], g1AskDesc: ['اطلب شرحًا للموضوع الذي تبحث عنه.', 'Ask for an explanation of what you are searching for.'], g1StartChat: ['بدء محادثة', 'Start a chat'],
+  // g1keys:end
 } as const;
 
 export type Key = keyof typeof dict;

@@ -1,4 +1,4 @@
-import { Download, Eye, ExternalLink, File, FileArchive, FileImage, FileText, FileVideo, FolderOpen, Link2, Presentation, Share2, Copy } from '../../ui/brandIcons';
+import { Download, Eye, ExternalLink, File, FileArchive, FileImage, FileText, FileVideo, FolderOpen, Link2, NIcon, Presentation, Share2, Copy } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatShort } from '../../lib/dates';
@@ -14,18 +14,29 @@ export const fileIcons: Record<FileType, typeof File> = { pdf: FileText, image: 
 export const fileTypeKeys: Record<FileType, Key> = { pdf: 'ftPdf', image: 'ftImage', video: 'ftVideo', document: 'ftDocument', slides: 'ftSlides', archive: 'ftArchive', drive: 'kind_drive', link: 'kind_link' };
 const sourceKeys: Record<LibraryFile['source'], Key> = { item: 'srcItem', attachment: 'srcLecture', quiz: 'srcQuiz', task: 'srcTask' };
 
-/** صف ملف: يفتح تفاصيله ومعاينته وأفعاله. */
+export type FileCategory = 'lectures' | 'sheets' | 'exams' | 'resources' | 'tasks' | 'quizzes';
+/** تصنيف الملف في المكتبة: من مصدره، أو من قسم المحتوى الذي أتى منه. */
+export const fileCategory = (f: LibraryFile): FileCategory =>
+  f.source === 'task' ? 'tasks' : f.source === 'quiz' ? 'quizzes' : f.source === 'attachment' ? 'lectures' : f.item?.category ?? 'resources';
+const catKeys: Record<FileCategory, Key> = { lectures: 'lectures', sheets: 'sheets', exams: 'examsShort', resources: 'resources', tasks: 'tasks', quizzes: 'quizzes' };
+const catTags: Record<FileCategory, string> = { lectures: 'blue', sheets: 'cyan', exams: 'gray', resources: 'gray', tasks: 'amber', quizzes: 'gray' };
+
+/** صف ملف (أو بطاقته في المصفوفة): يفتح تفاصيله ومعاينته وأفعاله. */
 export default function FileRow({ file, subject }: { file: LibraryFile; subject?: string; tone?: number }) {
-  const { t, lang } = usePrefs();
+  const { t } = usePrefs();
   const [open, setOpen] = useState(false);
   const Icon = fileIcons[file.type];
+  const cat = fileCategory(file);
   return (
-    <li>
-      <button type="button" className={`file-card is-${file.type}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <span className="fc-thumb"><Icon size={40} aria-hidden /></span>
-        <strong dir="auto">{file.name}</strong>
-        <span className="note" dir="auto">{subject || file.from}</span>
-        <span className="fc-foot"><span className="mono" dir="ltr">{formatShort(file.at, lang)}</span><span className="tag">{t(fileTypeKeys[file.type])}</span></span>
+    <li className="g1-file">
+      <button type="button" className="g1-file-btn" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <span className={`tile ${cat === 'sheets' || cat === 'exams' ? 'cyan' : ''}`}><Icon size={22} aria-hidden /></span>
+        <span className="g1-fmain">
+          <strong dir="auto">{file.name}</strong>
+          <span className="g1-fsub" dir="auto"><bdi>{subject || file.from}</bdi> <i aria-hidden>·</i> {t(fileTypeKeys[file.type])}</span>
+        </span>
+        <span className={`tag ${catTags[cat]} g1-ftag`}>{t(catKeys[cat])}</span>
+        <NIcon name="arrow-left" size={18} className="flip g1-fgo" aria-hidden />
       </button>
       {open && <FileDialog file={file} subject={subject} onClose={() => setOpen(false)} />}
     </li>

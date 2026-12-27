@@ -1,71 +1,65 @@
-import { Check, FileUp, Repeat, Upload } from '../../ui/brandIcons';
+import { Check, ClipboardList } from '../../ui/brandIcons';
 import { Link } from 'react-router-dom';
 import { useSession } from '../../data/context';
 import type { Task, TaskResponse } from '../../data/types';
-import { daysBetween, formatDate, relativeDay, today, weekday } from '../../lib/dates';
-import { lateDays, viewStatus } from '../../lib/tasks';
+import { relativeDay, today } from '../../lib/dates';
+import { viewStatus, type ViewStatus } from '../../lib/tasks';
 import { useFeedback } from '../../ui/feedback';
 import { usePrefs } from '../../ui/prefs';
 import { taskPath, useTaskActions } from './actions';
-import { PriorityTag, StatusTag } from './tags';
+import { statusKeys } from './tags';
 
 interface Props { task: Task; mine?: TaskResponse; doneBy: number; subject: string; tone: number; date?: boolean; dayTag?: string }
 
-// آخر مهمة أُنجزت للتو: صفها قد يُعاد إنشاؤه حين ينتقل بين الأقسام.
-let stamped = { id: '', at: 0 };
+/** لون وسم الحالة ونصه في قوائم المهام: المنتظرة كهرمانية، المتأخرة حمراء، المنجزة خضراء، الخاصة سماوية. */
+export function useStateTag(task: Task, mine?: TaskResponse): { view: ViewStatus; cls: string; text: string; group: 'late' | 'done' | 'wait' } {
+  const { t } = usePrefs();
+  const view = viewStatus(task, mine?.status, today());
+  if (view === 'done') return { view, cls: 'green', text: t('g1Done'), group: 'done' };
+  if (view === 'late') return { view, cls: 'red', text: t('late'), group: 'late' };
+  if (view === 'rejected') return { view, cls: 'red', text: t(statusKeys[view]), group: 'wait' };
+  if (view === 'declined' || view === 'cancelled') return { view, cls: 'gray', text: t(statusKeys[view]), group: 'done' };
+  if (view === 'accepted' || view === 'submitted' || view === 'review') return { view, cls: 'blue', text: t(statusKeys[view]), group: 'wait' };
+  if (task.personal) return { view, cls: 'cyan', text: t('g1Private'), group: 'wait' };
+  return { view, cls: 'amber', text: t('g1Waiting'), group: 'wait' };
+}
 
-export default function TaskRow({ task, mine, doneBy, subject, tone }: Props) {
-  const { user, can } = useSession();
-  const { t, lang } = usePrefs();
-  const { run } = useFeedback();
-  const { setStatus } = useTaskActions();
-  const status = mine?.status;
-  const toggle = () => {
-    if (status !== 'done') stamped = { id: task.id, at: Date.now() };
-    return run(() => setStatus(task, mine, 'done'));
-  };
+/** المجموعة في المصفوفة: منتظرة أو متأخرة أو منجزة (وما أُغلق باعتذار أو إلغاء). */
+export function stateGroup(task: Task, mine?: TaskResponse): 'late' | 'done' | 'wait' {
+  const view = viewStatus(task, mine?.status, today());
+  if (view === 'done' || view === 'declined' || view === 'cancelled') return 'done';
+  return view === 'late' ? 'late' : 'wait';
+}
+
+/** قارئ الحالة والموعد المشترك بين الصف والبطاقة. */
+export function useTaskMeta(task: Task, mine: TaskResponse | undefined) {
+  const { user } = useSession();
+  const { lang } = usePrefs();
+  const tag = useStateTag(task, mine);
   const assigned = task.audience.includes('all') || task.audience.includes(user.uid);
-  const just = status === 'done' && stamped.id === task.id && Date.now() - stamped.at < 1000;
-  const now = today();
-  const view = viewStatus(task, status, now);
+  const due = relativeDay(task.dueDate, today(), lang);
   // مهام المراجعة تُنجز بالتسليم من صفحتها لا بالتأشير.
   const tick = assigned && !task.cancelled && !task.review;
-  const show = view === 'accepted' || view === 'declined' || view === 'submitted' || view === 'review' || view === 'rejected' || view === 'cancelled' || (task.review && view === 'done');
-  // الموعد: متأخرة بعدد الأيام، أو اليوم/غداً/اسم اليوم خلال أسبوع، أو التاريخ.
-  const gap = daysBetween(now, task.dueDate);
-  const late = !task.cancelled && status !== 'done' && gap < 0;
-  const dueText = late ? `${t('late')} ${lateDays(task, mine, now)} ${t('bDays')}`
-    : gap === 0 ? t('bToday') : gap === 1 ? t('bTomorrow') : gap > 1 && gap < 7 ? weekday(task.dueDate, lang) : formatDate(task.dueDate, lang);
-  const soon = !late && gap >= 0 && gap <= 1;
-  // على الهاتف تظهر شارة موعد واحدة في طرف الصف.
-  const endText = late ? t('late') : relativeDay(task.dueDate, now, lang);
-  // يسلّم بالرفع: يظهر حاله في طرف الصف.
-  const handIn = task.review && assigned && !task.cancelled && status !== 'done' && status !== 'submitted' && status !== 'review';
-  const first = task.details.split('\n')[0].trim();
+  return { tag, assigned, due, tick };
+}
 
+export default function TaskRow({ task, mine, subject, tone }: Props) {
+  const { t } = usePrefs();
+  const { run } = useFeedback();
+  const { setStatus } = useTaskActions();
+  const { tag, due, tick } = useTaskMeta(task, mine);
+  const done = mine?.status === 'done';
+  const toggle = () => run(() => setStatus(task, mine, 'done'));
   return (
-    <li className={`row task b-trow tone-${tone} ${status ?? ''} ${task.cancelled ? 'cancelled' : ''} ${late ? 'is-late' : ''} ${tick || (task.review && assigned) ? '' : 'no-tick'}`}>
-      {tick && <button className={just ? 'tick just' : 'tick'} aria-pressed={status === 'done'} aria-label={`${t('markDone')}: ${task.title}`} onClick={toggle}><span><Check size={16} strokeWidth={3} aria-hidden /></span></button>}
-      {!tick && task.review && assigned && <span className={status === 'done' ? 'tick handin done' : 'tick handin'} aria-hidden="true">{status === 'done' ? <Check size={18} strokeWidth={3} /> : <FileUp size={20} />}</span>}
-      <Link to={taskPath(task)} className="row-main">
-        <span className="b-tags">
-          <span className="b-chip-subject">{subject}</span>
-          <span className={late ? 'b-chip-due is-late' : soon ? 'b-chip-due is-soon' : 'b-chip-due'}>{dueText}</span>
-          <PriorityTag priority={task.priority} />
-          {task.seriesId && <Repeat size={14} role="img" aria-label={t('recurring')} />}
-          {!task.personal && can('tasks', task.subjectId) && <span className="b-done-by">{t('done')}: <bdi>{doneBy}</bdi></span>}
-        </span>
-        <strong>{task.title}</strong>
-        {first && <small className="b-desc" dir="auto">{first}</small>}
-        <small className="b-sub"><bdi>{subject}</bdi> · {dueText}</small>
+    <li className={`row g1-trow tone-${tone}${done ? ' is-done' : ''}${tag.view === 'late' ? ' is-late' : ''}`}>
+      {tick
+        ? <button type="button" className="tile g1-tick" aria-pressed={done} aria-label={`${t('markDone')}: ${task.title}`} onClick={toggle}>{done ? <Check size={20} aria-hidden /> : <ClipboardList size={20} aria-hidden />}</button>
+        : <span className="tile g1-tick is-static" aria-hidden="true">{done ? <Check size={20} /> : <ClipboardList size={20} />}</span>}
+      <Link to={taskPath(task)} className="row-main g1-main">
+        <span className="row-title" dir="auto">{task.title}</span>
+        <span className="row-sub"><bdi>{subject}</bdi> <i aria-hidden>·</i> {due}</span>
       </Link>
-      {!task.cancelled && status !== 'done' && <span className={late ? 'b-due-end is-late' : soon ? 'b-due-end is-soon' : 'b-due-end'}>{endText}</span>}
-      <span className="b-state">
-        {late && handIn ? <Link to={taskPath(task)} className="b-now">{t('bHandNow')}</Link>
-          : handIn ? <span className="b-pill"><Upload size={16} aria-hidden />{t('bNotHanded')}</span>
-          : show ? <StatusTag status={view} />
-          : task.personal ? <span className="b-pill">{t('bOnlyMe')}</span> : null}
-      </span>
+      <span className={`tag ${tag.cls} row-end`}>{tag.text}</span>
     </li>
   );
 }

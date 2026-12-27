@@ -1,4 +1,4 @@
-import { ChevronDown, FileImage, FileText, Trash2, Upload } from '../../ui/brandIcons';
+import { Check, ChevronDown, FileImage, FileText, NIcon, Trash2, Upload } from '../../ui/brandIcons';
 import { useRef, useState } from 'react';
 import { useBackend, useCollection, useSession } from '../../data/context';
 import type { Submission, Task, TaskResponse } from '../../data/types';
@@ -24,18 +24,18 @@ export default function SubmissionBox({ task, mine, disabled }: { task: Task; mi
   const form = can && (!handed || open);
 
   return (
-    <section className="b-card b-solution no-print">
-      <header className="b-card-head">
-        <h2>{t('bYourSolution')}</h2>
-        <span className={handed ? 'b-pill is-green' : 'b-pill'}>{t(handed ? 'bHandedState' : 'bNotHandedYet')}</span>
+    <section className="card g1-solution no-print">
+      <header className="card-head">
+        <h2><NIcon name="upload" size={20} className="ico" aria-hidden />{t('g1HandIn')}</h2>
+        <span className={handed ? 'tag green' : 'tag gray'}>{t(handed ? 'bHandedState' : 'bNotHandedYet')}</span>
       </header>
       <Status loading={all.loading} error={all.error} />
-      {latest && <div className="b-last"><SubmissionView submission={latest} /></div>}
+      {latest && <div className="g1-last"><SubmissionView submission={latest} /></div>}
       {older.length > 0 && <details className="group">
         <summary><span>{t('earlierVersions')} (<bdi>{older.length}</bdi>)</span><ChevronDown size={20} aria-hidden /></summary>
-        <div className="b-last">{older.map((s) => <SubmissionView key={s.id} submission={s} />)}</div>
+        <div className="g1-last">{older.map((s) => <SubmissionView key={s.id} submission={s} />)}</div>
       </details>}
-      {can && handed && !open && <button className="btn primary b-resubmit" disabled={disabled} onClick={() => setOpen(true)}><Upload size={18} aria-hidden />{t('resubmit')}</button>}
+      {can && handed && !open && <button className="btn primary" disabled={disabled} onClick={() => setOpen(true)}><Upload size={18} aria-hidden />{t('resubmit')}</button>}
       {!can && handed && task.noResubmit && mine?.status !== 'done' && <p className="muted">{t('noResubmit')}</p>}
       {form && <SubmitForm task={task} mine={mine} disabled={disabled} onDone={() => setOpen(false)} />}
     </section>
@@ -59,11 +59,12 @@ function DropZone({ count, onUploaded, onBusy }: { count: number; onUploaded(url
     }
   };
   return (
-    <div className={over ? 'b-drop is-over' : 'b-drop'} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
+    <div className={over ? 'g1-drop is-over' : 'g1-drop'} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); void take(e.dataTransfer.files); }}>
-      <span className="b-drop-ico"><Upload size={24} aria-hidden /></span>
-      <strong>{percent === null ? t('bDropTitle') : `${t('uploading')} ${percent}%`}</strong>
-      <button type="button" className="text-btn" disabled={percent !== null || count >= 6} onClick={() => input.current?.click()}>{t('bDropPick').replace('{n}', String(limitsMB.image))}</button>
+      <button type="button" className="g1-drop-btn" disabled={percent !== null || count >= 6} onClick={() => input.current?.click()} aria-label={t('g1PickFile')}>
+        <span>{percent === null ? t('g1PickFile') : `${t('uploading')} ${percent}%`}</span><Upload size={18} aria-hidden />
+      </button>
+      <small>{t('bDropPick').replace('{n}', String(limitsMB.image))}</small>
       <input ref={input} type="file" multiple hidden accept="image/*,application/pdf" onChange={(e) => { void take(e.currentTarget.files); e.currentTarget.value = ''; }} />
       {percent !== null && <progress max={100} value={percent} />}
     </div>
@@ -100,13 +101,13 @@ function SubmitForm({ task, mine, disabled, onDone }: { task: Task; mine?: TaskR
   };
 
   return (
-    <form className="b-submit" onSubmit={(e) => { e.preventDefault(); if (!busy && !uploading && !disabled) void save(); }}>
+    <form className="g1-submit" onSubmit={(e) => { e.preventDefault(); if (!busy && !uploading && !disabled) void save(); }}>
       {task.noResubmit && <p className="notice">{t('oneSubmit')}</p>}
       <DropZone count={draft.urls.length} onBusy={setUploading}
         onUploaded={(url, name) => setDraft((old) => keep({ ...old, urls: [...old.urls, url], names: [...old.names, name.slice(0, 120)] }))} />
-      {draft.urls.length > 0 && <ul className="b-files">{draft.urls.map((url, i) => (
+      {draft.urls.length > 0 && <ul className="g1-files is-up">{draft.urls.map((url, i) => (
         <li key={url}>
-          <span className="b-file-ico">{/\.pdf($|\?)/i.test(url) ? <FileText size={20} aria-hidden /> : <FileImage size={20} aria-hidden />}</span>
+          <span className="tile">{/\.pdf($|\?)/i.test(url) ? <FileText size={20} aria-hidden /> : <FileImage size={20} aria-hidden />}</span>
           <b><bdi>{draft.names[i]}</bdi></b>
           <button type="button" className="icon-btn plain danger" aria-label={`${t('removeLink')}: ${draft.names[i]}`}
             onClick={() => change({ urls: draft.urls.filter((_, n) => n !== i), names: draft.names.filter((_, n) => n !== i) })}><Trash2 size={16} aria-hidden /></button>
@@ -114,8 +115,8 @@ function SubmitForm({ task, mine, disabled, onDone }: { task: Task; mine?: TaskR
       ))}</ul>}
       <Field label={t('bNoteForAdmin')} hint={t('optional')}><textarea rows={4} maxLength={5000} dir="auto" placeholder={t('bNotePlaceholder')} value={draft.text} onChange={(e) => change({ text: e.target.value })} /></Field>
       <Field label={t('solutionLink')} hint={t('optional')}><input type="url" dir="ltr" maxLength={500} value={draft.link} onChange={(e) => change({ link: e.target.value })} /></Field>
-      <div className="b-submit-foot">
-        <button className="btn primary" disabled={busy || uploading || disabled} aria-busy={busy}>{t(mine?.version ? 'resubmit' : 'bSubmitSolution')}</button>
+      <div className="g1-submit-foot">
+        <button className="btn primary" disabled={busy || uploading || disabled} aria-busy={busy}>{t(mine?.version ? 'resubmit' : 'bSubmitSolution')}<Check size={18} aria-hidden /></button>
         <small>{t('bEditBeforeReview')}</small>
       </div>
     </form>

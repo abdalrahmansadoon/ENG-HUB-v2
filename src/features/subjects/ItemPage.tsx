@@ -1,4 +1,4 @@
-import { Check, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, FileText, NotebookPen, Pencil, Trash2 } from '../../ui/brandIcons';
+import { Check, ChevronLeft, ChevronRight, ClipboardList, ExternalLink, FileText, NIcon, NotebookPen, Pencil, Trash2 } from '../../ui/brandIcons';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
@@ -15,7 +15,7 @@ import { isVimeo, resolveMedia } from '../../lib/video';
 import { lecturePercent, partPercent, REQUIRED_DEFAULT, resumeAt, timeText } from '../../lib/watch';
 import { isYouTube } from '../../lib/youtube';
 import { useFeedback } from '../../ui/feedback';
-import { BackLink, Empty, PageHead, Status } from '../../ui/kit';
+import { BackLink, Empty, Status } from '../../ui/kit';
 import ShareButton from '../chat/ShareButton';
 import { usePrefs } from '../../ui/prefs';
 import FileRow from '../files/FileRow';
@@ -120,9 +120,13 @@ function ItemView({ item }: { item: Item }) {
   const shownPanel = avail.includes(panel as never) ? panel : avail[0];
 
   return (
-    <>
-      <div className="topbar">
-        <BackLink to={back} />
+    <div className="g1-page g1-lecture">
+      <header className="page-head">
+        <div>
+          <p className="crumbs"><Link to={`/subjects/${item.subjectId}`}>{t('aNavSubjects')}</Link> / {isLecture && lectureNo ? `${t('rcLecture')} ${lectureNo}` : data.title}</p>
+          <h1 dir="auto">{data.title}</h1>
+          <p className="sub" dir="auto">{subjects.nameOf(data.subjectId)}{minutes > 0 && <> · <bdi>{minutes}</bdi> {t('rcMinutes')}</>}{watchedAt > 0 && <> · {t('rcWatched')} <bdi dir="ltr">{timeText(watchedAt)}</bdi></>}{lecturer ? <> · <bdi>{lecturer.name}</bdi></> : data.group && <> · {data.group}</>}</p>
+        </div>
         <div className="tools">
           <ShareButton to={`/subjects/${item.subjectId}/items/${item.id}`} title={item.title} />
           {editor && <>
@@ -131,14 +135,12 @@ function ItemView({ item }: { item: Item }) {
               if (await confirm('confirmItem') && await run(() => store.remove(`items/${item.id}`), 'deleted')) { log('item.delete', item.title); navigate(back); }
             }}><Trash2 size={18} aria-hidden /></button>
           </>}
+          <Link to={back} className="btn">{t('g1BackToCourse')}<NIcon name="arrow-left" size={16} className="flip" aria-hidden /></Link>
         </div>
-      </div>
-      <PageHead title={isLecture && lectureNo ? `${t('rcLecture')} ${lectureNo} · ${data.title}` : data.title}>
-        <p dir="auto">{subjects.nameOf(data.subjectId)}{minutes > 0 && <> · <bdi>{minutes}</bdi> {t('rcMinutes')}</>}{watchedAt > 0 && <> · {t('rcWatched')} <bdi dir="ltr">{timeText(watchedAt)}</bdi></>}{lecturer ? <> · <bdi>{lecturer.name}</bdi></> : data.group && <> · {data.group}</>}</p>
-      </PageHead>
-
-      <div className="lecture-layout">
-      <div className="lecture-video">
+      </header>
+      <div className="g1-split g1-lec">
+      <div className="g1-main-col">
+      <section className="card g1-vid"><div className="g1-vframe">
       {!part && <Status loading />}
       {part && playable && (
         <VideoPlayer key={part.id} media={media} title={parts.length > 1 ? `${data.title}: ${partName(index)}` : data.title} captions={part.captions}
@@ -147,26 +149,7 @@ function ItemView({ item }: { item: Item }) {
           onPrev={index > 0 ? () => go(index - 1) : undefined} onNext={index < parts.length - 1 ? () => go(index + 1) : undefined} />
       )}
       {media && !playable && <ViewLink className="btn primary block" url={media.src} name={data.title}><ExternalLink size={18} aria-hidden />{t(viewKind(media.src) === 'other' ? 'openLink' : 'viewInApp')}</ViewLink>}
-      </div>
-      <div className="lecture-side">
-      {lecs.length > 0 && (
-        <section className="c-card">
-          <h2>{t('rcCourseContent')}</h2>
-          <ol className="c-toc">{lecs.map((i, n) => (
-            <li key={i.id}><Link to={lecPath(i.id)} className={i.id === item.id ? 'is-here' : undefined} aria-current={i.id === item.id ? 'page' : undefined}>
-              <b className="mono">{String(n + 1).padStart(2, '0')}</b><span dir="auto">{i.title}</span>{doneIds.has(i.id) && <Check size={18} aria-label={t('studied')} />}
-            </Link></li>
-          ))}</ol>
-        </section>
-      )}
-      {files.length > 0 && (
-        <section className="c-card">
-          <h2>{t('rcLectureFiles')}</h2>
-          <ul>{files.map((f, n) => <li key={f.id}><ViewLink url={f.url} name={f.name} className="c-mini"><span className={`c-mini-ic${n % 2 ? ' is-cyan' : ''}`}><FileText size={20} aria-hidden /></span><span><strong dir="auto">{f.name}</strong><small>{t(fileTypeKeys[f.type])}</small></span></ViewLink></li>)}</ul>
-        </section>
-      )}
-      <div className="c-ask"><AskAiButton small={false} label={t('rcAskLecture')} about={data.title} suggestions={['aiExplain', 'aiSummarize', 'aiQuizMe']} context={joinContext([`محاضرة: ${data.title}`, data.description, Boolean(data.chapters?.length) && `فصول المحاضرة:\n${chaptersText(data.chapters)}`])} /></div>
-
+      </div></section>
       {parts.length > 1 && (
         <section className="group">
           <div className="group-head">
@@ -198,7 +181,7 @@ function ItemView({ item }: { item: Item }) {
       )}
 
       {tracked.length > 0 && (
-        <section className="card pad watch">
+        <section className="card g1-watch">
           <div className="group-head"><h2>{t('watchProgress')}</h2>{complete && <span className="tag done">{t('watchDone')}</span>}</div>
           <div className="meter" role="meter" aria-label={t('watchProgress')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-valuetext={`${percent}%`}>
             <div className="meter-track"><i style={{ width: `${percent}%` }} /></div><bdi className="meter-value">{percent}%</bdi>
@@ -214,15 +197,13 @@ function ItemView({ item }: { item: Item }) {
       {linked.length > 0 && tasks.data.length > 0 && <section className="group"><h2>{t('linkedTasks')}</h2>{rows(linked, () => ({ date: true }))}</section>}
       {related.length > 0 && <section className="group"><h2>{t('linkedQuizzes')}</h2><ul className="card">{related.map((q) => <li key={q.id}><Link className="row link" to={`/quizzes/${q.id}`}><span className="tile small"><ClipboardList size={18} aria-hidden /></span><span className="row-main"><strong>{q.title}</strong></span></Link></li>)}</ul></section>}
 
-      </div>
-      <div className="lecture-body">
-      <div className="c-actions">
-        <div className="c-actions-nav">
+      <div className="g1-actions">
+        <div className="g1-actions-nav">
           {prevLec && <Link to={lecPath(prevLec.id)} className="btn">{t('rcPrevLecture')}</Link>}
           {nextLec && <Link to={lecPath(nextLec.id)} className="btn primary"><span dir="auto">{t('rcNextLecture')}: {nextLec.title}</span></Link>}
           {playable && part && <a className="btn" href={part.url} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden />{t('openLink')}</a>}
         </div>
-        <div className="c-actions-state">
+        <div className="g1-actions-state">
           {rules4 && !editor && <ReportBox item={item} part={parts.length > 1 && part ? partName(index) : ''} />}
           <button className={`btn ${studied ? 'done' : playable ? 'tonal' : 'tonal'}`} aria-pressed={studied} disabled={progress.loading}
             onClick={() => run(() => (studied ? store.remove(path) : store.set(path, { subjectId: data.subjectId, at: NOW })))}>
@@ -231,11 +212,11 @@ function ItemView({ item }: { item: Item }) {
         </div>
       </div>
       {avail.length > 0 && (
-        <section className="c-panel c-notes">
-          <nav className="c-tabs" aria-label={t('section')}>
-            {avail.map((x) => <button key={x} aria-current={shownPanel === x ? 'page' : undefined} onClick={() => setPanel(x)}>{t(x === 'notes' ? 'myNotes' : x === 'chapters' ? 'chapters' : x === 'about' ? 'aboutLecture' : 'attachments')}{x === 'files' ? <> · <bdi>{files.length}</bdi></> : null}</button>)}
+        <section className="card g1-notes">
+          <nav className="tabs g1-ptabs" aria-label={t('section')}>
+            {avail.map((x) => <button key={x} className={shownPanel === x ? 'is-active' : ''} aria-current={shownPanel === x ? 'page' : undefined} onClick={() => setPanel(x)}>{t(x === 'notes' ? 'myNotes' : x === 'chapters' ? 'chapters' : x === 'about' ? 'aboutLecture' : 'attachments')}{x === 'files' ? <> · <bdi>{files.length}</bdi></> : null}</button>)}
           </nav>
-          <div className="c-panel-body c-tabbody">
+          <div className="g1-tabbody">
             {shownPanel === 'notes' && <>
               <LectureTools item={item} control={control} show="notes" />
               <section className="group">
@@ -255,8 +236,30 @@ function ItemView({ item }: { item: Item }) {
       )}
       {rules4 && editor && <ReportBox item={item} part={parts.length > 1 && part ? partName(index) : ''} />}
       </div>
+      <aside className="g1-side-col">
+      {lecs.length > 0 && (
+        <section className="card">
+          <div className="card-head"><h2><NIcon name="book" size={20} className="ico" aria-hidden />{t('rcCourseContent')}</h2></div>
+          <ol className="list g1-toc">{lecs.map((i, n) => (
+            <li key={i.id} className="row"><Link to={lecPath(i.id)} className={i.id === item.id ? 'g1-toc-link is-here' : 'g1-toc-link'} aria-current={i.id === item.id ? 'page' : undefined}>
+              <span className="row-main"><span className="row-title" dir="auto">{i.title}</span><span className="row-sub">{t('rcLecture')} <bdi>{n + 1}</bdi></span></span>
+              {i.id === item.id && <span className="tag blue">{t('g1Now')}</span>}
+              <span className="tile">{i.id === item.id ? <NIcon name="play" size={18} aria-hidden /> : doneIds.has(i.id) ? <Check size={18} aria-label={t('studied')} /> : <span className="mono g1-toc-n" aria-hidden="true">{n + 1}</span>}</span>
+            </Link></li>
+          ))}</ol>
+        </section>
+      )}
+      {files.length > 0 && (
+        <section className="card">
+          <div className="card-head"><h2><NIcon name="folder-open" size={20} className="ico" aria-hidden />{t('rcLectureFiles')}</h2></div>
+          <ul className="list">{files.map((f) => <li key={f.id} className="row"><span className="tile"><FileText size={20} aria-hidden /></span><span className="row-main"><span className="row-title" dir="auto">{f.name}</span><span className="row-sub">{t(fileTypeKeys[f.type])}</span></span><ViewLink url={f.url} name={f.name} className="icon-btn plain row-end"><NIcon name="download" size={18} aria-label={t('openFile')} /></ViewLink></li>)}</ul>
+        </section>
+      )}
+      <div className="g1-askcard card"><AskAiButton small={false} label={t('rcAskLecture')} about={data.title} suggestions={['aiExplain', 'aiSummarize', 'aiQuizMe']} context={joinContext([`محاضرة: ${data.title}`, data.description, Boolean(data.chapters?.length) && `فصول المحاضرة:\n${chaptersText(data.chapters)}`])} /></div>
+
+      </aside>
       </div>
       {editing && <ItemForm item={data} subjectId={data.subjectId} category={data.category} onClose={() => setEditing(false)} />}
-    </>
+    </div>
   );
 }

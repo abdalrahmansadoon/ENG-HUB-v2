@@ -43,48 +43,48 @@ export default function SubjectOverview({ subject, lectures, studied, watched, n
   ];
 
   return (
-    <div className="split cols">
-      <div>
+    <div className="g1-ov">
+      <div className="g1-ov-col">
         {next && (
-          <section className="card pad next-up">
+          <section className="g1-ovbox">
             <h2>{t(seen > 0 ? 'resumeLecture' : 'nextLecture')}</h2>
             <p dir="auto">{next.title}{seen > 0 && <span className="muted"> · {t('watched')} <bdi>{seen}%</bdi></span>}</p>
             <Link to={`/subjects/${subject.id}/items/${next.id}`} className="btn primary"><Play size={18} aria-hidden />{t('continueWith')}</Link>
           </section>
         )}
         {weak && (
-        <section className="group">
+        <section className="g1-ovsec">
           <h2>{t('weakSpot')}</h2>
-          <Link className="card pad row link" to={weakItem ? `/subjects/${subject.id}/items/${weakItem.id}` : `/quizzes/${weak.quizId}`}>
+          <Link className="g1-ovbox row link" to={weakItem ? `/subjects/${subject.id}/items/${weakItem.id}` : `/quizzes/${weak.quizId}`}>
             <span className="tile small"><Target size={18} aria-hidden /></span>
             <span className="row-main"><strong dir="auto">{weak.title}</strong><small>{t('weakSpotHint')} <bdi>{weak.percent}%</bdi>{weakItem ? <> · <span dir="auto">{weakItem.title}</span></> : null}</small></span>
           </Link>
         </section>
       )}
-        <section className="group">
+        <section className="g1-ovsec">
           <h2>{t('upcomingTasks')}</h2>
         {upcoming.length ? rows(upcoming, () => ({ date: true })) : <p className="muted">{t('noSubjectTasks')}</p>}
         </section>
         {news.length > 0 && (
-          <section className="group">
+          <section className="g1-ovsec">
             <h2>{t('announcements')}</h2>
-            <ul className="card">{news.map((a) => (
+            <ul className="list g1-ovbox">{news.map((a) => (
               <li key={a.id}><Link to={`/announcements#${a.id}`} className="row link"><span className="tile small"><Megaphone size={18} aria-hidden /></span><span className="row-main"><strong dir="auto">{a.title}</strong><span className="meta">{formatShort(a.createdAt, lang)}</span></span></Link></li>
             ))}</ul>
           </section>
         )}
-        {subject.description && <section className="group"><h2>{t('aboutSubject')}</h2><p className="card pad prose" dir="auto">{subject.description}</p></section>}
+        {subject.description && <section className="g1-ovsec"><h2>{t('aboutSubject')}</h2><p className="g1-ovbox" dir="auto">{subject.description}</p></section>}
         {!!subject.lecturers?.length && (
-          <section className="group">
+          <section className="g1-ovsec">
             <h2>{t('lecturers')}</h2>
-            <ul className="card">{subject.lecturers.map((l) => (
+            <ul className="list g1-ovbox">{subject.lecturers.map((l) => (
               <li key={l.id} className="row"><Avatar name={l.name} url={l.photo} /><span className="row-main"><strong dir="auto">{l.name}</strong>{l.bio && <span className="meta" dir="auto">{l.bio}</span>}</span></li>
             ))}</ul>
           </section>
         )}
       </div>
-      <div>
-        <section className="card pad subject-progress">
+      <div className="g1-ov-col">
+        <section className="g1-ovbox g1-ovprog">
           <h2>{t('yourProgress')}</h2>
           <div><span>{t('stLectures')}</span><Meter value={lectures.filter((i) => studied.has(i.id)).length} total={lectures.length} label={t('stLectures')} /></div>
           <div><span>{t('tasks')}</span><Meter value={tasks.filter((x) => mine(x.id) === 'done').length} total={tasks.length} label={t('tasks')} /></div>

@@ -1,4 +1,4 @@
-import { Copy, Download, ExternalLink, X } from '../../ui/brandIcons';
+import { Copy, Download, ExternalLink, NIcon, X } from '../../ui/brandIcons';
 import { useEffect, useId, useRef, useState } from 'react';
 import { downloadUrl } from '../../lib/files';
 import { officeEmbed, previewUrl, viewKind } from '../../lib/viewer';
@@ -57,8 +57,8 @@ export default function Viewer({ file, onClose }: { file: ViewFile; onClose(): v
   return (
     <dialog ref={ref} className="viewer" aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <header className="vw-head mat">
-        <button type="button" className="icon-btn is-close" aria-label={t('close')} onClick={onClose}><X size={22} aria-hidden /></button>
-        <h2 id={id} dir="auto" title={name}>{name}</h2>
+        <button type="button" className="text-btn is-close" aria-label={t('close')} onClick={onClose}><NIcon name="arrow-right" size={18} className="flip" aria-hidden /><span className="hide-m">{t('back')}</span><X size={18} className="show-m" aria-hidden /></button>
+        <div className="vw-title"><h2 id={id} dir="auto" title={name}>{name}</h2><p className="muted"><bdi>{kind.toUpperCase()}</bdi></p></div>
         <button type="button" className="icon-btn" aria-label={t('copyLink')} title={t('copyLink')} onClick={() => navigator.clipboard.writeText(file.url).then(() => toast('copied'), () => toast('errGeneric', true))}><Copy size={20} aria-hidden /></button>
         <a className="icon-btn" href={file.url} target="_blank" rel="noopener noreferrer" aria-label={t('openFile')} title={t('openFile')}><ExternalLink size={20} aria-hidden /></a>
         {download && <a className="btn primary small vw-dl" href={download}><Download size={18} aria-hidden />{t('download')}</a>}
