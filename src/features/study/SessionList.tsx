@@ -4,6 +4,7 @@ import { formatClock } from '../../lib/dates';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 import { statusKeys } from './SessionForm';
+import { minWord } from './TimerCard';
 
 /** نهاية الجلسة من بدايتها ومدتها، بصيغة HH:mm. */
 const endOf = (start: string, minutes: number) => {
@@ -12,23 +13,24 @@ const endOf = (start: string, minutes: number) => {
   return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
 };
 
-/** صفوف الجلسات: أيقونة، العنوان والوقت، والحالة. */
+/** صفوف الجلسات: أيقونة الحالة، العنوان والحالة أو الوقت، ووسم المدة. */
 export default function SessionList({ sessions, onOpen }: { sessions: StudySession[]; onOpen(s: StudySession): void }) {
   const { t, lang } = usePrefs();
   const subjects = useSubjects();
   return (
-    <ul className="st-sessions">
+    <ul className="list g2-sessions">
       {sessions.map((s) => {
         const minutes = s.status === 'done' ? s.actual : s.planned;
+        const when = s.start ? `${formatClock(s.start, lang)} – ${formatClock(endOf(s.start, minutes), lang)}` : '';
         return (
           <li key={s.id}>
-            <button type="button" className="st-session" onClick={() => onOpen(s)}>
-              <span className={`st-tile tone-${subjects.tone(s.subjectId)}`} aria-hidden="true"><NIcon name={s.status === 'skipped' ? 'skip-forward' : 'clock'} size={22} /></span>
-              <span className="st-session-main">
-                <strong dir="auto">{s.goal ? (s.subjectId ? `${subjects.nameOf(s.subjectId)} · ${s.goal}` : s.goal) : subjects.nameOf(s.subjectId)}</strong>
-                <span>{s.start ? <bdi dir="ltr">{formatClock(s.start, lang)} – {formatClock(endOf(s.start, minutes), lang)}</bdi> : <><bdi>{minutes}</bdi> {t('minutes')}</>}</span>
+            <button type="button" className="row g2-session" onClick={() => onOpen(s)}>
+              <span className={`tile${s.status === 'done' ? '' : s.status === 'skipped' ? ' amber' : ' cyan'}`} aria-hidden="true"><NIcon name={s.status === 'skipped' ? 'skip-forward' : s.status === 'done' ? 'check' : 'clock'} size={20} /></span>
+              <span className="row-main">
+                <span className="row-title" dir="auto">{s.goal ? (s.subjectId ? `${subjects.nameOf(s.subjectId)} · ${s.goal}` : s.goal) : subjects.nameOf(s.subjectId)}</span>
+                <span className="row-sub">{t(statusKeys[s.status])}{when && <> · <bdi dir="ltr">{when}</bdi></>}</span>
               </span>
-              <span className={`tag st-tag ${s.status}`}>{t(statusKeys[s.status])}</span>
+              <span className={`tag ${s.status === 'done' ? 'green' : s.status === 'skipped' ? 'amber' : 'cyan'}`}><bdi>{minutes}</bdi> {minWord(minutes, t)}</span>
             </button>
           </li>
         );

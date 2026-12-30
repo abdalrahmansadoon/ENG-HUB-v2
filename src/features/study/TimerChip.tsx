@@ -10,7 +10,7 @@ function Chip() {
   const left = useRemaining();
   const Icon = timer.endsAt === null ? Pause : Timer;
   return (
-    <Link to="/study" className="timer-chip mat">
+    <Link to="/study" className="g2-chip">
       <Icon size={18} aria-hidden /><bdi dir="ltr">{clock(left)}</bdi><span>{t(phaseKeys[timer.phase])}</span>
     </Link>
   );

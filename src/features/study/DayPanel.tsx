@@ -50,17 +50,17 @@ export function StreakCard({ planner }: { planner: Planner }) {
   const { plan, minutes, met, streak } = planner;
   const done = minutes[now] ?? 0;
   return (
-    <section className="card pad">
-      <div className="group-head">
+    <section className="card">
+      <div className="card-head">
         <h2>{t('dailyGoal')}</h2>
         <button type="button" className="icon-btn plain" aria-label={t('studySettings')} onClick={() => setEditing(true)}><Settings2 size={18} aria-hidden /></button>
       </div>
       <Meter value={done} total={plan.target} label={t('minutesToday')} />
-      <div className="streak">
+      <div className="g2-streak">
         <Flame size={28} aria-hidden />
         <p><b><bdi>{streak}</bdi></b><span>{t('streakDays')}</span></p>
       </div>
-      <ol className="day-strip" aria-label={t('lastDays')}>
+      <ol className="g2-days" aria-label={t('lastDays')}>
         {daysEnding(now, 14).map((day) => {
           const state = met(day) ? 'met' : plan.rest.includes(weekdayIndex(day)) ? 'rest' : day === now ? 'open' : 'miss';
           const label = `${formatDay(day, lang)}: ${t(state === 'met' ? 'dayMet' : state === 'rest' ? 'dayRest' : state === 'open' ? 'dayOpen' : 'dayMiss')}`;
@@ -93,16 +93,16 @@ export function GoalsCard({ planner }: { planner: Planner }) {
     setText('');
   };
   return (
-    <section className="card pad">
-      <div className="group-head"><h2>{t('todayGoals')}</h2>{items.length > 0 && <span><bdi>{items.filter((g) => g.done).length}/{items.length}</bdi></span>}</div>
+    <section className="card">
+      <div className="card-head"><h2>{t('todayGoals')}</h2>{items.length > 0 && <span><bdi>{items.filter((g) => g.done).length}/{items.length}</bdi></span>}</div>
       {!items.length && <p className="muted">{t('noGoals')}</p>}
-      {items.length > 0 && <ul className="goals">{items.map((g, i) => (
+      {items.length > 0 && <ul className="g2-goals-list">{items.map((g, i) => (
         <li key={`${i}-${g.text}`}>
-          <label className="check"><input type="checkbox" checked={g.done} onChange={(e) => save(items.map((x, n) => (n === i ? { ...x, done: e.target.checked } : x)))} /><span className={g.done ? 'struck' : undefined}>{g.text}</span></label>
+          <label className="check"><input type="checkbox" checked={g.done} onChange={(e) => save(items.map((x, n) => (n === i ? { ...x, done: e.target.checked } : x)))} /><span className={g.done ? 'g2-struck' : undefined}>{g.text}</span></label>
           <button type="button" className="icon-btn plain" aria-label={`${t('delete')}: ${g.text}`} onClick={() => save(items.filter((_, n) => n !== i))}><Trash2 size={16} aria-hidden /></button>
         </li>
       ))}</ul>}
-      {items.length < MAX_GOALS && <form className="reply-box" onSubmit={add}>
+      {items.length < MAX_GOALS && <form className="g2-addrow" onSubmit={add}>
         <input aria-label={t('newGoal')} placeholder={t('newGoal')} maxLength={140} value={text} onChange={(e) => setText(e.target.value)} />
         <button className="icon-btn" disabled={!text.trim()} aria-label={t('addGoal')}><Plus size={20} aria-hidden /></button>
       </form>}

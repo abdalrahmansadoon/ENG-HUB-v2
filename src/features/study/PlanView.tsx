@@ -26,26 +26,26 @@ export default function PlanView({ sessions, onOpen, onAdd }: Props) {
   const [Prev, Next] = lang === 'ar' ? [ChevronRight, ChevronLeft] : [ChevronLeft, ChevronRight];
   return (
     <>
-      <div className="period-nav">
+      <div className="g2-period">
         <button type="button" className="icon-btn" aria-label={t('prevWeek')} onClick={() => setFrom(addDays(from, -7))}><Prev size={20} aria-hidden /></button>
         <h2 aria-live="polite">{formatDate(from, lang)} – {formatDate(to, lang)}</h2>
         <button type="button" className="icon-btn" aria-label={t('nextWeek')} onClick={() => setFrom(addDays(from, 7))}><Next size={20} aria-hidden /></button>
         {from !== weekStart(now) && <button type="button" className="btn small" onClick={() => setFrom(weekStart(now))}>{t('thisWeek')}</button>}
       </div>
-      {planned > 0 && <div className="card pad"><Meter value={done} total={planned} label={t('weekMinutes')} /><p className="muted">{t('weekMinutesNote')}</p></div>}
+      {planned > 0 && <div className="card g2-planmeter"><Meter value={done} total={planned} label={t('weekMinutes')} /><p className="muted">{t('weekMinutesNote')}</p></div>}
       {from < addDays(now, -HISTORY_DAYS) && <p className="notice">{t('olderHidden')}</p>}
-      <div className="plan-grid">
+      <div className="g2-plan">
         {days.map((day) => {
           const own = inWeek.filter((s) => s.date === day);
           const due = tasks.data.filter((x) => x.dueDate === day && !x.cancelled);
           return (
-            <section key={day} className="group" data-today={day === now || undefined}>
-              <div className="group-head">
+            <section key={day} className="card g2-day-card" data-today={day === now || undefined}>
+              <div className="card-head">
                 <h3>{formatDay(day, lang)}</h3>
                 <button type="button" className="icon-btn plain" aria-label={`${t('newSession')}: ${formatDay(day, lang)}`} onClick={() => onAdd(day)}><Plus size={20} aria-hidden /></button>
               </div>
               {own.length > 0 && <SessionList sessions={own} onOpen={onOpen} />}
-              {due.length > 0 && <ul className="due-list">{due.map((x) => (
+              {due.length > 0 && <ul className="g2-due">{due.map((x) => (
                 <li key={x.id}><Link to={taskPath(x)}><ListChecks size={16} aria-hidden /><span>{x.title}</span></Link></li>
               ))}</ul>}
               {!own.length && !due.length && <p className="muted">{t('freeDay')}</p>}

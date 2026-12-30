@@ -34,7 +34,7 @@ export default function PrintPage() {
 
   return (
     <>
-      <div className="topbar">
+      <div className="g2-printbar">
         {back}
         <button type="button" className="btn primary small" onClick={() => print()}><Printer size={18} aria-hidden />{t('printPdf')}</button>
       </div>
@@ -42,12 +42,12 @@ export default function PrintPage() {
         {modes.map(([value, label]) => <button key={value} type="button" aria-pressed={mode === value} onClick={() => setParams({ mode: value }, { replace: true })}>{t(label)}</button>)}
       </div>
       <p className="muted no-print">{t('printPdfHint')}</p>
-      <article className="paper">
+      <article className="g2-paper">
         <header>
           <h1>{quiz.data.title}</h1>
-          <p className="meta"><span>{subjects.nameOf(quiz.data.subjectId)}</span><span><bdi>{totalOf(quiz.data, questions)}</bdi> {t('marksUnit')}</span>
+          <p className="g2-pmeta"><span>{subjects.nameOf(quiz.data.subjectId)}</span><span><bdi>{totalOf(quiz.data, questions)}</bdi> {t('marksUnit')}</span>
             {Boolean(quiz.data.duration) && <span><bdi>{quiz.data.duration}</bdi> {t('minutes')}</span>}<span>{t(mode === 'sheet' ? 'paperSheet' : mode === 'answers' ? 'paperAnswers' : 'paperBlank')}</span></p>
-          {mode !== 'answers' && <p className="paper-name">{t('studentName')}:</p>}
+          {mode !== 'answers' && <p className="g2-pname">{t('studentName')}:</p>}
         </header>
         {mode === 'sheet' ? <Sheet questions={questions} /> : questions.map((q, n) => <PaperQuestion key={n} question={q} n={n} answerKey={key.data} />)}
       </article>
@@ -62,16 +62,16 @@ function PaperQuestion({ question, n, answerKey }: { question: Question; n: numb
   const answer = answerKey?.answers[n] ?? blankAnswer(question);
   const right = (i: number) => Boolean(answerKey) && (type === 'multi' ? picked(answer, i) : answer === i);
   return (
-    <section className="paper-question">
+    <section className="g2-pq">
       <Prompt question={question} n={n + 1} />
-      <p className="q-mark">{t('mark')}: <bdi>{marksOf(question)}</bdi></p>
-      {!isText(type) && <ul className="paper-options">{options.map((o, i) => (
-        <li key={i} className={right(i) ? 'right' : ''}><span className={`bubble ${type === 'multi' ? 'square' : ''}`} aria-hidden="true">{right(i) ? '✓' : ''}</span>
+      <p className="g2-qmark">{t('mark')}: <bdi>{marksOf(question)}</bdi></p>
+      {!isText(type) && <ul className="g2-popts">{options.map((o, i) => (
+        <li key={i} className={right(i) ? 'right' : ''}><span className={`g2-bubble-o ${type === 'multi' ? 'square' : ''}`} aria-hidden="true">{right(i) ? '✓' : ''}</span>
           <RichText inline text={o} />{right(i) && <span className="sr">{t('correct')}</span>}</li>
       ))}</ul>}
-      {isText(type) && !answerKey && <div className={`paper-lines ${type === 'long' ? 'long' : ''}`} aria-hidden="true" />}
-      {isText(type) && answerKey && String(answer).trim() !== '' && <div className="given right"><span>{t('correct')}</span><p dir="auto">{String(answer).split(/[\n|]/).filter(Boolean).join(' / ')}</p></div>}
-      {answerKey?.explanations?.[n] && <div className="given"><span>{t('explanation')}</span><RichText text={answerKey.explanations[n]} /></div>}
+      {isText(type) && !answerKey && <div className={`g2-plines ${type === 'long' ? 'long' : ''}`} aria-hidden="true" />}
+      {isText(type) && answerKey && String(answer).trim() !== '' && <div className="g2-given right"><span>{t('correct')}</span><p dir="auto">{String(answer).split(/[\n|]/).filter(Boolean).join(' / ')}</p></div>}
+      {answerKey?.explanations?.[n] && <div className="g2-given"><span>{t('explanation')}</span><RichText text={answerKey.explanations[n]} /></div>}
     </section>
   );
 }
@@ -81,14 +81,14 @@ function Sheet({ questions }: { questions: Question[] }) {
   const { t } = usePrefs();
   const options = useOptions();
   return (
-    <ol className="answer-sheet">
+    <ol className="g2-sheet">
       {questions.map((q, n) => {
         const type = typeOf(q);
         return (
           <li key={n}>
-            <bdi className="q-num">{n + 1}</bdi>
-            {isText(type) ? <div className={`paper-lines ${type === 'long' ? 'long' : ''}`} role="img" aria-label={t('typeAnswer')} />
-              : <span className="bubbles">{options(q).map((o, i) => <span key={i}><span className={`bubble ${type === 'multi' ? 'square' : ''}`}>{type === 'truefalse' ? '' : i + 1}</span>{type === 'truefalse' && o}</span>)}</span>}
+            <bdi className="g2-qnum">{n + 1}</bdi>
+            {isText(type) ? <div className={`g2-plines ${type === 'long' ? 'long' : ''}`} role="img" aria-label={t('typeAnswer')} />
+              : <span className="g2-bubbles">{options(q).map((o, i) => <span key={i}><span className={`g2-bubble-o ${type === 'multi' ? 'square' : ''}`}>{type === 'truefalse' ? '' : i + 1}</span>{type === 'truefalse' && o}</span>)}</span>}
           </li>
         );
       })}

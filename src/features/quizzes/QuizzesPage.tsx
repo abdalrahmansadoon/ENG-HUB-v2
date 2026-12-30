@@ -1,166 +1,127 @@
-import { NIcon, Plus } from '../../ui/brandIcons';
+import { ArrowLeft, ArrowRight, NIcon, Plus } from '../../ui/brandIcons';
 import { useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useSession } from '../../data/context';
 import type { Quiz } from '../../data/types';
-import { formatShort, formatTime } from '../../lib/dates';
-import { allowed, windowState } from '../../lib/quiz';
-import { Empty, PageHead, Status, Select } from '../../ui/kit';
+import { formatShort } from '../../lib/dates';
+import { windowState } from '../../lib/quiz';
+import { Empty, PageHead, Select, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
-import AskAiButton from '../ai/AskAi';
-import { useCards } from '../cards/useCards';
 import { useSubjects } from '../useSubjects';
+import ViewToggle, { type ViewMode } from '../tasks/ViewToggle';
 import QuizForm from './QuizForm';
-import { quizTypeKey } from './tags';
 import { useMyAttempts, useNow } from './useAttempts';
 import { useQuizzes } from './useQuizzes';
-import { useStandings, type QuizStanding } from './useResults';
+import { useStandings } from './useResults';
 
-type Tab = 'available' | 'soon' | 'done' | 'mistakes';
-const tabs: Tab[] = ['available', 'soon', 'done', 'mistakes'];
-const tabKey = { available: 'dQzAvail', soon: 'dQzSoon', done: 'dQzDone', mistakes: 'dQzMist' } as const;
-const emptyKey = { available: 'dQzEmptyAvail', soon: 'dQzEmptySoon', done: 'dQzEmptyDone', mistakes: 'dQzMistEmpty' } as const;
+type Tab = 'all' | 'available' | 'soon' | 'done';
+const tabs: readonly [Tab, 'g2All' | 'g2Avail' | 'g2Soon' | 'g2Done'][] = [['available', 'g2Avail'], ['soon', 'g2Soon'], ['done', 'g2Done'], ['all', 'g2All']];
+const emptyKey = { all: 'dQzEmptyAvail', available: 'dQzEmptyAvail', soon: 'dQzEmptySoon', done: 'dQzEmptyDone' } as const;
 
 /** يوم الأسبوع إن كان قريباً، وإلا التاريخ المختصر. */
-function when(ms: number, now: number, lang: string) {
+function dayOf(ms: number, now: number, lang: string) {
   const near = ms - now < 6 * 864e5 && ms >= now - 864e5;
-  const day = near ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long' }).format(ms) : formatShort(ms, lang).split(' ').slice(0, 2).join(' ');
-  return { day, time: formatTime(ms, lang) };
+  return near ? new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-GB', { weekday: 'long' }).format(ms) : formatShort(ms, lang).split(' ').slice(0, 2).join(' ');
 }
 
-const pctOf = (s?: QuizStanding) => (s?.best && s.best.total ? Math.round((s.best.earned / s.best.total) * 100) : null);
-
+/** الاختبارات: قائمة صفوف أو مصفوفة، بتبويب الحالة وبحث وتصفية بالمقرر. */
 export default function QuizzesPage() {
   const { can } = useSession();
   const { t, lang } = usePrefs();
   const subjects = useSubjects();
   const quizzes = useQuizzes();
   const [params, setParams] = useSearchParams();
-  const filter = params.get('subject') ?? '';
   const [adding, setAdding] = useState(false);
-  const [tab, setTab] = useState<Tab>('available');
+  const [tools, setTools] = useState<'' | 'search' | 'filter'>('');
   const now = useNow(30_000);
   const attempts = useMyAttempts(quizzes.data);
   const standings = useStandings(quizzes.data, attempts, now);
-  const mistakes = useCards('mistakes');
-  const shown = useMemo(() => quizzes.data.filter((q) => !filter || q.subjectId === filter).sort((a, b) => b.createdAt - a.createdAt), [quizzes.data, filter]);
+  const tab = (tabs.some(([k]) => k === params.get('f')) ? params.get('f') : 'available') as Tab;
+  const subject = params.get('subject') ?? '';
+  const view: ViewMode = params.get('view') === 'grid' ? 'grid' : 'rows';
+  const q = (params.get('q') ?? '').trim().toLowerCase();
+  const set = (key: string, value: string, off: string) => {
+    const next = new URLSearchParams(params);
+    if (value === off) next.delete(key); else next.set(key, value);
+    setParams(next, { replace: true });
+  };
+  const Go = lang === 'ar' ? ArrowLeft : ArrowRight;
 
-  // كل اختبار في قسم واحد فقط: ما أنهيتَه مكتمل، وما لم يُفتح قادم، وما عداه متاح.
-  const section = (q: Quiz): Exclude<Tab, 'mistakes'> => {
-    if (standings[q.id]?.finished.length) return 'done';
-    const w = windowState(q, now);
+  // كل اختبار في قسم واحد: ما أنهيتَه مكتمل، وما لم يُفتح قادم، وما عداه متاح.
+  const section = (x: Quiz): Exclude<Tab, 'all'> => {
+    if (standings[x.id]?.finished.length) return 'done';
+    const w = windowState(x, now);
     return w === 'soon' ? 'soon' : w === 'closed' ? 'done' : 'available';
   };
-  const groups = { available: shown.filter((q) => section(q) === 'available'), soon: shown.filter((q) => section(q) === 'soon'), done: shown.filter((q) => section(q) === 'done') };
-  const count = { ...{ available: groups.available.length, soon: groups.soon.length, done: groups.done.length }, mistakes: mistakes.data.length };
+  const scoped = useMemo(() => quizzes.data.filter((x) => (!subject || x.subjectId === subject) && (!q || x.title.toLowerCase().includes(q))).sort((a, b) => b.createdAt - a.createdAt), [quizzes.data, subject, q]);
+  const shown = scoped.filter((x) => tab === 'all' || section(x) === tab);
 
-  // لوحة الجانب: متوسط النتائج وآخرها، والمقررات الأضعف
-  const scored = shown.flatMap((q) => { const p = pctOf(standings[q.id]); return p === null ? [] : [{ q, p, at: standings[q.id]!.best!.at }]; }).sort((a, b) => a.at - b.at);
-  const average = scored.length ? Math.round(scored.reduce((n, x) => n + x.p, 0) / scored.length) : null;
-  const weak = useMemo(() => {
-    const by = new Map<string, number[]>();
-    for (const x of scored) by.set(x.q.subjectId, [...(by.get(x.q.subjectId) ?? []), x.p]);
-    return [...by].map(([id, list]) => ({ id, avg: Math.round(list.reduce((n, p) => n + p, 0) / list.length) })).filter((x) => x.avg < 70).sort((a, b) => a.avg - b.avg).slice(0, 3);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scored.map((x) => `${x.q.id}:${x.p}`).join()]);
-
-  const card = (q: Quiz, kind: Exclude<Tab, 'mistakes'>) => {
-    const s = standings[q.id];
-    const locked = kind === 'soon';
-    const total = allowed(q);
-    const p = pctOf(s);
-    const finishedClosed = kind === 'done' && !s?.finished.length;
-    const tone = locked ? 'is-locked' : kind === 'done' ? 'is-done' : q.mode === 'practice' ? 'is-practice' : 'is-exam';
-    const ends = kind === 'available' && q.closesAt ? when(q.closesAt, now, lang) : null;
-    const opens = locked && q.opensAt ? when(q.opensAt, now, lang) : null;
-    const type = quizTypeKey(q);
-    return (
-      <li key={q.id} className={`qz-card ${tone}`}>
-        <span className="qz-tile" aria-hidden="true"><NIcon name={locked ? 'lock' : 'quiz'} size={26} /></span>
-        <div className="qz-main">
-          <p className="qz-tags">
-            <span className={`tag qz-subj tone-${subjects.tone(q.subjectId)}`} dir="auto">{subjects.nameOf(q.subjectId)}</span>
-            {ends && <span className="tag qz-warn">{t('dQzEnds')} {ends.day}</span>}
-            {opens && <span className="tag qz-plain">{t('dQzOpens')} {opens.day} <bdi>{opens.time}</bdi></span>}
-            {type !== 'modeExam' && type !== 'timedTag' && <span className="tag qz-plain">{t(type)}</span>}
-            {kind === 'done' && s?.finished.length ? (p !== null ? <span className="tag qz-ok">{t('dQzGot')} · <bdi>{s.best!.earned}/{s.best!.total}</bdi></span> : <span className="tag qz-ok">{t('dQzSent')}</span>) : null}
-            {finishedClosed && <span className="tag qz-plain">{t('closedTag')}</span>}
-            {can('quizzes', q.subjectId) && <span className={`tag ${q.published ? 'done' : ''}`}>{t(q.published ? 'published' : 'draft')}</span>}
-          </p>
-          <h2 className="qz-title"><Link to={`/quizzes/${q.id}`} dir="auto">{q.title}</Link></h2>
-          <p className="qz-facts">
-            {q.kind !== 'pdf' && <span><bdi>{q.count ?? q.questions.length}</bdi> {t('questions')}</span>}
-            {Boolean(q.duration) && <span><bdi>{q.duration}</bdi> {t('minutes')}</span>}
-            <span>{total === 1 ? t('dQzOneTry') : <><bdi>{total}</bdi> {t('dQzTries')}</>}</span>
-            {Boolean(q.pass) && <span>{t('dQzPass')} <bdi>{q.pass}%</bdi></span>}
-          </p>
-        </div>
-        {!locked && !finishedClosed && (
-          <Link to={`/quizzes/${q.id}`} className={`btn qz-go${kind !== 'done' && q.mode !== 'practice' && !s?.running ? ' primary' : ''}`}>
-            {kind === 'done' ? t('dQzReview') : s?.running ? t('dQzResume') : q.mode === 'practice' ? t('dQzBegin') : t('startQuiz')}
-          </Link>
-        )}
-      </li>
-    );
+  const meta = (x: Quiz) => {
+    const kind = section(x);
+    const parts = [subjects.nameOf(x.subjectId)];
+    if (kind === 'soon' && x.opensAt) parts.push(dayOf(x.opensAt, now, lang));
+    else {
+      if (x.kind !== 'pdf') parts.push(`${x.count ?? x.questions.length} ${t('questions')}`);
+      if (x.duration) parts.push(`${x.duration} ${t('minutes')}`);
+    }
+    return parts;
   };
+  const tagOf = (x: Quiz): { cls: string; text: string } => {
+    const kind = section(x);
+    const s = standings[x.id];
+    if (kind === 'done') return s?.best && s.best.total ? { cls: 'green', text: `${Math.round((s.best.earned / s.best.total) * 100)}%` } : { cls: 'green', text: t('g2TagDone') };
+    if (kind === 'soon') return { cls: 'gray', text: t('g2TagSoon') };
+    return x.mode === 'practice' ? { cls: 'gray', text: t('g2TagPractice') } : { cls: 'cyan', text: t('g2TagOpen') };
+  };
+  const item = (x: Quiz) => ({ x, parts: meta(x), tag: tagOf(x), tint: x.mode === 'practice' ? 'is-practice' : '' });
 
-  const bars = scored.slice(-5);
   return (
-    <>
-      <PageHead title={t('quizzes')}><p>{t('dQzSub')}</p></PageHead>
-      <div className="qz-bar">
-        <nav className="tabline" aria-label={t('dQzViews')}>
-          {tabs.map((k) => <button key={k} type="button" aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>{t(tabKey[k])}{k !== 'mistakes' && <> · <bdi>{count[k]}</bdi></>}</button>)}
-        </nav>
-        <div className="qz-bar-tools">
-          <Select aria-label={t('subject')} value={filter} onChange={(e) => setParams(e.target.value ? { subject: e.target.value } : {}, { replace: true })}>
-            <option value="">{t('allSubjects')}</option>
-            {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
-          </Select>
-          {can('quizzes') && <button type="button" className="btn" onClick={() => setAdding(true)}><Plus size={18} aria-hidden />{t('dQzCreate')}</button>}
+    <div className="g2-page">
+      <PageHead title={t('quizzes')} sub={t('g2QuizSub')}>
+        {can('quizzes') && <button type="button" className="btn primary" onClick={() => setAdding(true)}><Plus size={18} aria-hidden />{t('dQzCreate')}</button>}
+      </PageHead>
+      <div className="g2-bar">
+        <div className="tabs g2-tabs" role="group" aria-label={t('dQzViews')}>
+          {tabs.map(([k, key]) => <button key={k} type="button" aria-pressed={tab === k} className={tab === k ? 'is-active' : ''} onClick={() => set('f', k, 'available')}>{t(key)}</button>)}
+        </div>
+        <div className="g2-bar-end">
+          <button type="button" className={`g2-icobtn${tools === 'search' || q ? ' is-on' : ''}`} aria-label={t('g2Search')} aria-expanded={tools === 'search'} onClick={() => setTools(tools === 'search' ? '' : 'search')}><NIcon name="search" size={18} aria-hidden /></button>
+          <button type="button" className={`g2-icobtn${tools === 'filter' || subject ? ' is-on' : ''}`} aria-label={t('g2Filter')} aria-expanded={tools === 'filter'} onClick={() => setTools(tools === 'filter' ? '' : 'filter')}><NIcon name="filter" size={18} aria-hidden /></button>
+          <ViewToggle value={view} onChange={(v) => set('view', v, 'rows')} />
         </div>
       </div>
-      <div className="qz-cols">
-        <div className="qz-list">
-          <Status loading={quizzes.loading} error={quizzes.error} />
-          {!quizzes.loading && !quizzes.error && tab !== 'mistakes' && (groups[tab].length
-            ? <ul className="qz-cards">{groups[tab].map((q) => card(q, tab))}</ul>
-            : <Empty title={t(emptyKey[tab])} />)}
-          {tab === 'mistakes' && (mistakes.loading || mistakes.error ? <Status loading={mistakes.loading} error={mistakes.error} />
-            : mistakes.data.length ? (
-              <section className="qz-mist">
-                <ul className="qz-cards">{mistakes.data.map((c) => (
-                  <li key={c.id} className="qz-card is-done">
-                    <span className="qz-tile" aria-hidden="true"><NIcon name="warning" size={26} /></span>
-                    <div className="qz-main"><h2 className="qz-title" dir="auto">{c.front.split('\n')[0]}</h2><p className="qz-facts" dir="auto">{c.back.split('\n')[0]}</p></div>
-                  </li>
-                ))}</ul>
-                <Link to="/cards/mistakes/review" className="btn primary">{t('dQzMistOpen')}</Link>
-              </section>
-            ) : <Empty title={t('dQzMistEmpty')}><span>{t('dQzMistHint')}</span></Empty>)}
-        </div>
-        <aside className="qz-side" aria-label={t('dQzAvgOf')}>
-          <section className="qz-avg mat pattern-dark">
-            <p className="qz-avg-label">{t('dQzAvgLabel')}</p>
-            <p className="qz-avg-num"><b dir="ltr"><bdi>{average === null ? '—' : `${average}%`}</bdi></b><span>{t('dQzAvgOf')}</span></p>
-            {bars.length ? (
-              <ol className="qz-bars" aria-hidden="true">{bars.map((x, i) => <li key={x.q.id} className={i === bars.length - 1 ? 'is-last' : ''} style={{ blockSize: `${Math.max(x.p, 6)}%` }} />)}</ol>
-            ) : <p className="qz-avg-empty">{t('dQzNoResults')}</p>}
-          </section>
-          <section className="qz-weak">
-            <h2>{t('dQzWeakTitle')}</h2>
-            {weak.length ? <ul>{weak.map((w) => (
-              <li key={w.id}>
-                <span className="qz-weak-ico" aria-hidden="true"><NIcon name="warning" size={22} /></span>
-                <span><strong dir="auto">{subjects.nameOf(w.id)}</strong><small>{t('dQzWeakAvg')} <bdi>{w.avg}%</bdi></small></span>
-              </li>
-            ))}</ul> : <p className="qz-weak-none">{t('dQzWeakNone')}</p>}
-            {weak.length > 0 && <AskAiButton small={false} label={t('dQzAskPlan')} about={t('quizzes')} suggestions={['aiStudyPlan', 'aiQuizMe', 'aiExplain']}
-              context={`مقررات متوسطي فيها منخفض: ${weak.map((w) => `${subjects.nameOf(w.id)} ${w.avg}%`).join('، ')}`} />}
-          </section>
-        </aside>
-      </div>
-      {adding && <QuizForm subjectId={filter} onClose={() => setAdding(false)} />}
-    </>
+      {tools === 'search' && <label className="search g2-tool"><NIcon name="search" size={18} aria-hidden /><input type="search" autoFocus value={params.get('q') ?? ''} placeholder={t('g2SearchPh')} aria-label={t('g2Search')} onChange={(e) => set('q', e.target.value, '')} /></label>}
+      {tools === 'filter' && <div className="g2-tool">
+        <Select aria-label={t('subject')} value={subject} onChange={(e) => set('subject', e.target.value, '')}>
+          <option value="">{t('allSubjects')}</option>
+          {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
+        </Select>
+      </div>}
+      <Status loading={quizzes.loading} error={quizzes.error} />
+      {!quizzes.loading && !quizzes.error && (shown.length ? (view === 'rows' ? (
+        <ul className="g2-qlist">{shown.map(item).map(({ x, parts, tag, tint }) => (
+          <li key={x.id}>
+            <Link to={`/quizzes/${x.id}`} className={`card g2-qrow ${tint}`}>
+              <span className="tile g2-qtile" aria-hidden="true"><NIcon name="file-text" size={20} /></span>
+              <span className="g2-qmain"><strong dir="auto">{x.title}</strong><span className="g2-qsub" dir="auto">{parts.map((p, i) => <span key={i}>{p}</span>)}</span></span>
+              <span className={`tag ${tag.cls}`}><bdi>{tag.text}</bdi></span>
+              <Go size={18} className="g2-go" aria-hidden />
+            </Link>
+          </li>
+        ))}</ul>
+      ) : (
+        <ul className="g2-qgrid">{shown.map(item).map(({ x, parts, tag, tint }) => (
+          <li key={x.id}>
+            <Link to={`/quizzes/${x.id}`} className={`card g2-qcard ${tint}`}>
+              <span className="tile g2-qtile" aria-hidden="true"><NIcon name="file-text" size={20} /></span>
+              <strong dir="auto">{x.title}</strong>
+              <span className="g2-qsub" dir="auto">{parts.map((p, i) => <span key={i}>{p}</span>)}</span>
+              <span className={`tag ${tag.cls}`}><bdi>{tag.text}</bdi></span>
+            </Link>
+          </li>
+        ))}</ul>
+      )) : <div className="card"><Empty title={t(q || subject ? 'noMatches' : emptyKey[tab])} /></div>)}
+      {adding && <QuizForm subjectId={subject} onClose={() => setAdding(false)} />}
+    </div>
   );
 }

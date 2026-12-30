@@ -971,6 +971,23 @@ const dict = {
   g1FilesSub: ['ملفات الدفعة مرتبة حسب النوع والمقرر.', 'Class files sorted by type and course.'], g1UploadFile: ['رفع ملف', 'Upload file'], g1Filter: ['تصفية', 'Filter'],
   g1SearchSub: ['ابحث في المحاضرات والملفات والأسئلة والملاحظات.', 'Search lectures, files, questions and notes.'], g1Results: ['النتائج', 'Results'], g1AskDesc: ['اطلب شرحًا للموضوع الذي تبحث عنه.', 'Ask for an explanation of what you are searching for.'], g1StartChat: ['بدء محادثة', 'Start a chat'],
   // g1keys:end
+  // g2keys:begin (الاختبارات والمذاكرة والتقويم)
+  g2QuizSub: ['اختبارات المقررات ومراجعة النتائج.', 'Course quizzes and your results.'], g2All: ['الكل', 'All'], g2Avail: ['المتاحة', 'Available'], g2Soon: ['القادمة', 'Upcoming'], g2Done: ['المكتملة', 'Completed'],
+  g2Search: ['بحث', 'Search'], g2Filter: ['تصفية', 'Filter'], g2SearchPh: ['ابحث بعنوان الاختبار', 'Search by quiz title'],
+  g2TagOpen: ['متاح', 'Open'], g2TagPractice: ['تدريب', 'Practice'], g2TagSoon: ['قادم', 'Soon'], g2TagDone: ['مكتمل', 'Done'],
+  g2DetailsCrumb: ['تفاصيل الاختبار', 'Quiz details'], g2RunCrumb: ['أداء الاختبار', 'Taking the quiz'], g2ResultCrumb: ['النتيجة', 'Result'], g2ResultTitle: ['نتيجة الاختبار', 'Quiz result'],
+  g2DownloadResult: ['تحميل النتيجة PDF', 'Download result PDF'], g2Overall: ['النسبة الإجمالية', 'Overall score'], g2CorrectCount: ['إجابات صحيحة', 'Correct answers'], g2WrongCount: ['إجابات خاطئة أو متروكة', 'Wrong or skipped'], g2Marks: ['الدرجة', 'Marks'],
+  g2QMap: ['خريطة الأسئلة', 'Question map'], g2TagOpenLong: ['متاح', 'Open'], g2StartQuiz: ['ابدأ الاختبار', 'Start the quiz'], g2DoQuiz: ['أداء الاختبار', 'Take the quiz'],
+  g2QuizQuestions: ['أسئلة الاختبار', 'Quiz questions'], g2AboutQuiz: ['عن الاختبار', 'About the quiz'], g2ExportAll: ['تصدير الاختبار كاملًا PDF', 'Export full quiz PDF'],
+  g2QuizData: ['بيانات الاختبار', 'Quiz details'], g2Duration: ['المدة', 'Duration'], g2QCount: ['عدد الأسئلة', 'Questions'], g2Type: ['النوع', 'Type'], g2Status: ['الحالة', 'Status'],
+  g2Min1: ['دقيقة', 'min'], g2Min3: ['دقائق', 'min'], g2Pomodoro: ['مؤقت بومودورو', 'Pomodoro timer'], g2FocusTime: ['وقت التركيز', 'Focus time'], g2BreakTime: ['وقت الاستراحة', 'Break time'],
+  g2StartSession: ['ابدأ الجلسة', 'Start session'], g2Reset: ['إعادة ضبط', 'Reset'], g2StudySub: ['جلسات التركيز وخطة الأسبوع.', 'Focus sessions and your week plan.'],
+  g2WeekHours: ['ساعات المذاكرة خلال الأسبوع', 'Study hours this week'], g2WeekPlan: ['خطة الأسبوع', 'Week plan'], g2ViewPlan: ['عرض الخطة', 'View plan'], g2GoalDone: ['إنجاز الهدف', 'Goal progress'], g2EditGoal: ['تعديل الهدف', 'Edit goal'],
+  g2RoomsCrumb: ['الغرف', 'Rooms'], g2NewRoom: ['إنشاء غرفة', 'Create a room'], g2RoomsCount: ['غرف', 'rooms'], g2SharedSession: ['الجلسة المشتركة', 'Shared session'], g2Connected: ['متصل', 'Connected'],
+  g2PauseTimer: ['إيقاف مؤقت', 'Stop timer'], g2LeaveRoom: ['مغادرة', 'Leave'],
+  g2Join: ['انضمام', 'Join'],
+  g2CalSub: ['محاضراتك ومواعيد الاختبارات والتسليم.', 'Your lectures, quiz dates and deadlines.'], g2AddEvent: ['إضافة حدث', 'Add event'], g2EventsOf: ['أحداث', 'Events of'],
+  // g2keys:end
 } as const;
 
 export type Key = keyof typeof dict;

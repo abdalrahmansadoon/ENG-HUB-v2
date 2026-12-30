@@ -82,6 +82,10 @@ function seed(): Record<string, Data> {
     mode: 'assignment', count: 1, total: 20, questions: [],
   };
   db['quizzes/q3/private/key'] = { answers: [''] };
+  // غرف مذاكرة تجريبية (مثال): واحدة بمؤقت جارٍ وأخرى منتظرة
+  db['studyRooms/r1'] = { name: 'مراجعة التفاضل والتكامل (مثال)', subjectId: 'calculus-1', createdBy: 'demo-mate', createdByName: 'زميل تجريبي', focusMin: 25, startedAt: now - 60_000, endsAt: now + 24 * 60_000, createdAt: now - 3_600_000 };
+  db['studyRooms/r1/people/demo-mate'] = { name: 'زميل تجريبي', joinedAt: now - 3_000_000 };
+  db['studyRooms/r2'] = { name: 'حل مسائل الميكانيكا (مثال)', subjectId: 'physics-1', createdBy: 'demo-mate', createdByName: 'زميل تجريبي', focusMin: 25, startedAt: null, endsAt: null, createdAt: now - 7_200_000 };
   // مذاكرة الطالب التجريبي: جلسات وأهداف وملاحظة وبطاقتان.
   const mine = (path: string, data: Data) => { db[`users/demo-student/${path}`] = data; };
   const session = (id: string, offset: number, subjectId: string, minutes: number, goal: string, extra: Data = {}) => mine(`sessions/${id}`, {

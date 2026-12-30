@@ -18,10 +18,10 @@ export function useOptions() {
   return (q: Question) => (typeOf(q) === 'truefalse' ? [t('isTrue'), t('isFalse')] : q.options);
 }
 
-/** حرف الخيار: أ ب ج د في العربية وA B C D في الإنجليزية. */
+/** حرف الخيار: A B C D. */
 export function useLetters() {
-  const { lang } = usePrefs();
-  const list = lang === 'ar' ? ['أ', 'ب', 'ج', 'د', 'هـ', 'و', 'ز', 'ح', 'ط', 'ي'] : ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
+  // حروف لاتينية في اللغتين كما في التصميم
+  const list = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'];
   return (i: number) => list[i] ?? String(i + 1);
 }
 
@@ -30,8 +30,8 @@ export function Prompt({ question, n }: { question: Question; n?: number }) {
   const { t } = usePrefs();
   return (
     <>
-      <div className="q-text">{n && <bdi className="q-num">{n}</bdi>}<RichText text={question.text} /></div>
-      {question.code && <pre className="code-block" dir="ltr" tabIndex={0} aria-label={t('code')}><code>{question.code}</code></pre>}
+      <div className="g2-qtext">{n && <bdi className="g2-qnum">{n}</bdi>}<RichText text={question.text} /></div>
+      {question.code && <pre className="g2-code" dir="ltr" tabIndex={0} aria-label={t('code')}><code>{question.code}</code></pre>}
       {question.imageUrl && <img src={question.imageUrl} alt={`${t('question')} ${n ?? 1}`} />}
     </>
   );
@@ -52,7 +52,7 @@ export function FileList({ files, slot, onRemove }: { files: Files; slot: number
   const mine = files.urls.flatMap((url, i) => (files.slots[i] === slot ? [{ url, i }] : []));
   if (!mine.length) return null;
   return (
-    <ul className="attach-list">{mine.map(({ url, i }) => (
+    <ul className="g2-files">{mine.map(({ url, i }) => (
       <li key={url}>
         <ViewLink url={url} name={files.names[i]}><FileText size={18} aria-hidden /><bdi>{files.names[i]}</bdi></ViewLink>
         {onRemove && <button type="button" className="icon-btn plain danger" aria-label={`${t('removeLink')}: ${files.names[i]}`} onClick={() => onRemove(dropFile(files, i))}><Trash2 size={16} aria-hidden /></button>}
@@ -77,12 +77,12 @@ export function AnswerInput({ question, slot, answer, onChange, disabled, files,
       <>
         {many && <p className="muted">{t('qtMulti')}</p>}
         {options.map((o, i) => (
-          <label key={i} className="answer">
+          <label key={i} className="g2-ans">
             <input type={many ? 'checkbox' : 'radio'} name={`q${slot}`} disabled={disabled} checked={many ? picked(answer, i) : answer === i}
               aria-label={spokenName(o)}
               onChange={() => onChange(many ? toggle(answer, i) : i)} />
-            <span className="opt-key" aria-hidden="true">{letter(i)}</span>
-            <span className="opt-text" dir="auto"><RichText inline text={o} /></span>
+            <span className="g2-key" aria-hidden="true">{letter(i)}</span>
+            <span className="g2-otext" dir="auto"><RichText inline text={o} /></span>
           </label>
         ))}
       </>
@@ -121,12 +121,12 @@ export function AnswerShow({ question, slot, answer, correct, files, own }: { qu
           const chosen = has(answer, i);
           const state = correct === undefined ? (chosen ? 'chosen' : '') : has(correct, i) ? 'right' : chosen ? 'wrong' : '';
           return (
-            <p key={i} className={`answer ${state}`}>
-              <span className="opt-key" aria-hidden="true">{state === 'right' ? <Check size={16} /> : state === 'wrong' ? <X size={16} /> : letter(i)}</span>
-              <span className="opt-text" dir="auto"><RichText inline text={o} /></span>
+            <p key={i} className={`g2-ans ${state}`}>
+              <span className="g2-key" aria-hidden="true">{state === 'right' ? <Check size={16} /> : state === 'wrong' ? <X size={16} /> : letter(i)}</span>
+              <span className="g2-otext" dir="auto"><RichText inline text={o} /></span>
               {state === 'right' && <span className="sr">{t('correct')}</span>}
               {state === 'wrong' && <span className="sr">{t('wrongAnswer')}</span>}
-              {chosen ? <span className="opt-label">{t(own ? 'dRsYour' : 'studentAnswer')}</span> : state === 'right' ? <span className="opt-label">{t('dRsRightLbl')}</span> : null}
+              {chosen ? <span className="g2-olabel">{t(own ? 'dRsYour' : 'studentAnswer')}</span> : state === 'right' ? <span className="g2-olabel">{t('dRsRightLbl')}</span> : null}
             </p>
           );
         })}
@@ -137,10 +137,10 @@ export function AnswerShow({ question, slot, answer, correct, files, own }: { qu
   const text = typeof answer === 'string' ? answer.trim() : '';
   return (
     <>
-      {text ? <div className="given"><span>{t(own ? 'yourAnswerText' : 'studentAnswer')}</span><p dir="auto">{text}</p></div>
+      {text ? <div className="g2-given"><span>{t(own ? 'yourAnswerText' : 'studentAnswer')}</span><p dir="auto">{text}</p></div>
         : !files.slots.includes(slot) && <p className="muted">{t(own ? 'noAnswerGiven' : 'noAnswerAdmin')}</p>}
       <FileList files={files} slot={slot} />
-      {correct !== undefined && String(correct).trim() !== '' && <div className="given right"><span>{t('correct')}</span><p dir="auto">{String(correct).split(/[\n|]/).filter(Boolean).join(' / ')}</p></div>}
+      {correct !== undefined && String(correct).trim() !== '' && <div className="g2-given right"><span>{t('correct')}</span><p dir="auto">{String(correct).split(/[\n|]/).filter(Boolean).join(' / ')}</p></div>}
     </>
   );
 }

@@ -1,4 +1,5 @@
-import { Target } from '../../ui/brandIcons';
+import { NIcon } from '../../ui/brandIcons';
+import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useDoc, useSession, useStore } from '../../data/context';
 import type { StudySession } from '../../data/types';
@@ -34,8 +35,8 @@ function GoalsForm({ current, onClose }: { current: Record<string, number>; onCl
   );
 }
 
-/** هدف المذاكرة الأسبوعي لكل مادة؛ يحتاج r12. */
-export default function WeeklyGoals({ sessions }: { sessions: StudySession[] }) {
+/** خطة الأسبوع: هدف المذاكرة الأسبوعي لكل مادة وتقدمه؛ يحتاج r12. compact في صفحة اليوم. */
+export default function WeeklyGoals({ sessions, compact }: { sessions: StudySession[]; compact?: boolean }) {
   const { t } = usePrefs();
   const { user, rules12 } = useSession();
   const subjects = useSubjects();
@@ -44,22 +45,20 @@ export default function WeeklyGoals({ sessions }: { sessions: StudySession[] }) 
   if (!rules12) return null;
   const goals = normalizeGoals(doc.data?.minutes);
   const rows = weekProgress(sessions, goals, today());
-  const reached = rows.filter((r) => r.done >= r.goal).length;
   return (
-    <section className="st-card st-goals">
-      <header>
-        <h2>{t('dStWeekGoals')}</h2>
-        {rows.length > 0 && <span className="tag st-count"><bdi>{reached}</bdi> {t('dStOf')} <bdi>{rows.length}</bdi></span>}
-      </header>
+    <section className="card g2-goals">
+      <div className="card-head"><h2><NIcon name="clipboard-check" size={20} className="ico" aria-hidden />{t('g2WeekPlan')}</h2>
+        {compact && <Link to="/study?tab=plan" className="text-btn">{t('g2ViewPlan')}</Link>}</div>
       {rows.length ? (
-        <ul>{rows.map((r) => (
-          <li key={r.subjectId} className={`tone-${subjects.tone(r.subjectId)}`}>
-            <p><span dir="auto">{subjects.nameOf(r.subjectId)} · <bdi>{hoursOf(r.goal)}</bdi> {t('dStHour')}</span><b><bdi>{hoursOf(r.done)}</bdi></b></p>
-            <div className="st-meter" role="progressbar" aria-label={subjects.nameOf(r.subjectId)} aria-valuemin={0} aria-valuemax={r.goal} aria-valuenow={Math.min(r.done, r.goal)}><i style={{ inlineSize: `${r.percent}%` }} /></div>
+        <ul className="g2-grows">{rows.map((r) => (
+          <li key={r.subjectId}>
+            <p className="g2-gtitle" dir="auto">{subjects.nameOf(r.subjectId)} · <bdi>{hoursOf(r.goal)}</bdi> {t('dStHour')}</p>
+            <p className="g2-gmeta"><span>{t('g2GoalDone')}</span><bdi>{r.percent}%</bdi></p>
+            <div className="progress" role="progressbar" aria-label={subjects.nameOf(r.subjectId)} aria-valuemin={0} aria-valuemax={r.goal} aria-valuenow={Math.min(r.done, r.goal)}><i style={{ inlineSize: `${r.percent}%` }} /></div>
           </li>
         ))}</ul>
       ) : <Empty title={t('noGoalsYet')}><span>{t('weekGoalsHint')}</span></Empty>}
-      <button type="button" className="text-btn" onClick={() => setEdit(true)}><Target size={18} aria-hidden />{t(rows.length ? 'editGoals' : 'setGoals')}</button>
+      <button type="button" className="text-btn g2-edit" onClick={() => setEdit(true)}><NIcon name="edit" size={16} aria-hidden />{t(rows.length ? 'g2EditGoal' : 'setGoals')}</button>
       {edit && <GoalsForm current={goals} onClose={() => setEdit(false)} />}
     </section>
   );

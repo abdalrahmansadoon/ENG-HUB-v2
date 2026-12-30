@@ -12,7 +12,7 @@ export default function PdfPanel({ url }: { url: string }) {
   const download = downloadUrl(url);
   if (!href) return null;
   return (
-    <section className="group">
+    <section className="card g2-pdfpanel">
       <div className="actions">
         <button type="button" className="btn primary" onClick={() => view({ url: href, name: t('openPdf') })}><Eye size={18} aria-hidden />{t('viewInApp')}</button>
         <a className="btn" href={href} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden />{t('openPdf')}</a>

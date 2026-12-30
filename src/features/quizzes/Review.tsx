@@ -17,14 +17,14 @@ import { usePrefs } from '../../ui/prefs';
 import RichText from '../notes/RichText';
 import { AnswerShow, noFiles, Prompt, useOptions } from './QuestionView';
 import { NIcon } from '../../ui/brandIcons';
-import { isAnswered } from '../../lib/quiz';
+import { isAnswered, picked, typeOf } from '../../lib/quiz';
 import { useSubjects } from '../useSubjects';
-import type { Head } from './StudentView';
+import { PageHead } from '../../ui/kit';
 
 export const stamp = (ms: number, lang: string) => `${formatShort(ms, lang)} ${formatTime(ms, lang)}`;
 export const filesOf = (a: Attempt) => ({ ...noFiles, urls: a.urls ?? [], names: a.names ?? [], slots: a.slots ?? [] });
 
-interface Props { quiz: Quiz; questions: Question[]; attempts: Attempt[]; answerKey: AnswerKey | null; onNew?(): void; left: number; moveFocus: { current: boolean }; onHead(h: Head | null): void }
+interface Props { quiz: Quiz; questions: Question[]; attempts: Attempt[]; answerKey: AnswerKey | null; onNew?(): void; left: number; moveFocus: { current: boolean } }
 
 /** عند وجود أخطاء: روابط المحاضرات المرتبطة بالاختبار لإعادة دراستها. */
 function Restudy({ quiz }: { quiz: Quiz }) {
@@ -33,22 +33,22 @@ function Restudy({ quiz }: { quiz: Quiz }) {
   const linked = items.data.filter((i) => quiz.itemIds?.includes(i.id));
   if (!linked.length) return null;
   return (
-    <section className="card pad" aria-label={t('restudy')}>
+    <section className="card g2-restudy" aria-label={t('restudy')}>
       <h2>{t('restudy')}</h2>
-      <p className="related">{linked.map((i) => <Link key={i.id} to={`/subjects/${i.subjectId}/items/${i.id}`} dir="auto"><BookOpen size={16} aria-hidden /> {i.title}</Link>)}</p>
+      <p className="g2-links">{linked.map((i) => <Link key={i.id} to={`/subjects/${i.subjectId}/items/${i.id}`} dir="auto"><BookOpen size={16} aria-hidden /> {i.title}</Link>)}</p>
     </section>
   );
 }
 
-/** نتيجة العضو ومراجعة إجاباته. */
-export default function Review({ quiz, questions, attempts, answerKey, onNew, left, moveFocus, onHead }: Props) {
+/** نتيجة العضو ومراجعة إجاباته (صفحة 23). */
+export default function Review({ quiz, questions, attempts, answerKey, onNew, left, moveFocus }: Props) {
   const { t, lang } = usePrefs();
-  const card = useRef<HTMLElement>(null);
+  const top = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!moveFocus.current) return;
     moveFocus.current = false;
-    card.current?.focus({ preventScroll: true });
-    card.current?.scrollIntoView({ block: 'nearest' });
+    top.current?.focus({ preventScroll: true });
+    top.current?.scrollIntoView({ block: 'nearest' });
   }, [moveFocus]);
   const results = attempts.map((a) => resultOf(quiz, questions, a, answerKey));
   const best = bestOf(results.flatMap((r, i) => (r ? [{ ...r, i }] : [])));
@@ -66,10 +66,14 @@ export default function Review({ quiz, questions, attempts, answerKey, onNew, le
   const decks = useDecks();
   const cards = useCards();
   const optionsOf = useOptions();
+  const subjects = useSubjects();
   // أخطاء هذه المحاولة التي لم تُحفظ بطاقاتها بعد
   const mistakes = answerKey && rules3 ? mistakeCards(quiz.id, questions, graded.marks, answerKey, optionsOf).filter((m) => !cards.data.some((c) => c.id === m.id)) : [];
   // الإجابة كنص: رقم الخيار يصير نصه، والمكتوب كما هو
-  const shown = (q: Question, a: Answer | undefined) => (typeof a === 'number' ? optionsOf(q)[a] ?? String(a) : String(a ?? ''));
+  const shown = (q: Question, a: Answer | undefined) => {
+    if (typeOf(q) === 'multi' && typeof a === 'number') return optionsOf(q).filter((_, k) => picked(a, k)).join('، ');
+    return typeof a === 'number' ? (a < 0 ? '' : optionsOf(q)[a] ?? String(a)) : String(a ?? '').split(/[\n|]/).filter(Boolean).join(' / ');
+  };
   const wrong = answerKey ? mistakeCards(quiz.id, questions, graded.marks, answerKey, optionsOf).length : 0;
   const saveMistakes = async () => {
     const entries: [string, Record<string, unknown>][] = [];
@@ -82,7 +86,6 @@ export default function Review({ quiz, questions, attempts, answerKey, onNew, le
   };
   const waiting = questions.length && answerKey ? 'pendingGrade' : reveal === 'submit' && quiz.kind === 'mcq' ? 'pendingGrade' : 'scoreLater';
 
-  const subjects = useSubjects();
   // حالة كل سؤال: صحيح، خاطئ، متروك، جزئي، أو غير معروفة قبل التصحيح
   type St = 'right' | 'wrong' | 'skip' | 'part' | 'none';
   const status = (q: Question, n: number): St => {
@@ -98,106 +101,85 @@ export default function Review({ quiz, questions, attempts, answerKey, onNew, le
   const nWrong = sts.filter((x) => x === 'wrong' || x === 'part').length;
   const nSkip = sts.filter((x) => x === 'skip').length;
   const [filter, setFilter] = useState<'all' | 'wrong' | 'skip'>('all');
-  const took = attempt.startedAt && attempt.submittedAt ? Math.max(1, Math.round((attempt.submittedAt - attempt.startedAt) / 60_000)) : 0;
   const pct = result && result.total ? Math.round((result.earned / result.total) * 100) : null;
-  // الأداء حسب الموضوع: أول وسم لكل سؤال
-  const topics = new Map<string, { got: number; of: number }>();
-  questions.forEach((q, n) => {
-    const tag = q.tags?.[0]; const m = graded.marks[n];
-    if (!tag || m === null || !known) return;
-    const cur = topics.get(tag) ?? { got: 0, of: 0 };
-    topics.set(tag, { got: cur.got + m, of: cur.of + marksOf(q) });
-  });
-  const subline = [subjects.nameOf(quiz.subjectId), attempt.submittedAt ? `${t('dRsSent')} ${stamp(attempt.submittedAt, lang)}` : t('expiredAttempt'), took ? `${t('dRsTook')} ${took} ${t('dRsMin')}` : ''].filter(Boolean).join(' · ');
-  useEffect(() => { onHead({ title: `${t('dRsOf')} ${quiz.title}`, sub: subline }); return () => onHead(null); }, [onHead, quiz.title, subline, t]);
-  const mine = questions.map((q, n) => ({ q, n, st: sts[n] })).filter(({ st }) => filter === 'all' || (filter === 'wrong' ? st === 'wrong' || st === 'part' : st === 'skip'));
-  const R = 64, C = 2 * Math.PI * R;
+  const rows = questions.map((q, n) => ({ q, n, st: sts[n] })).filter(({ st }) => filter === 'all' || (filter === 'wrong' ? st === 'wrong' || st === 'part' : st === 'skip'));
   const ctx = (q: Question, n: number) => joinContext([
     `سؤال من اختبار: ${quiz.title}`, q.text, q.code && `الكود:\n${q.code}`,
     optionsOf(q).length > 0 && `الخيارات:\n${optionsOf(q).map((o, k) => `${k + 1}. ${o}`).join('\n')}`,
     `إجابة الطالب: ${shown(q, attempt.answers[n])}`, answerKey && `الإجابة الصحيحة: ${shown(q, answerKey.answers[n])}`,
     answerKey?.explanations?.[n] && `شرح المعلم: ${answerKey.explanations[n]}`]);
   const wrongList = questions.flatMap((q, n) => (sts[n] === 'wrong' || sts[n] === 'part' || sts[n] === 'skip' ? [ctx(q, n)] : []));
+  const mark = { right: ['check', 'green', 'dRsRight'], part: ['edit', 'amber', 'dRsWrong'], wrong: ['edit', 'amber', 'dRsWrong'], skip: ['minus', 'gray', 'dRsSkipped'], none: ['clock', 'gray', 'dRsPendingTag'] } as const;
+  const tagCls = { right: 'green', part: 'amber', wrong: 'red', skip: 'gray', none: 'gray' } as const;
 
   return (
-    <div className="qz-res">
-      {attempts.length > 1 && <div className="attempt-tabs" role="group" aria-label={t('attemptList')}>
-        {attempts.map((a, n) => (
-          <button key={a.id} type="button" aria-pressed={n === i} onClick={() => setChosen(n)}>
-            <span>{t('attemptNo')} <bdi>{n + 1}</bdi></span>
-            <strong>{results[n] ? <bdi>{results[n]!.earned} / {results[n]!.total}</bdi> : '–'}</strong>
-          </button>
-        ))}
-      </div>}
-      <div className="qz-res-cols">
-        <div className="qz-res-main">
-          <section ref={card} tabIndex={-1} className="qz-hero mat pattern-dark" aria-label={t('yourScore')}>
-            {result && pct !== null ? (
-              <>
-                <div className="qz-ring" role="img" aria-label={`${t('yourScore')}: ${pct}%`}>
-                  <svg viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r={R} className="bg" /><circle cx="80" cy="80" r={R} className="fg" strokeDasharray={`${(pct / 100) * C} ${C}`} transform="rotate(-90 80 80)" /></svg>
-                  <b dir="ltr"><bdi>{pct}%</bdi></b>
-                </div>
-                <div className="qz-hero-txt">
-                  {pass !== null && <span className={`tag ${pass ? 'qz-ok' : 'qz-bad'}`}>{t(pass ? 'passedTag' : 'failedTag')}</span>}
-                  <h2>{known ? <><bdi>{nRight}</bdi> {t('of')} <bdi>{questions.length}</bdi> {t('dRsCorrectAns')}</> : <><bdi>{result.earned}</bdi> {t('of')} <bdi>{result.total}</bdi></>}</h2>
-                  <p>{[quiz.pass ? `${t('dRsNeed')} ${quiz.pass}%` : '', known && nWrong + nSkip ? `${nWrong + nSkip} ${t('dRsWrong')}/${t('dRsSkipped')}` : '', attempt.leaves ? `${t('leftPage')}: ${attempt.leaves}` : ''].filter(Boolean).join(' · ')}</p>
-                  <div className="qz-hero-go">
-                    {answerKey && wrongList.length > 0 && <AskAiButton small={false} label={t('dRsExplain')} about={quiz.title} suggestions={['aiWhy', 'aiExplain', 'aiSteps']} context={`أخطائي في اختبار ${quiz.title}:\n\n${wrongList.slice(0, 6).join('\n\n---\n\n')}`} />}
-                    {onNew && <button type="button" className="btn qz-ghost" onClick={onNew}>{t('dRsRetry')} (<bdi>{left}</bdi>)</button>}
-                  </div>
-                </div>
-              </>
-            ) : <div className="qz-hero-txt"><h2>{t(waiting)}</h2>{onNew && <div className="qz-hero-go"><button type="button" className="btn qz-ghost" onClick={onNew}>{t('dRsRetry')} (<bdi>{left}</bdi>)</button></div>}</div>}
-          </section>
-          {attempt.grade && (attempt.grade.note || grader.data) && <section className="card pad qz-note">
-            {attempt.grade.note && <div className="given"><span>{t('graderNote')}</span><p dir="auto">{attempt.grade.note}</p></div>}
-            <p className="muted">{grader.data && <>{t('gradedBy')} <bdi>{grader.data.name}</bdi></>} {attempt.gradedAt ? stamp(attempt.gradedAt, lang) : ''}</p>
-          </section>}
-          {wrong > 0 && <Restudy quiz={quiz} />}
-          {mistakes.length > 0 && rules3 && <button type="button" className="btn tonal qz-save" onClick={() => void saveMistakes()}><BookmarkPlus size={18} aria-hidden />{t('saveMistakes')} (<bdi>{mistakes.length}</bdi>)</button>}
-          {!answerKey && quiz.kind === 'mcq' && reveal !== 'submit' && <p className="muted">{t(reveal === 'end' ? 'answersLater' : 'answersHidden')}</p>}
-          <section className="qz-rev" aria-label={t('dRsReview')}>
-            <header>
-              <h2>{t('dRsReview')}</h2>
-              {known && <div className="qz-pills" role="group" aria-label={t('dRsReview')}>
-                <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{t('dRsAll')}</button>
-                <button type="button" aria-pressed={filter === 'wrong'} onClick={() => setFilter('wrong')}>{t('dRsWrong')} · <bdi>{nWrong}</bdi></button>
-                <button type="button" aria-pressed={filter === 'skip'} onClick={() => setFilter('skip')}>{t('dRsSkipped')} · <bdi>{nSkip}</bdi></button>
-              </div>}
-            </header>
-            {mine.length ? mine.map(({ q, n, st }) => (
-              <article key={n} className={`qz-rq is-${st}`}>
-                <div className="qz-rq-head">
-                  <span className={`tag qz-st-${st}`}>{t('dRsQ')} <bdi>{n + 1}</bdi>{st === 'right' ? ` · ${t('dRsRight')}` : st === 'wrong' || st === 'part' ? ` · ${t('dRsWrong')}` : st === 'skip' ? ` · ${t('dRsSkipped')}` : ''}</span>
-                  {q.tags?.[0] && <span className="tag qz-plain" dir="auto">{q.tags[0]}</span>}
-                </div>
-                <Prompt question={q} n={undefined} />
-                <AnswerShow own question={q} slot={n} answer={attempt.answers[n] ?? blankAnswer(q)} correct={answerKey?.answers[n]} files={filesOf(attempt)} />
-                {(answerKey || attempt.grade) && <p className="q-mark">{graded.marks[n] === null ? t('dRsPendingTag') : <>{t('mark')}: <bdi>{graded.marks[n]} / {marksOf(q)}</bdi></>}</p>}
-                {answerKey?.explanations?.[n] && <div className="qz-expl"><NIcon name="lightbulb" size={20} aria-hidden /><RichText text={answerKey.explanations[n]} /></div>}
-                {answerKey && <AskAiButton suggestions={['aiWhy', 'aiExplain', 'aiSteps']} context={ctx(q, n)} />}
-              </article>
-            )) : <p className="muted">{t('dRsNoItems')}</p>}
-          </section>
+    <div className="g2-page g2-result">
+      <PageHead title={t('g2ResultTitle')} sub={`${quiz.title} · ${subjects.nameOf(quiz.subjectId)}`} crumb={[t('quizzes'), t('g2ResultCrumb')]}>
+        <button type="button" className="btn primary" onClick={() => window.print()}><NIcon name="download" size={18} aria-hidden />{t('g2DownloadResult')}</button>
+      </PageHead>
+      <div ref={top} tabIndex={-1} aria-label={t('yourScore')}>
+        {attempts.length > 1 && <div className="tabs g2-attempts" role="group" aria-label={t('attemptList')}>
+          {attempts.map((a, n) => (
+            <button key={a.id} type="button" aria-pressed={n === i} className={n === i ? 'is-active' : ''} onClick={() => setChosen(n)}>
+              {t('attemptNo')} <bdi>{n + 1}</bdi>{results[n] ? <> · <bdi>{results[n]!.earned}/{results[n]!.total}</bdi></> : null}
+            </button>
+          ))}
+        </div>}
+        {result && pct !== null ? (
+          <div className="g2-stats">
+            <div className="card g2-stat"><span className="tile cyan" aria-hidden="true"><NIcon name="chart-bar" size={20} /></span><span><b dir="ltr"><bdi>{pct}%</bdi></b><small>{t('g2Overall')}</small></span></div>
+            <div className="card g2-stat"><span className="tile green" aria-hidden="true"><NIcon name="check" size={20} /></span><span><b dir="ltr"><bdi>{known ? `${nRight}/${questions.length}` : `${result.earned}/${result.total}`}</bdi></b><small>{t(known ? 'g2CorrectCount' : 'g2Marks')}</small></span></div>
+            <div className="card g2-stat"><span className="tile amber" aria-hidden="true"><NIcon name="file-text" size={20} /></span><span><b><bdi>{known ? nWrong + nSkip : attempt.leaves ?? 0}</bdi></b><small>{t(known ? 'g2WrongCount' : 'leftPage')}</small></span></div>
+          </div>
+        ) : <div className="card g2-wait"><p>{t(waiting)}</p></div>}
+        <div className="g2-actions">
+          {pass !== null && <span className={`tag ${pass ? 'green' : 'red'}`}>{t(pass ? 'passedTag' : 'failedTag')}{quiz.pass ? <> · <bdi>{quiz.pass}%</bdi></> : null}</span>}
+          {answerKey && wrongList.length > 0 && <AskAiButton small={false} label={t('dRsExplain')} about={quiz.title} suggestions={['aiWhy', 'aiExplain', 'aiSteps']} context={`أخطائي في اختبار ${quiz.title}:\n\n${wrongList.slice(0, 6).join('\n\n---\n\n')}`} />}
+          {mistakes.length > 0 && rules3 && <button type="button" className="btn tonal" onClick={() => void saveMistakes()}><BookmarkPlus size={18} aria-hidden />{t('saveMistakes')} (<bdi>{mistakes.length}</bdi>)</button>}
+          {onNew && <button type="button" className="btn" onClick={onNew}>{t('dRsRetry')} (<bdi>{left}</bdi>)</button>}
         </div>
-        {known && <aside className="qz-res-side">
-          <section className="qz-box">
-            <h2>{t('dRsDist')}</h2>
-            <ul className="qz-dist">
-              <li className="r"><span className="ic"><NIcon name="check" size={20} aria-hidden /></span><span>{t('dRsRight')}</span><b><bdi>{nRight}</bdi></b></li>
-              <li className="w"><span className="ic"><NIcon name="close" size={20} aria-hidden /></span><span>{t('dRsWrong')}</span><b><bdi>{nWrong}</bdi></b></li>
-              <li className="s"><span className="ic"><NIcon name="minus" size={20} aria-hidden /></span><span>{t('dRsSkipped')}</span><b><bdi>{nSkip}</bdi></b></li>
-            </ul>
-          </section>
-          {topics.size > 0 && <section className="qz-box">
-            <h2>{t('dRsByTopic')}</h2>
-            <ul className="qz-topics">{[...topics].map(([tag, v]) => { const p = v.of ? Math.round((v.got / v.of) * 100) : 0; return (
-              <li key={tag} className={p >= 80 ? 'hi' : p >= 60 ? 'mid' : 'lo'}><p><span dir="auto">{tag}</span><b><bdi>{p}%</bdi></b></p><span className="bar" aria-hidden="true"><i style={{ inlineSize: `${p}%` }} /></span></li>
-            ); })}</ul>
-          </section>}
-        </aside>}
       </div>
+      {attempt.grade && (attempt.grade.note || grader.data) && <section className="card g2-note">
+        {attempt.grade.note && <><h2>{t('graderNote')}</h2><p dir="auto">{attempt.grade.note}</p></>}
+        <p className="muted">{grader.data && <>{t('gradedBy')} <bdi>{grader.data.name}</bdi></>} {attempt.gradedAt ? stamp(attempt.gradedAt, lang) : ''}</p>
+      </section>}
+      {wrong > 0 && <Restudy quiz={quiz} />}
+      {!answerKey && quiz.kind === 'mcq' && reveal !== 'submit' && <p className="notice">{t(reveal === 'end' ? 'answersLater' : 'answersHidden')}</p>}
+      <section className="card g2-review" aria-label={t('dRsReview')}>
+        <div className="card-head">
+          <h2><NIcon name="file-text" size={20} className="ico" aria-hidden />{t('dRsReview')}</h2>
+          {known && <div className="tabs g2-pills" role="group" aria-label={t('dRsReview')}>
+            <button type="button" aria-pressed={filter === 'all'} className={filter === 'all' ? 'is-active' : ''} onClick={() => setFilter('all')}>{t('dRsAll')}</button>
+            <button type="button" aria-pressed={filter === 'wrong'} className={filter === 'wrong' ? 'is-active' : ''} onClick={() => setFilter('wrong')}>{t('dRsWrong')} · <bdi>{nWrong}</bdi></button>
+            <button type="button" aria-pressed={filter === 'skip'} className={filter === 'skip' ? 'is-active' : ''} onClick={() => setFilter('skip')}>{t('dRsSkipped')} · <bdi>{nSkip}</bdi></button>
+          </div>}
+        </div>
+        {rows.length ? <ul className="list g2-rlist">{rows.map(({ q, n, st }) => {
+          const [icon, tone] = mark[st];
+          const mine = shown(q, attempt.answers[n]);
+          return (
+            <li key={n}>
+              <details className={`g2-rrow is-${st}`}>
+                <summary>
+                  <span className={`tile ${tone}`} aria-hidden="true"><NIcon name={icon} size={20} /></span>
+                  <span className="row-main">
+                    <span className="row-title g2-rq" dir="auto"><RichText inline text={q.text} /></span>
+                    <span className="row-sub" dir="auto">{t('dRsYour')}: {mine ? <RichText inline text={mine} /> : '—'}{answerKey && st !== 'right' && <> · {t('dRsRightLbl')}: <RichText inline text={shown(q, answerKey.answers[n])} /></>}</span>
+                  </span>
+                  <span className={`tag ${tagCls[st]}`}>{t(mark[st][2])}</span>
+                </summary>
+                <div className="g2-rbody">
+                  <Prompt question={q} n={undefined} />
+                  <AnswerShow own question={q} slot={n} answer={attempt.answers[n] ?? blankAnswer(q)} correct={answerKey?.answers[n]} files={filesOf(attempt)} />
+                  {(answerKey || attempt.grade) && <p className="muted">{graded.marks[n] === null ? t('dRsPendingTag') : <>{t('mark')}: <bdi>{graded.marks[n]} / {marksOf(q)}</bdi></>}</p>}
+                  {answerKey?.explanations?.[n] && <div className="notice g2-expl"><NIcon name="lightbulb" size={18} aria-hidden /><RichText text={answerKey.explanations[n]} /></div>}
+                  {answerKey && <AskAiButton suggestions={['aiWhy', 'aiExplain', 'aiSteps']} context={ctx(q, n)} />}
+                </div>
+              </details>
+            </li>
+          );
+        })}</ul> : <p className="muted">{t('dRsNoItems')}</p>}
+      </section>
     </div>
   );
 }

@@ -1,10 +1,9 @@
-import { Plus, Users } from '../../ui/brandIcons';
+import { NIcon, Plus } from '../../ui/brandIcons';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
 import { useCollection, useSession, useStore } from '../../data/context';
 import { NOW } from '../../data/store';
 import { useFeedback } from '../../ui/feedback';
-import { Dialog, Empty, Field, Form, Select, Status } from '../../ui/kit';
+import { Dialog, Empty, Field, Form, PageHead, Select, Status } from '../../ui/kit';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 import { setActiveRoom, useActiveRoom } from './activeRoom';
@@ -52,53 +51,46 @@ function RoomItem({ room, active, onJoin }: { room: Room; active: boolean; onJoi
   const subjects = useSubjects();
   const running = room.endsAt !== null && room.endsAt > Date.now();
   return (
-    <li className={`rm-item${active ? ' is-active' : ''}`}>
-      <span className="rm-ico" aria-hidden="true"><Users size={22} /></span>
-      <span className="rm-item-main">
-        <strong dir="auto">{room.name}</strong>
-        <span dir="auto">{subjects.nameOf(room.subjectId)} · {room.createdByName}{running ? ` · ${t('dRmFocusNow')}` : ''}</span>
+    <li className={`row g2-room${active ? ' is-active' : ''}`}>
+      <span className={`tile${running ? ' cyan' : ''}`} aria-hidden="true"><NIcon name="users" size={20} /></span>
+      <span className="row-main">
+        <span className="row-title" dir="auto">{room.name}</span>
+        <span className="row-sub" dir="auto">{subjects.nameOf(room.subjectId)} · {room.createdByName}{running ? ` · ${t('dRmFocusNow')}` : ''}</span>
       </span>
-      {active ? <span className="tag st-here">{t('dStHere')}</span> : <button type="button" className="btn primary small" onClick={() => onJoin(room.id)}>{t('dStJoin')}</button>}
+      {active ? <span className="tag green">{t('dStHere')}</span> : <button type="button" className={`btn small${running ? ' primary' : ''}`} onClick={() => onJoin(room.id)}>{t('g2Join')}</button>}
     </li>
   );
 }
 
-/** بطاقة الغرف الصغيرة في جانب «اليوم». */
-export default function StudyRooms() {
-  const { t } = usePrefs();
-  const navigate = useNavigate();
-  const rooms = useLiveRooms();
-  const current = useActiveRoom();
-  if (!rooms.enabled) return null;
-  const join = (id: string) => { setActiveRoom(id); navigate('/study?tab=rooms'); };
-  return (
-    <section className="st-card st-rooms">
-      <header><h2>{t('dRmTitle')}</h2><Link to="/study?tab=rooms" className="text-btn">{t('dStAllRooms')}</Link></header>
-      {rooms.loading || rooms.error ? <Status loading={rooms.loading} error={rooms.error} />
-        : rooms.data.length ? <ul>{rooms.data.slice(0, 3).map((x) => <RoomItem key={x.id} room={x} active={x.id === current} onJoin={join} />)}</ul>
-        : <p className="muted">{t('dStNoRooms')}</p>}
-    </section>
-  );
-}
-
-/** تبويب الغرف (صفحة 17): القائمة، الغرفة المنضم إليها، وأعضاؤها. */
+/** صفحة غرف المذاكرة (25): الغرف المتاحة، وإن انضممتَ فالجلسة المشتركة والأعضاء. */
 export function RoomsTab() {
   const { t } = usePrefs();
   const rooms = useLiveRooms();
   const current = useActiveRoom();
   const [making, setMaking] = useState(false);
-  if (!rooms.enabled) return <Empty title={t('noRooms')} />;
+  const head = (
+    <PageHead title={t('dRmTitle')} sub={t('dRmSub')} crumb={[t('study'), t('g2RoomsCrumb')]}>
+      {rooms.enabled && <button type="button" className="btn primary" onClick={() => setMaking(true)}><Plus size={18} aria-hidden />{t("g2NewRoom")}</button>}
+    </PageHead>
+  );
+  if (!rooms.enabled) return <div className="g2-page">{head}<div className="card"><Empty title={t('noRooms')} /></div></div>;
   const active = current && rooms.data.some((x) => x.id === current) ? current : null;
   return (
-    <div className={`rm-cols${active ? '' : ' is-solo'}`}>
-      <section className="rm-list" aria-label={t('dRmList')}>
-        <h2>{t('dRmList')}</h2>
-        {rooms.loading || rooms.error ? <Status loading={rooms.loading} error={rooms.error} />
-          : rooms.data.length ? <ul>{rooms.data.map((x) => <RoomItem key={x.id} room={x} active={x.id === active} onJoin={setActiveRoom} />)}</ul>
-          : <Empty title={t('noRooms')}><span>{t('noRoomsHint')}</span></Empty>}
-        <button type="button" className="btn rm-create" onClick={() => setMaking(true)}><Plus size={18} aria-hidden />{t('dRmCreate')}</button>
-      </section>
-      {active ? <RoomPage key={active} id={active} /> : !rooms.loading && rooms.data.length > 0 && <p className="rm-pick">{t('dRmPick')}</p>}
+    <div className="g2-page g2-rooms">
+      {head}
+      <div className={`g2-cols${active ? '' : ' is-single'}`}>
+        <section className="card g2-rlist" aria-label={t('dRmList')}>
+          <div className="card-head">
+            <h2><NIcon name="users" size={20} className="ico" aria-hidden />{t('dRmList')}</h2>
+            {rooms.data.length > 0 && <span className="tag gray"><bdi>{rooms.data.length}</bdi> {t('g2RoomsCount')}</span>}
+          </div>
+          {rooms.loading || rooms.error ? <Status loading={rooms.loading} error={rooms.error} />
+            : rooms.data.length ? <ul className="list">{rooms.data.map((x) => <RoomItem key={x.id} room={x} active={x.id === active} onJoin={setActiveRoom} />)}</ul>
+            : <Empty title={t('noRooms')}><span>{t('noRoomsHint')}</span></Empty>}
+          {!active && !rooms.loading && rooms.data.length > 0 && <p className="muted g2-pick">{t('dRmPick')}</p>}
+        </section>
+        {active && <div className="g2-stack"><RoomPage key={active} id={active} /></div>}
+      </div>
       {making && <NewRoom onClose={() => setMaking(false)} onMade={setActiveRoom} />}
     </div>
   );

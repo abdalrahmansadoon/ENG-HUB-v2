@@ -1,17 +1,17 @@
 import { ArrowLeft, ArrowRight, NIcon } from '../../ui/brandIcons';
 import { Link } from 'react-router-dom';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useSession, useStore } from '../../data/context';
 import { NOW, type Data } from '../../data/store';
 import type { Answer, Attempt, Question, Quiz } from '../../data/types';
 import { errorKey } from '../../lib/i18n';
 import { countdown, deadlineOf, fitAnswer, isAnswered, shuffledOrder } from '../../lib/quiz';
 import { useFeedback } from '../../ui/feedback';
-import { Dialog } from '../../ui/kit';
+import { Dialog, PageHead } from '../../ui/kit';
+import { useSubjects } from '../useSubjects';
 import { usePrefs } from '../../ui/prefs';
 import { AnswerInput, noFiles, Prompt, typeKeys, type Files } from './QuestionView';
 import { typeOf, marksOf } from '../../lib/quiz';
-import type { Head } from './StudentView';
 
 interface Work extends Files { answers: Answer[]; leaves: number }
 interface Props {
@@ -25,7 +25,8 @@ interface Props {
   /** يسجل وقت الإرسال لتقدير فرق ساعة الجهاز */
   onWrite(): void;
   moveFocus: { current: boolean };
-  onHead(h: Head | null): void;
+  /** محتوى يسبق السؤال (ملف PDF) */
+  top?: ReactNode;
 }
 
 const read = (key: string): (Work & { synced?: boolean }) | null => { try { return JSON.parse(localStorage.getItem(key) ?? 'null'); } catch { return null; } };
@@ -37,7 +38,7 @@ const draftOf = (path: string) => `enghub.draft.quiz:${path}`;
 export const clearDraft = (path: string) => write(draftOf(path), null);
 
 /** حل الاختبار: سؤال في كل مرة، وحفظ تلقائي على الجهاز، وعلى الخادم للمحاولة المؤقتة. */
-export default function Runner({ quiz, questions, path, n, attempt, now, onSaving, onSent, onWrite, moveFocus, onHead }: Props) {
+export default function Runner({ quiz, questions, path, n, attempt, now, onSaving, onSent, onWrite, moveFocus, top }: Props) {
   const store = useStore();
   const { user, name, rules5 } = useSession();
   const { t, lang } = usePrefs();
@@ -65,7 +66,6 @@ export default function Runner({ quiz, questions, path, n, attempt, now, onSavin
   const flagKey = `${draftKey}:flags`;
   const [flags, setFlags] = useState<number[]>(() => { try { const v = JSON.parse(localStorage.getItem(flagKey) ?? '[]'); return Array.isArray(v) ? v.filter((n) => Number.isInteger(n)) : []; } catch { return []; } });
   const flip = (i: number) => setFlags((old) => { const next = old.includes(i) ? old.filter((n) => n !== i) : [...old, i]; write(flagKey, next.length ? next as unknown as object : null); return next; });
-  useEffect(() => { onHead({ exit: true }); return () => onHead(null); }, [onHead]);
   useEffect(() => {
     if (!moveFocus.current) return;
     moveFocus.current = false;
@@ -159,70 +159,63 @@ export default function Runner({ quiz, questions, path, n, attempt, now, onSavin
 
   const last = at === questions.length - 1;
   const marks = marksOf(question);
-  const ratio = timed && quiz.duration ? Math.max(0, Math.min(1, remaining / (quiz.duration * 60_000))) : 1;
+  const subjects = useSubjects();
   const submitBtn = (cls: string) => (
-    <button type="button" className={`btn ${cls}`} disabled={busy || uploads > 0} aria-busy={busy} onClick={ask}>{t(single ? (quiz.kind === 'pdf' ? 'sendForReview' : 'submit') : 'dRqFinish')}</button>
+    <button type="button" className={`btn ${cls}`} disabled={busy || uploads > 0} aria-busy={busy} onClick={ask}><NIcon name="check" size={18} aria-hidden />{t(single ? (quiz.kind === 'pdf' ? 'sendForReview' : 'submit') : 'dRqFinish')}</button>
   );
   return (
-    <section className={`runner qz-run ${single ? 'single' : ''}`} aria-label={quiz.title}>
+    <div className="g2-page g2-run">
+      <PageHead title={quiz.title} sub={subjects.nameOf(quiz.subjectId)} crumb={[t('quizzes'), t('g2RunCrumb')]}>
+        <Link to="/quizzes" className="btn"><NIcon name="download" size={18} aria-hidden />{t('dRqSaveExit')}</Link>
+      </PageHead>
       <p className="sr" aria-live="assertive">{announce}</p>
       {over && <p className="notice">{t('timeUp')}</p>}
-      <div className="qz-phone-top m-only">
-        {attempt ? <span className={`qz-chip ${remaining <= 60_000 ? 'low' : ''}`}><span className="sr">{t('timerLeft')}</span><bdi dir="ltr">{countdown(remaining)}</bdi></span> : <span />}
-        <Link to="/quizzes" className="qz-exit"><NIcon name="close" size={20} aria-hidden />{t('dRqExit')}</Link>
-      </div>
-      <div className="runner-body">
-        {(!single || attempt) && <aside className="q-side qz-side-run">
-          {attempt ? (
-            <div className="qz-time mat pattern-dark">
-              <p className="qz-time-l">{t('dRqTimeLeft')}</p>
-              <p className={`qz-clock ${remaining <= 60_000 ? 'low' : ''}`}><span className="sr">{t('timerLeft')}</span><bdi dir="ltr">{countdown(remaining)}</bdi></p>
-              <span className="qz-time-bar" aria-hidden="true"><i style={{ inlineSize: `${ratio * 100}%` }} /></span>
-              <p className="sync">{t(sync === 'saved' ? 'autosaved' : navigator.onLine ? 'savingNow' : 'savingDevice')}</p>
-            </div>
-          ) : !single && (
-            <div className="qz-time mat pattern-dark">
-              <p className="qz-time-l">{t('dRqProgress')}</p>
-              <p className="qz-clock"><bdi dir="ltr">{count}/{questions.length}</bdi></p>
-              <span className="qz-time-bar" aria-hidden="true"><i style={{ inlineSize: `${(count / questions.length) * 100}%` }} /></span>
-              <p className="sync">{t(sync === 'saved' ? 'autosaved' : 'savingDevice')}</p>
-            </div>
-          )}
-          {!single && <section className="qz-pal">
-            <header><h2>{t('dRqQuestions')}</h2><span>{t('dRqAnswered')} <bdi>{count}</bdi> · {t('dRqLeft')} <bdi>{questions.length - count}</bdi></span></header>
-            <nav className="q-palette" aria-label={t('questionNav')}>
-              {order.map((_, i) => <button key={i} type="button" className={`${done[i] ? 'done' : ''} ${flags.includes(i) ? 'flag' : ''}`} aria-current={i === at ? 'step' : undefined}
-                aria-label={`${t('question')} ${i + 1}: ${t(done[i] ? 'isAnsweredLabel' : 'notAnsweredLabel')}${flags.includes(i) ? ` · ${t('dRqLegendFlag')}` : ''}`} onClick={() => go(i)}>{i + 1}</button>)}
-            </nav>
-            <p className="qz-legend"><span className="k-done">{t('dRqLegendDone')}</span><span className="k-flag">{t('dRqLegendFlag')}</span><span className="k-now">{t('dRqLegendNow')}</span></p>
-          </section>}
-          {!single && submitBtn('qz-finish d-only')}
-        </aside>}
-        <div className="group qz-q-wrap">
-          <fieldset key={index} ref={box} tabIndex={-1} className="card question qz-q">
+      {top}
+      <section className={`g2-cols${single ? ' is-single' : ''}`} aria-label={quiz.title}>
+        <div className="card g2-qcardrun">
+          <fieldset key={index} ref={box} tabIndex={-1} className="g2-fs">
             <legend className="sr">{t('question')} {at + 1}</legend>
-            {!single && <div className="qz-q-head">
-              <span className="qz-q-tags"><span className="tag qz-t-type">{t(typeKeys[typeOf(question)])}</span><span className="tag qz-t-mark">{marks === 1 ? t('dRqMark1') : <><bdi>{marks}</bdi> {t('marksUnit')}</>}</span></span>
-              <span className="qz-q-n"><span className="d-only">{t('question')} <b><bdi>{at + 1}</bdi></b> {t('of')} <bdi>{questions.length}</bdi></span><span className="m-only">{t('dRqQN')} <bdi>{at + 1}</bdi> {t('of')} <bdi>{questions.length}</bdi></span></span>
-            </div>}
-            {!single && <div className="qz-prog" role="progressbar" aria-label={t('dRqProgress')} aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={at + 1}><i style={{ inlineSize: `${((at + 1) / questions.length) * 100}%` }} /></div>}
-            <Prompt question={question} n={undefined} />
-            <AnswerInput question={question} slot={index} disabled={over || busy} answer={work.answers[index]} files={work} allowFiles={rules5}
-              onChange={(answer) => change((old) => ({ ...old, answers: old.answers.map((a, i) => (i === index ? answer : a)) }))}
-              onFiles={(next) => change((old) => ({ ...old, ...next({ ...noFiles, urls: old.urls, names: old.names, slots: old.slots }) }))}
-              onBusy={(b) => setUploads((u) => u + (b ? 1 : -1))} />
-          </fieldset>
-          <div className="runner-nav qz-nav">
             {!single && <>
-              <button type="button" className="btn qz-prev" disabled={at === 0} onClick={() => go(at - 1)}><Prev size={18} aria-hidden />{t('dRqPrev')}</button>
-              <button type="button" className={`btn qz-flag${flags.includes(index) ? ' on' : ''}`} aria-pressed={flags.includes(index)} onClick={() => flip(index)}><NIcon name="flag" size={18} aria-hidden /><span>{t(flags.includes(index) ? 'dRqUnflag' : 'dRqFlag')}</span></button>
-              {last ? <>{submitBtn('primary qz-next m-only')}<button type="button" className="btn primary qz-next d-only" disabled>{t('dRqNext')}<Next size={18} aria-hidden /></button></>
-                : <button type="button" className="btn primary qz-next" onClick={() => go(at + 1)}>{t('dRqNext')}<Next size={18} aria-hidden /></button>}
+              <div className="card-head g2-qhead">
+                <h2><NIcon name="file-text" size={20} className="ico" aria-hidden />{t('question')} <bdi>{at + 1}</bdi> {t('of')} <bdi>{questions.length}</bdi></h2>
+                <span className="tag blue">{t(typeKeys[typeOf(question)])}{marks > 1 && <> · <bdi>{marks}</bdi> {t('marksUnit')}</>}</span>
+              </div>
+              <div className="progress g2-prog" role="progressbar" aria-label={t('dRqProgress')} aria-valuemin={0} aria-valuemax={questions.length} aria-valuenow={at + 1}><i style={{ inlineSize: `${((at + 1) / questions.length) * 100}%` }} /></div>
             </>}
-            {single && submitBtn(`submit primary`)}
+            <Prompt question={question} n={undefined} />
+            <div className="g2-answers">
+              <AnswerInput question={question} slot={index} disabled={over || busy} answer={work.answers[index]} files={work} allowFiles={rules5}
+                onChange={(answer) => change((old) => ({ ...old, answers: old.answers.map((a, i) => (i === index ? answer : a)) }))}
+                onFiles={(next) => change((old) => ({ ...old, ...next({ ...noFiles, urls: old.urls, names: old.names, slots: old.slots }) }))}
+                onBusy={(b) => setUploads((u) => u + (b ? 1 : -1))} />
+            </div>
+          </fieldset>
+          <div className="g2-nav">
+            {!single && <>
+              <button type="button" className="btn g2-prev" disabled={at === 0} onClick={() => go(at - 1)}><Prev size={18} aria-hidden />{t('dRqPrev')}</button>
+              <button type="button" className={`text-btn g2-flag${flags.includes(index) ? ' is-on' : ''}`} aria-pressed={flags.includes(index)} onClick={() => flip(index)}><NIcon name="pin" size={16} aria-hidden />{t(flags.includes(index) ? 'dRqUnflag' : 'dRqFlag')}</button>
+              <button type="button" className="btn primary g2-next" disabled={last} onClick={() => go(at + 1)}>{t('dRqNext')}<Next size={18} aria-hidden /></button>
+            </>}
+            {single && submitBtn('primary g2-next')}
           </div>
         </div>
-      </div>
+        {(!single || attempt) && <aside className="card g2-side">
+          {attempt && <>
+            <div className="card-head"><h2><NIcon name="clock" size={20} className="ico" aria-hidden />{t('dRqTimeLeft')}</h2></div>
+            <p className={`g2-clock${remaining <= 60_000 ? ' is-low' : ''}`}><span className="sr">{t('timerLeft')}</span><bdi dir="ltr">{countdown(remaining)}</bdi></p>
+          </>}
+          {!single && <>
+            <div className="card-head g2-maphead"><h2><NIcon name="grid" size={20} className="ico" aria-hidden />{t('g2QMap')}</h2></div>
+            <nav className="g2-map" aria-label={t('questionNav')}>
+              {order.map((_, i) => <button key={i} type="button" className={`${done[i] ? 'is-done' : ''} ${flags.includes(i) ? 'is-flag' : ''}`} aria-current={i === at ? 'step' : undefined}
+                aria-label={`${t('question')} ${i + 1}: ${t(done[i] ? 'isAnsweredLabel' : 'notAnsweredLabel')}${flags.includes(i) ? ` · ${t('dRqLegendFlag')}` : ''}`} onClick={() => go(i)}><bdi>{i + 1}</bdi></button>)}
+            </nav>
+            <p className="g2-count">{t('dRqAnswered')} <bdi>{count}</bdi> {t('of')} <bdi>{questions.length}</bdi></p>
+          </>}
+          <p className="g2-sync">{t(sync === 'saved' ? 'autosaved' : navigator.onLine ? 'savingNow' : 'savingDevice')}</p>
+          {!single && submitBtn('g2-finish')}
+        </aside>}
+      </section>
       {asking && (
         <Dialog title={t('submitAsk')} onClose={() => setAsking(false)}>
           {count < questions.length && <p className="notice">{t('unansweredCount')}: <bdi>{questions.length - count}</bdi></p>}
@@ -233,6 +226,6 @@ export default function Runner({ quiz, questions, path, n, attempt, now, onSavin
           </div>
         </Dialog>
       )}
-    </section>
+    </div>
   );
 }

@@ -1,32 +1,174 @@
 {
-  "_doc": "رقم الصفحة 1..46 في ملف التصميم -> مسار التطبيق. role: student|admin|anon. steps: نصوص أزرار تُضغط بالترتيب بعد فتح المسار (getByText). الوكلاء يعدّلون هذا الملف لصفحاتهم فقط.",
-  "1": {"route": "", "role": "student"},
-  "2": {"route": "", "role": "anon"},
-  "3": {"route": "", "role": "anon", "steps": ["إنشاء حساب"]},
-  "7": {"route": "tasks", "role": "student"},
-  "8": {"route": "tasks", "role": "student", "steps": ["مصفوفة"]},
-  "9": {"route": "tasks/t4", "role": "student"},
-  "10": {"route": "subjects", "role": "student"},
-  "11": {"route": "subjects", "role": "student", "steps": ["مصفوفة"]},
-  "12": {"route": "subjects?covers=1", "role": "student"},
-  "13": {"route": "subjects/calculus-1", "role": "student"},
-  "14": {"route": "subjects/calculus-1/items/i1", "role": "student"},
-  "15": {"route": "files", "role": "student"},
-  "16": {"route": "files", "role": "student", "steps": ["مصفوفة"]},
-  "17": {"route": "files", "role": "student", "steps": ["مثال لملف شيت", "عرض داخل"]},
-  "18": {"route": "", "role": "student", "steps": ["طالب (تجريبي)", "البحث الشامل"]},
-  "19": {"route": "quizzes", "role": "student"},
-  "24": {"route": "study", "role": "student"},
-  "26": {"route": "calendar", "role": "student"},
-  "27": {"route": "cards", "role": "student"},
-  "30": {"route": "notes", "role": "student"},
-  "33": {"route": "chat", "role": "student"},
-  "35": {"route": "ai", "role": "student"},
-  "37": {"route": "announcements", "role": "student"},
-  "39": {"route": "notifications", "role": "student"},
-  "41": {"route": "profile", "role": "student"},
-  "43": {"route": "stats", "role": "student"},
-  "44": {"route": "admin", "role": "admin"},
-  "45": {"route": "admin?tab=members", "role": "admin"},
-  "46": {"route": "more", "role": "student"}
+ "_doc": "رقم الصفحة 1..46 في ملف التصميم -> مسار التطبيق. role: student|admin|anon. steps: نصوص أزرار تُضغط بالترتيب بعد فتح المسار (getByText). الوكلاء يعدّلون هذا الملف لصفحاتهم فقط.",
+ "1": {
+  "route": "",
+  "role": "student"
+ },
+ "2": {
+  "route": "",
+  "role": "anon"
+ },
+ "3": {
+  "route": "",
+  "role": "anon",
+  "steps": [
+   "إنشاء حساب"
+  ]
+ },
+ "7": {
+  "route": "tasks",
+  "role": "student"
+ },
+ "8": {
+  "route": "tasks",
+  "role": "student",
+  "steps": [
+   "مصفوفة"
+  ]
+ },
+ "9": {
+  "route": "tasks/t4",
+  "role": "student"
+ },
+ "10": {
+  "route": "subjects",
+  "role": "student"
+ },
+ "11": {
+  "route": "subjects",
+  "role": "student",
+  "steps": [
+   "مصفوفة"
+  ]
+ },
+ "12": {
+  "route": "subjects?covers=1",
+  "role": "student"
+ },
+ "13": {
+  "route": "subjects/calculus-1",
+  "role": "student"
+ },
+ "14": {
+  "route": "subjects/calculus-1/items/i1",
+  "role": "student"
+ },
+ "15": {
+  "route": "files",
+  "role": "student"
+ },
+ "16": {
+  "route": "files",
+  "role": "student",
+  "steps": [
+   "مصفوفة"
+  ]
+ },
+ "17": {
+  "route": "files",
+  "role": "student",
+  "steps": [
+   "مثال لملف شيت",
+   "عرض داخل"
+  ]
+ },
+ "18": {
+  "route": "",
+  "role": "student",
+  "steps": [
+   "طالب (تجريبي)",
+   "البحث الشامل"
+  ]
+ },
+ "19": {
+  "route": "quizzes",
+  "role": "student"
+ },
+ "24": {
+  "route": "study",
+  "role": "student"
+ },
+ "26": {
+  "route": "calendar",
+  "role": "student"
+ },
+ "27": {
+  "route": "cards",
+  "role": "student"
+ },
+ "30": {
+  "route": "notes",
+  "role": "student"
+ },
+ "33": {
+  "route": "chat",
+  "role": "student"
+ },
+ "35": {
+  "route": "ai",
+  "role": "student"
+ },
+ "37": {
+  "route": "announcements",
+  "role": "student"
+ },
+ "39": {
+  "route": "notifications",
+  "role": "student"
+ },
+ "41": {
+  "route": "profile",
+  "role": "student"
+ },
+ "43": {
+  "route": "stats",
+  "role": "student"
+ },
+ "44": {
+  "route": "admin",
+  "role": "admin"
+ },
+ "45": {
+  "route": "admin?tab=members",
+  "role": "admin"
+ },
+ "46": {
+  "route": "more",
+  "role": "student"
+ },
+ "20": {
+  "route": "quizzes?view=grid",
+  "role": "student"
+ },
+ "21": {
+  "route": "quizzes/q2",
+  "role": "student"
+ },
+ "22": {
+  "route": "quizzes/q1",
+  "role": "student",
+  "steps": [
+   "ابدأ الاختبار",
+   "نيوتن"
+  ]
+ },
+ "23": {
+  "route": "quizzes/q1",
+  "role": "student",
+  "steps": [
+   "ابدأ الاختبار",
+   "جول",
+   "التالي",
+   "قياسية",
+   "إنهاء وتسليم الاختبار",
+   "تأكيد التسليم"
+  ]
+ },
+ "25": {
+  "route": "study?tab=rooms",
+  "role": "student",
+  "steps": [
+   "انضمام"
+  ]
+ }
 }
