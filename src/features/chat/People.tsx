@@ -22,7 +22,7 @@ export default function People({ members, chosen, onPick }: {
         onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} />
       <Status loading={members.loading} error={members.error} />
       {!members.loading && !found.length && <p className="muted">{t('cNobody')}</p>}
-      {found.length > 0 && <ul className="c-people">{found.map((p) => (
+      {found.length > 0 && <ul className="g3-c-people">{found.map((p) => (
         <li key={p.id}>{chosen
           ? <label>{person(p)}<input type="checkbox" checked={chosen.includes(p.id)} onChange={() => onPick(p.id)} /></label>
           : <button type="button" onClick={() => onPick(p.id)}>{person(p)}</button>}</li>

@@ -76,7 +76,7 @@ export default function Layout() {
   // محادثة مفتوحة: تملأ شاشة الهاتف دون الشريطين.
   const conversation = /^\/chat\/./.test(path);
   // المساعد يملأ الشاشة كمحادثة: مربع الكتابة ثابت بالأسفل والسجل وحده يتمرر.
-  const assistant = path === '/assistant';
+  const assistant = path === '/assistant' && !location.search.includes('history');
   // صفحات القراءة (اختبار أو ملاحظة) أضيق من صفحات التصفح.
   const reading = /^\/(quizzes\/[^/]+|notes\/[^/]+|cards(\/[^/]+)?\/review)/.test(path);
   const shellClass = chat ? (conversation ? 'shell in-chat in-conv full' : 'shell in-chat full') : assistant ? 'shell in-chat in-conv in-ai full' : 'shell';

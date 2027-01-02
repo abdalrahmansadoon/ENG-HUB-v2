@@ -1,4 +1,5 @@
-import { Copy, Pencil, Search, Trash2 } from '../../ui/brandIcons';
+import { NIcon, Copy, Pencil, Search, Trash2 } from '../../ui/brandIcons';
+import AiMark from './AiMark';
 import { useMemo, useState } from 'react';
 import { matches, sections, type AiChat } from '../../lib/aiChats';
 import { modelOf } from '../../lib/aiModels';
@@ -14,8 +15,8 @@ const titles = { today: 'aiToday', week: 'aiWeek', older: 'aiOlder' } as const;
  * سجل المحادثات: بحث، تجميع بالأيام، وقائمة ⋯ لكل محادثة (إعادة تسمية، نسخ كاملة، حذف).
  * غياب onRemove = للقراءة فقط (عرض الإدارة).
  */
-export default function ChatList({ chats, current, onOpen, onRemove, onRename }: {
-  chats: AiChat[]; current?: string; onOpen(chat: AiChat): void; onRemove?(chat: AiChat): void | Promise<void>; onRename?(chat: AiChat, title: string): void | Promise<void>;
+export default function ChatList({ chats, current, onOpen, onRemove, onRename, icon = 'mark' }: {
+  icon?: 'mark' | 'chat'; chats: AiChat[]; current?: string; onOpen(chat: AiChat): void; onRemove?(chat: AiChat): void | Promise<void>; onRename?(chat: AiChat, title: string): void | Promise<void>;
 }) {
   const { t, lang } = usePrefs();
   const { confirm, run, toast } = useFeedback();
@@ -48,8 +49,9 @@ export default function ChatList({ chats, current, onOpen, onRemove, onRename }:
                       onKeyDown={(e) => { if (e.key === 'Enter') void commit(c); if (e.key === 'Escape') setRenaming(null); }} />
                   ) : (
                     <button type="button" className="ai-list-open" title={`${formatShort(c.updatedAt, lang)} · ${modelOf(c.model).name[lang === 'en' ? 1 : 0]}`} aria-current={c.id === current ? 'true' : undefined} onClick={() => onOpen(c)}>
-                      <strong dir="auto">{c.title || t('aiNewChat')}</strong>
-                      <small className="muted"><bdi>{formatShort(c.updatedAt, lang)}</bdi> · {modelOf(c.model).name[lang === 'en' ? 1 : 0]}{c.about ? ` · ${c.about}` : ''}</small>
+                      {icon === 'mark' ? <AiMark size="m" /> : <NIcon name="message" size={20} aria-hidden />}
+                      <span className="ai-list-txt"><strong dir="auto">{c.title || t('aiNewChat')}</strong>
+                      <small className="muted"><bdi>{formatShort(c.updatedAt, lang)}</bdi> · {modelOf(c.model).name[lang === 'en' ? 1 : 0]}{c.about ? ` · ${c.about}` : ''}</small></span>
                     </button>
                   )}
                   {onRemove && renaming?.id !== c.id && (

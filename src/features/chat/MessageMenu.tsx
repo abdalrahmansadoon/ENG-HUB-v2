@@ -18,7 +18,7 @@ export default function MessageMenu({ anchor, own, quote, mine, actions, onReact
     const opener = document.activeElement as HTMLElement | null;
     el.showModal();
     // التركيز على أول إجراء لا على التفاعلات.
-    el.querySelector<HTMLButtonElement>('.c-actions button')?.focus();
+    el.querySelector<HTMLButtonElement>('.g3-c-actions button')?.focus();
     return () => { el.close(); opener?.focus?.({ preventScroll: true }); };
   }, []);
   useLayoutEffect(() => {
@@ -32,19 +32,19 @@ export default function MessageMenu({ anchor, own, quote, mine, actions, onReact
     el.style.top = `${Math.max(8, Math.min(anchor.top, innerHeight - h - 8))}px`;
   }, [anchor, own]);
   return (
-    <dialog ref={ref} className="c-menu" aria-label={t('cOptions')} onCancel={(e) => { e.preventDefault(); onClose(); }}
+    <dialog ref={ref} className="g3-c-menu" aria-label={t('cOptions')} onCancel={(e) => { e.preventDefault(); onClose(); }}
       onPointerDownCapture={() => { pressed.current = true; }}
       onClickCapture={(e) => { if (!pressed.current && e.detail !== 0) { e.preventDefault(); e.stopPropagation(); } }}
       onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="c-menu-body">
-        <p className="c-menu-quote"><bdi>{quote}</bdi></p>
-        {onReact && <div className="c-react-bar" role="group" aria-label={t('cReact')}>{REACTIONS.map((emoji) => (
+      <div className="g3-c-menu-body">
+        <p className="g3-c-menu-quote"><bdi>{quote}</bdi></p>
+        {onReact && <div className="g3-c-react-bar" role="group" aria-label={t('cReact')}>{REACTIONS.map((emoji) => (
           <button key={emoji} type="button" aria-pressed={mine === emoji} aria-label={emoji} onClick={() => { onClose(); onReact(emoji); }}>{emoji}</button>
         ))}</div>}
-        <ul className="c-actions">{actions.map((a) => (
+        <ul className="g3-c-actions">{actions.map((a) => (
           <li key={a.id}><button type="button" className={a.danger ? 'danger' : ''} onClick={() => { onClose(); a.run(); }}>{a.icon}<span>{a.label}</span></button></li>
         ))}</ul>
-        <button type="button" className="btn c-menu-close" onClick={onClose}>{t('close')}</button>
+        <button type="button" className="btn g3-c-menu-close" onClick={onClose}>{t('close')}</button>
       </div>
     </dialog>
   );

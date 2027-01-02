@@ -1,4 +1,4 @@
-import { ArrowDown, ChevronDown, Copy, FileText, History, Image as ImageIcon, Pencil, Plus, RefreshCw } from '../../ui/brandIcons';
+import { NIcon, ArrowDown, ChevronDown, Copy, FileText, History, Image as ImageIcon, Pencil, Plus, RefreshCw } from '../../ui/brandIcons';
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { useBackend } from '../../data/context';
@@ -30,11 +30,11 @@ const SUGGESTIONS: Key[] = ['aiExplain', 'aiExample', 'aiSteps'];
  * الجواب يستمر في الخلفية (runs.ts) فلا ينتظره القارئ: يصعد وينزل ويغادر المحادثة والصفحة ويجده محفوظاً.
  * تبديل الموديل في أي لحظة، حتى من فقاعة الجواب: الجديد يتسلم المحادثة كاملة ثم يجيب.
  */
-export function AskAiPanel({ store, initial, about = '', context, suggestions = SUGGESTIONS, autoFocus, file, onNew, onChat, onBalance, titled, footer }: {
+export function AskAiPanel({ store, initial, about = '', context, suggestions = SUGGESTIONS, autoFocus, file, onNew, onChat, onBalance, titled, footer, lead, trail }: {
   store: ChatStore; initial?: AiChat | null; about?: string; context?: string; suggestions?: Key[]; autoFocus?: boolean;
   file?: { name: string; url: string }; onNew?(): void; onChat?(id: string): void; footer?: ReactNode;
   /** صفحة نبراس: رأس بالموديل الحالي، واقتراحات متابعة بعد كل جواب، ورصيد النقاط يصعد للصفحة */
-  onBalance?(left: number): void; titled?: boolean;
+  onBalance?(left: number): void; titled?: boolean; lead?: ReactNode; trail?: ReactNode;
 }) {
   const { t, lang } = usePrefs();
   const { toast } = useFeedback();
@@ -198,14 +198,16 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
   return (
     <div className={titled ? 'ai-panel is-titled' : 'ai-panel'}>
       {titled && <header className="ai-head">
-        <span className="ai-head-id"><AiMark size="m" /><span><strong>{t('aiName')}</strong><small>{t('eAiKnows')}</small></span></span>
+        {lead}
+        <span className="ai-head-id"><AiMark size="m" /><span><strong dir="auto">{chat.title || t('aiName')}</strong><small>{t('g3AiSub')}</small></span></span>
         <span className="ai-head-model">
           <span className="ai-head-badge"><bdi>{info.name[i]}</bdi> · <bdi>{info.cost}</bdi> {t('aiPointsUnit')}</span>
           <button type="button" className="btn small" aria-haspopup="dialog" disabled={busy} onClick={() => setPicking(true)}>{t('eAiModel')}</button>
         </span>
+        {trail}
       </header>}
       <div className="ai-bar">
-        {(about || file) && <p className="ai-ctx" title={t('aiSees')}><NibrasIcon size={14} /><bdi>{about || file?.name}</bdi></p>}
+        {(about || file) && <p className="ai-ctx" title={t('aiSees')}><NIcon name="book" size={16} aria-hidden /><bdi>{about || file?.name}</bdi></p>}
         {onNew && <button type="button" className="icon-btn plain ai-bar-new" aria-label={t('aiNewChat')} title={t('aiNewChat')} onClick={onNew}><Plus size={20} aria-hidden /></button>}
       </div>
       <div className="ai-log-wrap">
@@ -236,6 +238,7 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
                 </form>
               ) : (
                 <>
+                  <span className="ai-who">{t('cYou')}</span>
                   <article className="ai-msg is-user">
                     {!!shots[m.at]?.length && <div className="ai-shots">{shots[m.at].map((src, k) => <img key={k} src={src} alt={m.files?.[k]?.name ?? ''} />)}</div>}
                     {m.files?.filter((f) => f.kind !== 'image' || !shots[m.at]?.length).map((f, k) => <span key={k} className="ai-chip is-sent">{f.kind === 'image' ? <ImageIcon size={14} aria-hidden /> : <FileText size={14} aria-hidden />}<span dir="auto">{f.name}</span></span>)}
@@ -250,6 +253,7 @@ export function AskAiPanel({ store, initial, about = '', context, suggestions = 
             </div>
           ) : (
             <article key={n} className="ai-msg is-assistant">
+              <span className="ai-who"><AiMark size="s" />{t('aiName')}</span>
               <Markdown text={m.content} />
               <footer className="ai-msg-foot">
                 {n === lastAssistant && !busy
@@ -299,16 +303,18 @@ function DialogChat({ close, ...props }: { close(): void; context?: string; abou
 }
 
 /** زر يفتح المساعد وهو يعرف ما في الصفحة. لا يظهر دون خادم (الوضع التجريبي) ولا إن أوقفته الإدارة. */
-export default function AskAiButton({ context, suggestions, label, small = true, file, about, iconOnly }: { context?: string; suggestions?: Key[]; label?: string; small?: boolean; file?: { name: string; url: string }; about?: string; iconOnly?: boolean }) {
-  const { t } = usePrefs();
+export default function AskAiButton({ context, suggestions, label, small = true, file, about, iconOnly, hint, primary }: { context?: string; suggestions?: Key[]; label?: string; small?: boolean; file?: { name: string; url: string }; about?: string; iconOnly?: boolean; hint?: string; primary?: boolean }) {
+  const { t, lang } = usePrefs();
   const settings = useAiSettings();
   const [open, setOpen] = useState(false);
   if (!aiConfigured || !settings.enabled) return null;
   return (
     <>
-      {iconOnly
+      {hint
+        ? <button type="button" className="g3-ask" aria-haspopup="dialog" onClick={() => setOpen(true)}><NibrasIcon size={22} /><strong>{label ?? t('aiAsk')}</strong><small>{hint}</small><NIcon name={lang === 'ar' ? 'arrow-left' : 'arrow-right'} size={16} aria-hidden /></button>
+        : iconOnly
         ? <button type="button" className="icon-btn plain" aria-haspopup="dialog" aria-label={label ?? t('aiAsk')} title={label ?? t('aiAsk')} onClick={() => setOpen(true)}><NibrasIcon size={22} /></button>
-        : <button type="button" className={`btn tonal${small ? ' small' : ''}`} aria-haspopup="dialog" onClick={() => setOpen(true)}><NibrasIcon size={18} />{label ?? t('aiAsk')}</button>}
+        : <button type="button" className={`btn ${primary ? 'primary' : 'tonal'}${small ? ' small' : ''}`} aria-haspopup="dialog" onClick={() => setOpen(true)}><NibrasIcon size={18} />{label ?? t('aiAsk')}</button>}
       {open && <Dialog title={t('aiAssistant')} onClose={() => setOpen(false)} className="ai-dialog"><DialogChat close={() => setOpen(false)} context={context} about={about ?? (context ?? '').split('\n')[0].slice(0, 80)} suggestions={suggestions} file={file} /></Dialog>}
     </>
   );

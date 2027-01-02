@@ -101,11 +101,11 @@
   "role": "student"
  },
  "33": {
-  "route": "chat",
+  "route": "chat/calculus-1",
   "role": "student"
  },
  "35": {
-  "route": "ai",
+  "route": "assistant",
   "role": "student"
  },
  "37": {
@@ -170,5 +170,29 @@
   "steps": [
    "انضمام"
   ]
+ },
+ "28": {
+  "route": "cards?export=1",
+  "role": "student"
+ },
+ "29": {
+  "route": "cards/d1/review?all=1",
+  "role": "student"
+ },
+ "31": {
+  "route": "notes?view=grid",
+  "role": "student"
+ },
+ "32": {
+  "route": "notes/n1",
+  "role": "student"
+ },
+ "34": {
+  "route": "chat",
+  "role": "student"
+ },
+ "36": {
+  "route": "assistant?history=1",
+  "role": "student"
  }
 }

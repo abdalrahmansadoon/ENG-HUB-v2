@@ -7,6 +7,7 @@ import { isDue } from '../../lib/cards';
 import { formatDate, today } from '../../lib/dates';
 import { useFeedback } from '../../ui/feedback';
 import { BackLink, Empty, Status } from '../../ui/kit';
+import G3Head from './Head';
 import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
@@ -38,39 +39,33 @@ function Content({ deckId }: { deckId: string }) {
     if (done) navigate('/cards', { replace: true });
   };
   return (
-    <>
-      <div className="topbar">
-        <BackLink to="/cards" />
-        <div className="tools">
-          <button type="button" className="icon-btn" aria-label={t('editDeck')} onClick={() => setEditing(true)}><Pencil size={18} aria-hidden /></button>
-          <button type="button" className="icon-btn danger" aria-label={t('deleteDeck')} disabled={cards.loading} onClick={remove}><Trash2 size={18} aria-hidden /></button>
-        </div>
-      </div>
-      <header className="group">
-        <h1>{deck.data.name}</h1>
-        <p className="meta"><span className={`subject-dot tone-${subjects.tone(deck.data.subjectId)}`}>{subjects.nameOf(deck.data.subjectId)}</span><span>{t('cardsCount')}: <bdi>{cards.data.length}</bdi></span></p>
-      </header>
-      {cards.data.length > 0 && <div className="actions">
-        {due > 0 && <Link to={`/cards/${deckId}/review`} className="btn signal"><Play size={18} aria-hidden /><span>{t('reviewDue')} (<bdi>{due}</bdi>)</span></Link>}
+    <div className="g3-page">
+      <G3Head title={deck.data.name} sub={`${subjects.nameOf(deck.data.subjectId)} · ${cards.data.length} ${t('eCardWord')}`} crumb={[t('g3Cards'), deck.data.name]}>
+        <button type="button" className="icon-btn" aria-label={t('editDeck')} onClick={() => setEditing(true)}><Pencil size={18} aria-hidden /></button>
+        <button type="button" className="icon-btn danger" aria-label={t('deleteDeck')} disabled={cards.loading} onClick={remove}><Trash2 size={18} aria-hidden /></button>
+        <button type="button" className="btn primary" onClick={() => setForm({})}><Plus size={18} aria-hidden />{t('newCard')}</button>
+      </G3Head>
+      {cards.data.length > 0 && <div className="g3-foot g3-foot-top">
+        {due > 0 && <Link to={`/cards/${deckId}/review`} className="btn primary"><Play size={18} aria-hidden />{t('reviewDue')} (<bdi>{due}</bdi>)</Link>}
         <Link to={`/cards/${deckId}/review?all=1`} className="btn"><Repeat size={18} aria-hidden />{t('practiceAll')}</Link>
       </div>}
       <Status loading={cards.loading} error={cards.error} />
-      {!cards.loading && !cards.error && !cards.data.length && <Empty title={t('noCards')}><button type="button" className="btn primary" onClick={() => setForm({})}>{t('newCard')}</button></Empty>}
-      {cards.data.length > 0 && <ul className="card">{cards.data.map((c) => (
+      {!cards.loading && !cards.error && !cards.data.length && <div className="card"><Empty title={t('noCards')}><button type="button" className="btn primary" onClick={() => setForm({})}>{t('newCard')}</button></Empty></div>}
+      {cards.data.length > 0 && <ul className="card list g3-cardlist">{cards.data.map((c) => (
         <li key={c.id}>
-          <button type="button" className="row link plain-row" onClick={() => setForm({ card: c })}>
+          <button type="button" className="row g3-cardrow" onClick={() => setForm({ card: c })}>
             <span className="row-main">
-              <strong dir="auto" className="clip">{c.front}</strong>
-              <span className="meta"><span>{isDue(c, now) ? t('dueNow') : `${t('nextReview')} ${formatDate(c.due, lang)}`}</span><span>{t(difficultyKeys[c.difficulty])}</span>{c.tags.map((x) => <span key={x} className="tag">{x}</span>)}</span>
+              <strong className="row-title" dir="auto">{c.front.replace(/\$\$?/g, '')}</strong>
+              <span className="row-sub">{isDue(c, now) ? t('dueNow') : `${t('nextReview')} ${formatDate(c.due, lang)}`} · {t(difficultyKeys[c.difficulty])}</span>
             </span>
+            {c.tags.map((x) => <span key={x} className="tag">{x}</span>)}
             <Pencil size={16} aria-hidden />
           </button>
         </li>
       ))}</ul>}
-      <button type="button" className="btn primary fab" onClick={() => setForm({})}><Plus size={20} aria-hidden />{t('newCard')}</button>
       {editing && <DeckForm deck={deck.data} onClose={() => setEditing(false)} />}
       {form && <CardForm card={form.card} deckId={deckId} onClose={() => setForm(null)} />}
-    </>
+    </div>
   );
 }
 

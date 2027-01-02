@@ -988,6 +988,23 @@ const dict = {
   g2Join: ['انضمام', 'Join'],
   g2CalSub: ['محاضراتك ومواعيد الاختبارات والتسليم.', 'Your lectures, quiz dates and deadlines.'], g2AddEvent: ['إضافة حدث', 'Add event'], g2EventsOf: ['أحداث', 'Events of'],
   // g2keys:end
+  // g3keys:begin (البطاقات والملاحظات والدردشة ونبراس)
+  g3Cards: ['البطاقات', 'Cards'], g3CardsTitle: ['البطاقات التعليمية', 'Flashcards'], g3StudyTools: ['أدوات المذاكرة', 'Study tools'], g3NewDeck: ['إنشاء مجموعة', 'New deck'],
+  g3Progress: ['تقدم المراجعة', 'Review progress'], g3Review: ['مراجعة', 'Review'], g3DueToday: ['مستحقة اليوم', 'due today'], g3ReviewToday: ['مراجعة اليوم', 'Review today'],
+  g3HowText: ['بعد إظهار الإجابة، قيّم معرفتك. تحدد درجة الصعوبة موعد ظهور البطاقة في المراجعة القادمة.', 'After you reveal the answer, rate how well you knew it. The difficulty sets when the card comes back.'],
+  g3PickExport: ['تحديد بطاقات وتصديرها', 'Select and export cards'], g3AskReview: ['مساعدة في المراجعة', 'Help with review'],
+  g3ExportTitle: ['تحديد البطاقات', 'Select cards'], g3ExportSub: ['اختر بطاقات من الموضوع نفسه لتصديرها.', 'Pick cards from the same topic to export them.'], g3Export: ['التصدير', 'Export'],
+  g3ExportPdf: ['تصدير المحدد PDF', 'Export selected PDF'], g3SelectAll: ['تحديد الكل', 'Select all'], g3Image: ['صورة', 'Image'], g3PickFirst: ['حدّد بطاقة واحدة على الأقل', 'Select at least one card'],
+  g3Session: ['جلسة مراجعة', 'Review session'], g3SessionProgress: ['تقدم الجلسة', 'Session progress'], g3ShowHint: ['أظهر الإجابة لتقييم معرفتك', 'Show the answer to rate your knowledge'],
+  g3Rate: ['تقييم المعرفة', 'Rate your knowledge'], g3RateHint: ['تعود البطاقات الصعبة للمراجعة في وقت أقرب.', 'Harder cards come back sooner.'],
+  g3CardPdf: ['تصدير البطاقة PDF', 'Export card PDF'], g3SaveImage: ['حفظ كصورة', 'Save as image'],
+  g3NotesSub: ['ملاحظاتك المرتبطة بالمقررات والمحاضرات.', 'Your notes linked to courses and lectures.'], g3NewNote: ['ملاحظة جديدة', 'New note'], g3Pinned: ['المثبتة', 'Pinned'], g3Linked: ['المكتبة', 'Linked'],
+  g3PinnedTag: ['مثبتة', 'Pinned'], g3NoteTag: ['ملاحظة', 'Note'], g3NoPinned: ['لا ملاحظات مثبتة بعد.', 'No pinned notes yet.'], g3AskNotes: ['مساعدة في الملاحظات', 'Help with notes'],
+  g3Edit: ['تحرير', 'Edit'], g3NoteProps: ['خصائص الملاحظة', 'Note properties'], g3PinNote: ['تثبيت الملاحظة', 'Pin note'], g3PinLocal: ['على هذا الجهاز', 'On this device'],
+  g3ShareConvert: ['المشاركة والتحويل', 'Share and convert'], g3NotePdf: ['تنزيل الملاحظة PDF', 'Download note PDF'], g3AskWrite: ['مساعدة في الكتابة', 'Help with writing'],
+  g3AiSub: ['نبراس · المساعد الذكي', 'Nibras · smart assistant'], g3AiChats: ['محادثات نبراس', 'Nibras chats'], g3AiLeft: ['النقاط المتبقية اليوم', 'Points left today'], g3AiHistTitle: ['سجل المحادثات', 'Chat history'],
+  g3AiHistSub: ['محادثاتك السابقة مع نبراس.', 'Your previous chats with Nibras.'], g3AiCrumb: ['المساعد', 'Assistant'], g3NewChat: ['محادثة جديدة', 'New chat'],
+  // g3keys:end
 } as const;
 
 export type Key = keyof typeof dict;

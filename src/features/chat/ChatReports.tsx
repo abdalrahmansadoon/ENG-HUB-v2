@@ -24,10 +24,10 @@ export default function ChatReports({ reports, onNavigate }: { reports: ReturnTy
   if (!reports.data.length) return <p className="muted">{t('cNoReports')}</p>;
   const dismiss = (r: ChatReport) => store.remove(`chatReports/${r.id}`);
   return (
-    <ul className="c-reports">{reports.data.map((r) => (
+    <ul className="g3-c-reports">{reports.data.map((r) => (
       <li key={r.id}>
         <p className="meta"><PersonButton uid={r.authorId} name={r.authorName}><strong><bdi>{r.authorName}</bdi></strong></PersonButton> <span>{t(r.kind === 'chat' ? 'cPrivateChat' : 'chat')}</span> <time>{formatShort(r.createdAt, lang)} {formatTime(r.createdAt, lang)}</time></p>
-        <blockquote className="c-quote"><bdi>{r.text || (r.imageUrl ? t('cPhoto') : r.fileUrl ? r.fileName || t('cFile') : t('cShared'))}</bdi></blockquote>
+        <blockquote className="g3-c-quote"><bdi>{r.text || (r.imageUrl ? t('cPhoto') : r.fileUrl ? r.fileName || t('cFile') : t('cShared'))}</bdi></blockquote>
         {r.fileUrl && <ViewLink url={r.fileUrl} name={r.fileName}><bdi>{r.fileName || t('cFile')}</bdi></ViewLink>}
         {r.imageUrl && <ViewLink url={r.imageUrl}><img src={r.imageUrl} alt={t('image')} loading="lazy" /></ViewLink>}
         <p>{t('cReason')}: <bdi>{r.reason}</bdi></p>

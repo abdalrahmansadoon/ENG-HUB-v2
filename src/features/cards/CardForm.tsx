@@ -52,7 +52,7 @@ export default function CardForm({ card, deckId, onClose }: { card?: Card; deckI
         <Field label={t('cardBack')}><textarea required rows={3} maxLength={4000} dir="auto" value={back} onChange={(e) => setBack(e.target.value)} /></Field>
         <p className="muted">{t('mathHint')} <bdi dir="ltr">$x^2$</bdi></p>
         {image ? (
-          <ul className="thumbs"><li><img src={image} alt={t('cardImage')} /><button type="button" className="icon-btn danger" aria-label={t('removeImage')} onClick={() => setImage('')}><X size={16} aria-hidden /></button></li></ul>
+          <ul className="g3-thumbs"><li><img src={image} alt={t('cardImage')} /><button type="button" className="icon-btn danger" aria-label={t('removeImage')} onClick={() => setImage('')}><X size={16} aria-hidden /></button></li></ul>
         ) : <UploadField label={t('addImage')} accept="image/*" only="image" onBusy={setUploading} onUploaded={(url) => setImage(url)} />}
         <div className="two">
           <Field label={t('difficulty')}>
@@ -73,10 +73,10 @@ export default function CardForm({ card, deckId, onClose }: { card?: Card; deckI
         {!card && <label className="check"><input type="checkbox" checked={another} onChange={(e) => setAnother(e.target.checked)} />{t('addAnother')}</label>}
       </Form>
       {card && card.history.length > 0 && (
-        <section className="group">
+        <section className="g3-group">
           <h3>{t('reviewHistory')}</h3>
           <p className="muted">{t('reviewsCount')}: <bdi>{card.reviews}</bdi>، {t('lapsesCount')}: <bdi>{card.lapses}</bdi></p>
-          <ul className="history">{[...card.history].reverse().slice(0, 8).map((h) => <li key={h.at}><span>{formatShort(h.at, lang)}</span><span>{t(ratingKeys[h.rating])}</span></li>)}</ul>
+          <ul className="g3-history">{[...card.history].reverse().slice(0, 8).map((h) => <li key={h.at}><span>{formatShort(h.at, lang)}</span><span>{t(ratingKeys[h.rating])}</span></li>)}</ul>
         </section>
       )}
       {card && <button type="button" className="text-btn danger" onClick={async () => {

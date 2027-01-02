@@ -41,14 +41,14 @@ export default function InfoPanel({ conv, messages, onClose, onSearch }: { conv:
   ];
 
   return (
-    <Dialog title={t('cInfo')} onClose={onClose} className="c-info">
-      <div className="c-hero">
-        {conv.partner ? <><PersonButton uid={conv.partner} name={conv.title} className="c-hero-person"><ConvAvatar conv={conv} large /></PersonButton>
+    <Dialog title={t('cInfo')} onClose={onClose} className="g3-c-info">
+      <div className="g3-c-hero">
+        {conv.partner ? <><PersonButton uid={conv.partner} name={conv.title} className="g3-c-hero-person"><ConvAvatar conv={conv} large /></PersonButton>
           <h3><PersonButton uid={conv.partner} name={conv.title}><bdi>{conv.title}</bdi></PersonButton></h3></>
           : <><ConvAvatar conv={conv} large /><h3><bdi>{conv.title}</bdi></h3></>}
         <p className="muted">{t(conv.type === 'general' ? 'cSubEveryone' : conv.type === 'subject' ? 'cSubSubject' : conv.type === 'dm' ? 'cSubDm' : 'cNewGroup')}</p>
       </div>
-      <div className="c-quick">{quick.map(({ id, label, Icon, run: act }) => (
+      <div className="g3-c-quick">{quick.map(({ id, label, Icon, run: act }) => (
         <button key={id} type="button" onClick={act}><Icon size={20} aria-hidden /><span>{label}</span></button>
       ))}</div>
       {conv.muted && <p className="meta">{t('cMuteHint')}</p>}
@@ -61,16 +61,16 @@ export default function InfoPanel({ conv, messages, onClose, onSearch }: { conv:
 
       {conv.type === 'group' && <Group chat={conv.chat!} onClose={onClose} />}
 
-      <section className="c-section">
+      <section className="g3-c-section">
         <h3>{t('cMedia')}</h3>
         {!photos.length && !shelf.length && <p className="muted">{t('cNoMedia')}</p>}
-        {photos.length > 0 && <div className="c-photos">{photos.map((m) => <ViewLink key={m.id} url={m.imageUrl} name={m.name}><img src={m.imageUrl} alt={`${t('image')}: ${m.name}`} loading="lazy" /></ViewLink>)}</div>}
-        {shelf.length > 0 && <ul className="c-shelf">{shelf.map((f) => (
+        {photos.length > 0 && <div className="g3-c-photos">{photos.map((m) => <ViewLink key={m.id} url={m.imageUrl} name={m.name}><img src={m.imageUrl} alt={`${t('image')}: ${m.name}`} loading="lazy" /></ViewLink>)}</div>}
+        {shelf.length > 0 && <ul className="g3-c-shelf">{shelf.map((f) => (
           <li key={f.id}><ViewLink url={f.url} name={f.label}>{f.file ? <FileText size={18} aria-hidden /> : <Link2 size={18} aria-hidden />}<bdi>{f.label}</bdi></ViewLink></li>
         ))}</ul>}
       </section>
 
-      <p className="c-privacy">{t(conv.kind === 'room' ? 'cPrivacyRoom' : 'cPrivacyChat')} {t('cRetention')}</p>
+      <p className="g3-c-privacy">{t(conv.kind === 'room' ? 'cPrivacyRoom' : 'cPrivacyChat')} {t('cRetention')}</p>
     </Dialog>
   );
 }
@@ -108,8 +108,8 @@ function Group({ chat, onClose }: { chat: Chat; onClose(): void }) {
   if (view === 'edit') return (
     <Form submitLabel={t('save')} disabled={busy || !name.trim()} onSubmit={async () => { if (await change({ name: name.trim(), photoURL: photo })) setView('list'); }}>
       <Field label={t('cGroupName')}><input autoFocus maxLength={60} dir="auto" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-      {!demo && uploadsReady && <label className="c-photo-pick">
-        {photo ? <img src={photo} alt="" /> : <span className="c-attach-icon"><ImagePlus size={20} aria-hidden /></span>}{t(busy ? 'uploading' : 'cGroupPhoto')}
+      {!demo && uploadsReady && <label className="g3-c-photo-pick">
+        {photo ? <img src={photo} alt="" /> : <span className="g3-c-attach-icon"><ImagePlus size={20} aria-hidden /></span>}{t(busy ? 'uploading' : 'cGroupPhoto')}
         <input type="file" accept="image/*" disabled={busy} onChange={async (e) => {
           const input = e.currentTarget; const file = input.files?.[0];
           if (!file) return;
@@ -120,7 +120,7 @@ function Group({ chat, onClose }: { chat: Chat; onClose(): void }) {
     </Form>
   );
   if (view === 'add') return (
-    <section className="c-section">
+    <section className="g3-c-section">
       <h3>{t('cAddMembers')}</h3>
       <People members={{ ...members, data: members.data.filter((p) => !chat.members.includes(p.id)) }} chosen={adding} onPick={(uid) => {
         if (adding.includes(uid)) setAdding(adding.filter((x) => x !== uid));
@@ -134,23 +134,23 @@ function Group({ chat, onClose }: { chat: Chat; onClose(): void }) {
     </section>
   );
   return (
-    <section className="c-section">
+    <section className="g3-c-section">
       <h3>{t('cMembersCount')} (<bdi>{chat.members.length}</bdi>)</h3>
       {admin && <div className="actions">
         <button type="button" className="btn small" onClick={() => setView('add')}><UserPlus size={16} aria-hidden />{t('cAddMembers')}</button>
         <button type="button" className="btn small" onClick={() => setView('edit')}><Pencil size={16} aria-hidden />{t('cEditGroup')}</button>
       </div>}
       <Status loading={members.loading} error={members.error} />
-      <ul className="c-people">{!members.loading && chat.members.map((uid) => {
+      <ul className="g3-c-people">{!members.loading && chat.members.map((uid) => {
         const p = person(uid);
         const label = p?.name ?? '…';
         const isAdmin = chat.admins.includes(uid);
         return (
-          <li key={uid} className="c-member">
-            <PersonButton uid={uid} name={label} className="c-who">
+          <li key={uid} className="g3-c-member">
+            <PersonButton uid={uid} name={label} className="g3-c-who">
               <Avatar name={label} url={p?.photoURL} tone={memberTone(uid)} /><span><bdi>{label}</bdi>{uid === me && <> ({t('cYou')})</>}</span></PersonButton>
-            {isAdmin && <span className="c-role">{t('cGroupAdmin')}</span>}
-            {admin && uid !== me && <span className="c-tools">
+            {isAdmin && <span className="g3-c-role">{t('cGroupAdmin')}</span>}
+            {admin && uid !== me && <span className="g3-c-tools">
               <button type="button" className="icon-btn plain" aria-label={`${t(isAdmin ? 'cRemoveAdmin' : 'cMakeAdmin')}: ${label}`} title={t(isAdmin ? 'cRemoveAdmin' : 'cMakeAdmin')}
                 onClick={() => change({ admins: isAdmin ? chat.admins.filter((x) => x !== uid) : [...chat.admins, uid] })}>{isAdmin ? <ShieldOff size={18} /> : <Shield size={18} />}</button>
               <button type="button" className="icon-btn plain" aria-label={`${t('cRemoveMember')}: ${label}`} title={t('cRemoveMember')}

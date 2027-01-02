@@ -1,4 +1,4 @@
-import Logo from '../../ui/Logo';
+import { NIcon } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useDoc, useSession } from '../../data/context';
@@ -9,6 +9,7 @@ import { usePrefs } from '../../ui/prefs';
 import ChatList from './ChatList';
 import { useChat, type Conv } from './ChatProvider';
 import Conversation from './Conversation';
+import NewChat from './NewChat';
 
 const FOLDED = 'enghub.chat.folded';
 const readFolded = () => { try { return localStorage.getItem(FOLDED) === '1'; } catch { return false; } };
@@ -32,6 +33,7 @@ export default function ChatPage() {
   } : undefined;
   const conv = found ?? draft;
 
+  const [creating, setCreating] = useState(false);
   const [folded, setFolded] = useState(readFolded);
   const fold = (next: boolean) => {
     setFolded(next);
@@ -42,16 +44,21 @@ export default function ChatPage() {
 
   return (
     <>
-    <header className="page-head c-pagehead"><h1>{t('chat')}</h1><p>{t('eChatSub')}</p></header>
-    <div className={['c-app', id && 'is-open', id && folded && 'is-folded'].filter(Boolean).join(' ')}>
-      <ChatList active={conv?.key} open={!!id} onFold={conv ? () => fold(true) : undefined} />
-      <div className="c-main">
-        {!id ? <div className="c-welcome"><Logo size={72} /><p><strong>{t('cPick')}</strong></p><p className="muted">{t('cPickHint')}</p></div>
+    <div className={['g3-c-app', id && 'is-open', id && folded && 'is-folded'].filter(Boolean).join(' ')}>
+    {/* بلا محادثة مفتوحة: صفحة قائمة بترويسة وبطاقة؛ ومعها تصير القائمة عموداً جانبياً */}
+    {!id && <header className="page-head g3-c-pagehead">
+      <div><p className="crumbs">{t('g0Connect')} / {t('aNavChat')}</p><h1>{t('chat')}</h1><p className="sub">{t('eChatSub')}</p></div>
+      {rules7 && <div className="tools"><button type="button" className="btn primary" aria-haspopup="dialog" onClick={() => setCreating(true)}><NIcon name="plus" size={18} aria-hidden />{t('cNew')}</button></div>}
+    </header>}
+      <ChatList active={conv?.key} open={!!id} onFold={conv ? () => fold(true) : undefined} onNew={rules7 ? () => setCreating(true) : undefined} />
+      <div className="g3-c-main">
+        {!id ? null
           : conv ? <Conversation key={conv.key} conv={conv} onUnfold={folded ? () => fold(false) : undefined} />
             : loading || (partner && profile.loading) ? <Status loading />
               : <Empty page title={t(chatId && rules7Old ? 'rules7Chat' : 'notFound')}><Link to="/chat" className="btn">{t('cBackToChats')}</Link></Empty>}
       </div>
     </div>
+    {creating && <NewChat onClose={() => setCreating(false)} />}
     </>
   );
 }

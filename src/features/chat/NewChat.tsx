@@ -40,8 +40,8 @@ export default function NewChat({ onClose }: { onClose(): void }) {
           await run(async () => go(await createGroup(name.trim(), chosen, photo)));
         }}>
           <Field label={t('cGroupName')}><input maxLength={60} dir="auto" value={name} onChange={(e) => setName(e.target.value)} /></Field>
-          {!demo && uploadsReady && <label className="c-photo-pick">
-            {photo ? <img src={photo} alt="" /> : <span className="c-attach-icon"><ImagePlus size={20} aria-hidden /></span>}
+          {!demo && uploadsReady && <label className="g3-c-photo-pick">
+            {photo ? <img src={photo} alt="" /> : <span className="g3-c-attach-icon"><ImagePlus size={20} aria-hidden /></span>}
             {t(busy ? 'uploading' : 'cGroupPhoto')}
             <input type="file" accept="image/*" disabled={busy} onChange={async (e) => {
               const input = e.currentTarget; const file = input.files?.[0];

@@ -18,7 +18,6 @@ import { usePrefs } from '../../ui/prefs';
 import { PersonButton } from '../people/Person';
 import { useChat, type Conv } from './ChatProvider';
 import Composer, { type Draft } from './Composer';
-import ChatSide from './ChatSide';
 import ConvAvatar from './ConvAvatar';
 import DeleteChoice from './DeleteChoice';
 import { hiddenKey, useHidden } from './hidden';
@@ -105,7 +104,7 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
     if (!el || !list.length || mark === undefined) return;
     if (!placed.current) {
       placed.current = true;
-      const divider = el.querySelector<HTMLElement>('.c-unread');
+      const divider = el.querySelector<HTMLElement>('.g3-c-unread');
       if (divider) { el.scrollTop = divider.offsetTop - 48; onScroll(); } else el.scrollTop = el.scrollHeight;
     } else if (stick.current) el.scrollTop = el.scrollHeight;
     // حُملت رسائل أقدم فوق ما يقرؤه: نبقيه في مكانه.
@@ -254,32 +253,32 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
 
   return (
     <>
-    <div className="c-conv">
-      <header className="c-head">
+    <div className="g3-c-conv">
+      <header className="g3-c-head">
         {select ? (
-          <div className="c-selbar">
+          <div className="g3-c-selbar">
             <button type="button" className="icon-btn plain" aria-label={t('cCancelSelect')} onClick={stopSelect}><X size={20} /></button>
-            <span className="c-sel-count" role="status"><bdi>{picked.size}</bdi> {t('cSelectedCount')}</span>
+            <span className="g3-c-sel-count" role="status"><bdi>{picked.size}</bdi> {t('cSelectedCount')}</span>
             <button type="button" className="icon-btn plain" aria-label={t('cCopy')} disabled={!chosen.some((m) => m.text)} onClick={copyChosen}><Copy size={20} /></button>
             {rules7 && <button type="button" className="icon-btn plain" aria-label={t('cForward')} disabled={!chosen.length} onClick={() => setForwarding(chosen[0])}><Forward size={20} className="flip" /></button>}
             <button type="button" className="icon-btn plain" aria-label={t('delete')} disabled={!chosen.length} onClick={() => setErasing(chosen)}><Trash2 size={20} /></button>
           </div>
         ) : searching ? (
-          <div className="c-search" role="search" onKeyDown={(e) => { if (e.key === 'Escape') { closeSearch(); requestAnimationFrame(() => searchButton.current?.focus()); } }}>
+          <div className="g3-c-search" role="search" onKeyDown={(e) => { if (e.key === 'Escape') { closeSearch(); requestAnimationFrame(() => searchButton.current?.focus()); } }}>
             <button type="button" className="icon-btn plain" aria-label={t('cCloseSearch')} onClick={() => { closeSearch(); requestAnimationFrame(() => searchButton.current?.focus()); }}><X size={20} /></button>
             <h1 className="sr">{conv.title}</h1>
             <input type="search" autoFocus aria-label={t('cSearchIn')} placeholder={t('cSearchIn')} value={term} onChange={(e) => setTerm(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && matches.length) { e.preventDefault(); setAt((Math.min(at, matches.length - 1) + 1) % matches.length); } }} />
-            <span className="c-count" role="status">{wanted && (matches.length ? <><bdi>{Math.min(at, matches.length - 1) + 1}</bdi> {t('of')} <bdi>{matches.length}</bdi></> : <bdi>0</bdi>)}</span>
+            <span className="g3-c-count" role="status">{wanted && (matches.length ? <><bdi>{Math.min(at, matches.length - 1) + 1}</bdi> {t('of')} <bdi>{matches.length}</bdi></> : <bdi>0</bdi>)}</span>
             <button type="button" className="icon-btn plain" aria-label={t('cPrevMatch')} disabled={!matches.length || at >= matches.length - 1} onClick={() => setAt(at + 1)}><ChevronUp size={20} /></button>
             <button type="button" className="icon-btn plain" aria-label={t('cNextMatch')} disabled={!matches.length || at <= 0} onClick={() => setAt(at - 1)}><ChevronDown size={20} /></button>
           </div>
         ) : (
           <>
-            <Link to="/chat" className="icon-btn plain c-back" aria-label={t('cBackToChats')}><Back size={20} aria-hidden /></Link>
-            {onUnfold && <button type="button" data-unfold className="icon-btn plain c-wide" aria-label={t('cShowList')} title={t('cShowList')} onClick={onUnfold}><Unfold size={20} aria-hidden /></button>}
-            {conv.partner ? <PersonButton uid={conv.partner} name={conv.title} className="c-head-person"><ConvAvatar conv={conv} /></PersonButton> : <ConvAvatar conv={conv} />}
-            <div className="c-title">
+            <Link to="/chat" className="icon-btn plain g3-c-back" aria-label={t('cBackToChats')}><Back size={20} aria-hidden /></Link>
+            {onUnfold && <button type="button" data-unfold className="icon-btn plain g3-c-wide" aria-label={t('cShowList')} title={t('cShowList')} onClick={onUnfold}><Unfold size={20} aria-hidden /></button>}
+            {conv.partner ? <PersonButton uid={conv.partner} name={conv.title} className="g3-c-head-person"><ConvAvatar conv={conv} /></PersonButton> : <ConvAvatar conv={conv} />}
+            <div className="g3-c-title">
               <h1>{conv.partner ? <PersonButton uid={conv.partner} name={conv.title}><bdi>{conv.title}</bdi></PersonButton>
                 : <button type="button" onClick={() => setInfo(true)}><bdi>{conv.title}</bdi></button>}</h1>
               <p>{locked && <Lock size={13} aria-label={t('cLockedRoom')} />}{subtitle}</p>
@@ -291,24 +290,24 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
         )}
       </header>
 
-      {searching && wanted && !matches.length && !query.loading && <p className="c-note" role="status">{t('cNoMatch')}
+      {searching && wanted && !matches.length && !query.loading && <p className="g3-c-note" role="status">{t('cNoMatch')}
         {more && <button type="button" className="text-btn" onClick={() => setCount(count + 200)}>{t('cOlderSearch')}</button>}</p>}
 
-      {pin?.pinId && <div className="c-pinned">
+      {pin?.pinId && <div className="g3-c-pinned">
         <Pin size={17} aria-hidden />
         <button type="button" onClick={() => setTarget(pin.pinId!)}><strong>{t('cPinned')}</strong><span><bdi>{pin.pinName}</bdi>: <bdi>{pin.pinText}</bdi></span></button>
         {rules7 && canPin && <button type="button" className="icon-btn plain" aria-label={t('cUnpin')} onClick={() => setPin(null)}><X size={17} /></button>}
       </div>}
 
-      <div className="c-wall">
-        <div className="c-msgs" ref={box} onScroll={onScroll}>
-          <div ref={inner} className="c-thread" role="log" aria-label={t('cMessages')}>
+      <div className="g3-c-wall">
+        <div className="g3-c-msgs" ref={box} onScroll={onScroll}>
+          <div ref={inner} className="g3-c-thread" role="log" aria-label={t('cMessages')}>
             <Status loading={query.loading && !list.length} error={query.error} />
-            {!query.loading && !query.error && !list.length && <p className="c-empty">{t('noMessages')}</p>}
-            {more && <button type="button" className="c-older" onClick={() => { stick.current = false; setAway(true); setCount(count + PAGE); }}>{t('older')}</button>}
+            {!query.loading && !query.error && !list.length && <p className="g3-c-empty">{t('noMessages')}</p>}
+            {more && <button type="button" className="g3-c-older" onClick={() => { stick.current = false; setAway(true); setCount(count + PAGE); }}>{t('older')}</button>}
             {rows.map((row) => {
-              if (row.type === 'day') return <h2 key={row.id} className="c-day"><span>{dayLabel(row.at, lang, t)}</span></h2>;
-              if (row.type === 'unread') return <p key={row.id} className="c-unread"><span>{t('cNewMessages')}</span></p>;
+              if (row.type === 'day') return <h2 key={row.id} className="g3-c-day"><span>{dayLabel(row.at, lang, t)}</span></h2>;
+              if (row.type === 'unread') return <p key={row.id} className="g3-c-unread"><span>{t('cNewMessages')}</span></p>;
               const m = row.m;
               const tick = m.uid !== me ? undefined : m.pending ? 'pending' : !chat ? 'sent' : ({ all: 'read', some: 'some', none: 'sent' } as const)[readState(chat, me, m.createdAt)];
               return <MessageBubble key={m.id} m={m} me={me} first={row.first} last={row.last} named={named} photo={photos.get(m.uid)} tick={tick} flash={flash === m.id}
@@ -319,11 +318,11 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
             })}
           </div>
         </div>
-        {away && <button type="button" className="c-down" aria-label={unseen ? `${t('cToBottom')}: ${unseen} ${t('cUnreadMessages')}` : t('cToBottom')} onClick={toBottom}>
-          <ArrowDown size={20} aria-hidden />{unseen > 0 && <bdi className="c-count-badge" aria-hidden="true">{unseen}</bdi>}</button>}
+        {away && <button type="button" className="g3-c-down" aria-label={unseen ? `${t('cToBottom')}: ${unseen} ${t('cUnreadMessages')}` : t('cToBottom')} onClick={toBottom}>
+          <ArrowDown size={20} aria-hidden />{unseen > 0 && <bdi className="g3-c-count-badge" aria-hidden="true">{unseen}</bdi>}</button>}
       </div>
 
-      {blocked ? <p className="c-blocked"><Lock size={16} aria-hidden />{t(blocked)}</p> : (
+      {blocked ? <p className="g3-c-blocked"><Lock size={16} aria-hidden />{t(blocked)}</p> : (
         <Composer draftKey={`enghub.draft:${me}:${conv.key}`} canAttach={!demo && rules7}
           people={conv.type === 'dm' ? [] : profiles.data.filter((p) => p.id !== me && (!chat || chat.members.includes(p.id))).map((p) => ({ id: p.id, name: p.name }))}
           reply={reply && { name: reply.name, text: quoteOf(reply) }}
@@ -353,7 +352,6 @@ export default function Conversation({ conv, onUnfold }: { conv: Conv; onUnfold?
       {reporting && <ReportDialog message={reporting} kind={conv.kind} chatId={conv.id} onClose={() => setReporting(null)} />}
       {info && <InfoPanel conv={conv} messages={list} onClose={() => setInfo(false)} onSearch={() => { setInfo(false); setSearching(true); }} />}
     </div>
-    <ChatSide pin={pin?.pinId ? { id: pin.pinId, name: pin.pinName ?? '', text: pin.pinText ?? '' } : null} messages={list} onJump={setTarget} />
     </>
   );
 }

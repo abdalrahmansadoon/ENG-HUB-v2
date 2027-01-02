@@ -1,92 +1,79 @@
-import { Play, Plus } from '../../ui/brandIcons';
+import { NIcon } from '../../ui/brandIcons';
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { isDue, schedule, type Rating } from '../../lib/cards';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import AskAiButton from '../ai/AskAi';
+import { useSession } from '../../data/context';
+import { isDue } from '../../lib/cards';
 import { today } from '../../lib/dates';
-import { Empty, PageHead, Status } from '../../ui/kit';
+import { Empty, Status } from '../../ui/kit';
+import G3Head from './Head';
 import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 import DeckForm from './DeckForm';
-import { agoLabel, inLabel } from './labels';
+import ExportView from './ExportView';
 import { useCards, useDecks } from './useCards';
 
-/** بطاقة نموذجية فاصلها 3 أيام: نعرض ما تفعله كل إجابة بالموعد التالي، من المعادلة نفسها لا من نص ثابت. */
-const sample = { ease: 2.5, interval: 3, reviews: 3, lapses: 0, history: [] };
-const rates: { r: Rating; label: 'eRtAgain' | 'eRtHard' | 'eRtGood' | 'eRtEasy'; tag: string }[] = [
-  { r: 0, label: 'eRtAgain', tag: 'is-again' }, { r: 1, label: 'eRtHard', tag: 'is-hard' }, { r: 2, label: 'eRtGood', tag: 'is-good' }, { r: 3, label: 'eRtEasy', tag: 'is-easy' },
-];
-
-function List() {
+/** المجموعات: بطاقة لكل مجموعة بتقدمها ومستحقها اليوم، وتحتها شرح المراجعة. */
+function List({ onAdd }: { onAdd(): void }) {
   const { t } = usePrefs();
-  const navigate = useNavigate();
   const decks = useDecks();
   const cards = useCards();
   const subjects = useSubjects();
-  const [adding, setAdding] = useState(false);
-  const [filter, setFilter] = useState<'all' | 'due'>('all');
   const now = today();
-  const ids = new Set(decks.data.map((d) => d.id));
-  const mine = cards.data.filter((c) => ids.has(c.deckId));
-  const due = mine.filter((c) => isDue(c, now)).length;
   if (decks.loading || cards.loading || decks.error || cards.error) return <Status loading={decks.loading || cards.loading} error={decks.error ?? cards.error} />;
+  if (!decks.data.length) return (
+    <div className="card"><Empty title={t('noDecks')}><span>{t('noDecksHint')}</span><button type="button" className="btn primary" onClick={onAdd}>{t('newDeck')}</button></Empty></div>
+  );
   const rows = decks.data.map((d) => {
-    const own = mine.filter((c) => c.deckId === d.id);
+    const own = cards.data.filter((c) => c.deckId === d.id);
     const waiting = own.filter((c) => isDue(c, now)).length;
     const mastered = own.filter((c) => c.interval >= 7).length;
-    const last = own.reduce((m, c) => Math.max(m, c.reviewedAt ?? 0), 0);
-    return { d, own, waiting, last, pct: own.length ? Math.round((mastered / own.length) * 100) : 0 };
-  }).filter((x) => filter === 'all' || x.waiting > 0);
-  if (!decks.data.length) return (
-    <Empty title={t('noDecks')}><span>{t('noDecksHint')}</span><button type="button" className="btn primary" onClick={() => setAdding(true)}>{t('newDeck')}</button>{adding && <DeckForm onClose={() => setAdding(false)} onSaved={(id) => navigate(`/cards/${id}`)} />}</Empty>
-  );
+    return { d, n: own.length, waiting, pct: own.length ? Math.round((mastered / own.length) * 100) : 0 };
+  });
   return (
-    <div className="dk-layout">
-      <section className="dk-main">
-        <div className="dk-bar">
-          <div className="dk-chips" role="group" aria-label={t('flashcards')}>
-            <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{t('eAllDecks')}</button>
-            <button type="button" aria-pressed={filter === 'due'} onClick={() => setFilter('due')}>{t('eDueDecks')} · <bdi>{decks.data.filter((d) => mine.some((c) => c.deckId === d.id && isDue(c, now))).length}</bdi></button>
+    <>
+      <ul className="g3-decks">{rows.map(({ d, n, waiting, pct }) => (
+        <li key={d.id} className="card g3-deck">
+          <Link to={`/cards/${d.id}`} className="g3-deck-top">
+            <span className={`tile g3-tile tone-${subjects.tone(d.subjectId)}`} aria-hidden="true"><NIcon name="cards" size={20} /></span>
+            <strong dir="auto">{d.name}</strong>
+            <span className="g3-sub" dir="auto">{subjects.nameOf(d.subjectId)} <i aria-hidden>·</i> <bdi>{n}</bdi> {t('eCardWord')}</span>
+          </Link>
+          <div className="g3-prog"><span>{t('g3Progress')}</span><b className="num"><bdi>{pct}%</bdi></b></div>
+          <span className="progress" role="img" aria-label={`${t('g3Progress')}: ${pct}%`}><i style={{ inlineSize: `${pct}%` }} /></span>
+          <div className="g3-deck-end">
+            {n > 0 ? <Link to={`/cards/${d.id}/review${waiting ? '' : '?all=1'}`} className="btn primary"><NIcon name="play" size={16} aria-hidden />{t('g3Review')}</Link> : <Link to={`/cards/${d.id}`} className="btn">{t('newCard')}</Link>}
+            <span className={`tag ${waiting ? 'amber' : 'gray'}`}>{waiting ? <><bdi>{waiting}</bdi>&nbsp;{t('g3DueToday')}</> : t('nothingDue')}</span>
           </div>
-          <button type="button" className="btn primary dk-new" onClick={() => setAdding(true)}>{t('newDeck')}<Plus size={20} aria-hidden /></button>
-        </div>
-        {!rows.length ? <Empty title={t('nothingDue')} /> : (
-          <ul className="dk-grid">{rows.map(({ d, own, waiting, last, pct }) => (
-            <li key={d.id}>
-              <Link to={`/cards/${d.id}`} className={`dk-card tone-${subjects.tone(d.subjectId)}`}>
-                <span className="dk-top">
-                  <span className="dk-chip">{subjects.nameOf(d.subjectId)}</span>
-                  {waiting > 0 && <span className="dk-chip is-due"><bdi>{waiting}</bdi> {t('eDueChip').replace('{n} ', '')}</span>}
-                </span>
-                <strong dir="auto">{d.name}</strong>
-                <span className="dk-meta"><bdi>{own.length}</bdi> {t('eCardWord')} · {last ? `${t('eLastReview')} ${agoLabel(t, last)}` : t('eNeverReviewed')}</span>
-                <span className="dk-prog" role="img" aria-label={`${t('eMastery')}: ${pct}%`}><b><bdi>{pct}%</bdi></b><i><u style={{ inlineSize: `${pct}%` }} /></i></span>
-              </Link>
-            </li>
-          ))}</ul>
-        )}
+        </li>
+      ))}</ul>
+      <section className="card g3-how">
+        <div className="card-head"><h2>{t('eHowReview')}<NIcon name="clock" size={18} className="ico" aria-hidden /></h2></div>
+        <p className="muted">{t('g3HowText')}</p>
       </section>
-      <aside className="dk-side">
-        <div className="dk-due mat pattern-dark">
-          <small>{t('eDueLabel')}</small>
-          <p><span>{t('eDueCards')}</span><b className="mono"><bdi>{due}</bdi></b></p>
-          {due > 0 ? <Link to="/cards/review" className="btn primary block"><Play size={18} aria-hidden />{t('eStartReview')}</Link> : <span className="dk-done">{t('nothingDue')}</span>}
-        </div>
-        <div className="dk-how card pad">
-          <h2>{t('eHowReview')}</h2>
-          <ul>{rates.map(({ r, label, tag }) => (
-            <li key={r}><span className={`dk-rate ${tag}`}>{t(label)}</span><span>{inLabel(t, schedule(sample, r, now, 0).interval)}</span></li>
-          ))}</ul>
-          <p className="muted">{t('eHowSample')}</p>
-        </div>
-      </aside>
-      <button type="button" className="btn primary fab dk-fab" onClick={() => setAdding(true)}><Plus size={20} aria-hidden />{t('newDeck')}</button>
-      {adding && <DeckForm onClose={() => setAdding(false)} onSaved={(id) => navigate(`/cards/${id}`)} />}
-    </div>
+      <div className="g3-foot">
+        <Link to="/cards?export=1" className="btn"><NIcon name="download" size={18} aria-hidden />{t('g3PickExport')}</Link>
+        <AskAiButton hint={t('g3AskReview')} about={t('flashcards')} suggestions={['aiExplain', 'aiExample']} />
+      </div>
+    </>
   );
 }
 
 export default function DecksPage() {
   const { t } = usePrefs();
-  return <><PageHead title={t('flashcards')}><p>{t('eCardsSub')}</p></PageHead><NeedsRules><List /></NeedsRules></>;
+  const { rules3 } = useSession();
+  const [params] = useSearchParams();
+  const [adding, setAdding] = useState(false);
+  const navigate = useNavigate();
+  if (params.get('export') === '1') return <NeedsRules><ExportView /></NeedsRules>;
+  return (
+    <div className="g3-page">
+      <G3Head title={t('g3CardsTitle')} sub={t('eCardsSub')} crumb={[t('g3StudyTools'), t('g3Cards')]}>
+        {rules3 && <button type="button" className="btn primary" onClick={() => setAdding(true)}><NIcon name="plus" size={18} aria-hidden />{t('g3NewDeck')}</button>}
+      </G3Head>
+      <NeedsRules><List onAdd={() => setAdding(true)} /></NeedsRules>
+      {adding && <DeckForm onClose={() => setAdding(false)} onSaved={(id) => navigate(`/cards/${id}`)} />}
+    </div>
+  );
 }

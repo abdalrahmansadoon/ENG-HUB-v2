@@ -21,7 +21,7 @@ export default function Picker({ title, onPick, onClose }: { title: string; onPi
     <Dialog title={title} onClose={onClose}>
       <input type="search" aria-label={t('cSearchChats')} placeholder={t('cSearchChats')} value={search} onChange={(e) => setSearch(e.target.value)} />
       {mute.data && !moderator ? <p className="muted">{t('cMutedHere')}</p> : !open.length ? <p className="muted">{t('cNoneFound')}</p> : (
-        <ul className="c-people">{open.map((c) => (
+        <ul className="g3-c-people">{open.map((c) => (
           <li key={c.key}><button type="button" onClick={() => onPick(c)}><ConvAvatar conv={c} /><span><bdi>{c.title}</bdi></span></button></li>
         ))}</ul>
       )}

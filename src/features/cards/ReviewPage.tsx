@@ -1,7 +1,8 @@
 import ShareTextButton from '../chat/ShareTextButton';
 import AskAiButton from '../ai/AskAi';
 import { joinContext } from '../../lib/ai';
-import { BookOpen, ClipboardList } from '../../ui/brandIcons';
+import { BookOpen, ClipboardList, NIcon } from '../../ui/brandIcons';
+import { printCards, saveCardImage } from './export';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useCollection, useDoc, useSession, useStore } from '../../data/context';
@@ -10,7 +11,8 @@ import type { Card, Item, Quiz } from '../../data/types';
 import { isDue, schedule, type Rating } from '../../lib/cards';
 import { today } from '../../lib/dates';
 import { useFeedback } from '../../ui/feedback';
-import { Empty, PageHead, Status } from '../../ui/kit';
+import { Empty, Status } from '../../ui/kit';
+import G3Head from './Head';
 import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
 import RichText from '../notes/RichText';
@@ -32,7 +34,7 @@ function CardSource({ card }: { card: Card }) {
   if (!ids.length) return null;
   const linked = [...(first.data ? [{ ...first.data, id: card.itemId! }] : []), ...items.data.filter((i) => q?.itemIds?.includes(i.id) && i.id !== card.itemId)];
   return (
-    <p className="related">
+    <p className="g3-related">
       {q && quizId && <Link to={`/quizzes/${quizId}`} dir="auto"><ClipboardList size={16} aria-hidden /> {q.title}</Link>}
       {linked.map((i) => <Link key={i.id} to={`/subjects/${i.subjectId}/items/${i.id}`} dir="auto"><BookOpen size={16} aria-hidden /> {i.title}</Link>)}
     </p>
@@ -43,8 +45,8 @@ function CardSource({ card }: { card: Card }) {
 function Run({ cards, initial, practice, back, name }: { cards: Card[]; initial: string[]; practice: boolean; back: string; name: string }) {
   const store = useStore();
   const { user } = useSession();
-  const { t } = usePrefs();
-  const { run } = useFeedback();
+  const { t, lang } = usePrefs();
+  const { run, toast } = useFeedback();
   const [queue, setQueue] = useState(initial);
   const [shown, setShown] = useState(false);
   const [missed, setMissed] = useState(0);
@@ -81,45 +83,63 @@ function Run({ cards, initial, practice, back, name }: { cards: Card[]; initial:
   });
 
   if (!card) return (
-    <div className="empty" role="status">
-      <p>{t('reviewDone')}</p>
-      <span>{t('reviewedCards')}: <bdi>{total}</bdi>، {t('missedTimes')}: <bdi>{missed}</bdi></span>
+    <div className="card g3-done" role="status">
+      <span className="tile cyan" aria-hidden="true"><NIcon name="check" size={20} /></span>
+      <strong>{t('reviewDone')}</strong>
+      <span className="muted">{t('reviewedCards')}: <bdi>{total}</bdi> · {t('missedTimes')}: <bdi>{missed}</bdi></span>
       <Link to={back} className="btn primary">{t('back')}</Link>
     </div>
   );
   const position = Math.min(finished + 1, total);
+  const pct = total ? Math.round((finished / total) * 100) : 0;
+  const dir = lang === 'ar' ? 'rtl' : 'ltr';
   return (
-    <div className="review rv">
-      <PageHead title={t('eReviewOf').replace('{name}', name)}>
-        <p><bdi>{t('eCardOf').replace('{n}', String(position)).replace('{total}', String(total))}</bdi></p>
-        <Link to={back} className="btn rv-end">{t('eFinish')}</Link>
-      </PageHead>
-      <div className="rv-bar" role="progressbar" aria-label={t('reviewProgress')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={finished}><i style={{ inlineSize: `${total ? (finished / total) * 100 : 0}%` }} /></div>
-      {practice && <p className="muted">{t('practiceNote')}</p>}
-      <article key={`${card.id}-${queue.length}`} className="flashcard card rv-q" aria-live="polite">
-        <span className="rv-tag">{t('eQuestion')}</span>
-        <div className="rv-front"><RichText text={card.front} />{card.image && <img src={card.image} alt={t('cardImage')} />}</div>
-        {!shown && <button ref={flipButton} type="button" className="btn" onClick={() => setShown(true)}>{t('showAnswer')}</button>}
-      </article>
-      {shown && <section className="rv-a mat pattern-dark" aria-label={t('eAnswer')}>
-        <span className="rv-tag">{t('eAnswer')}</span>
-        <div className="rv-back"><RichText text={card.back} /></div>
-        <div className="rv-extra"><CardSource card={card} /><AskAiButton suggestions={['aiExplain', 'aiExample', 'aiSteps']} context={joinContext(['بطاقة مراجعة', `السؤال: ${card.front}`, `الجواب: ${card.back}`])} /><ShareTextButton text={`${card.front}\n\n${card.back}`} /></div>
-      </section>}
-      {shown && (
-        <div className="ratings rv-rates" role="group" aria-label={t('howWell')}>
+    <div className="g3-page g3-narrow">
+      <G3Head title={name} sub={t('eCardOf').replace('{n}', String(position)).replace('{total}', String(total))} crumb={[t('g3Cards'), t('g3Session')]}>
+        <span className={`tag ${practice ? 'gray' : 'cyan'}`}>{t(practice ? 'practiceAll' : 'g3ReviewToday')}</span>
+      </G3Head>
+      <section className="card g3-rv">
+        <div className="g3-prog"><span>{t('g3SessionProgress')}</span><b className="num"><bdi>{pct}%</bdi></b></div>
+        <span className="progress" role="progressbar" aria-label={t('reviewProgress')} aria-valuemin={0} aria-valuemax={total} aria-valuenow={finished}><i style={{ inlineSize: `${pct}%` }} /></span>
+        {practice && <p className="muted g3-note">{t('practiceNote')}</p>}
+        <article key={`${card.id}-${queue.length}`} className="g3-q" aria-live="polite">
+          <span className="g3-q-label">{t('eQuestion')}</span>
+          <div className="g3-q-text"><RichText text={card.front} />{card.image && <img src={card.image} alt={t('cardImage')} />}</div>
+          {!shown && <p className="muted">{t('g3ShowHint')}</p>}
+        </article>
+        {shown && <article className="g3-a" aria-label={t('eAnswer')}>
+          <span className="g3-q-label">{t('eAnswer')}</span>
+          <div className="g3-q-text"><RichText text={card.back} /></div>
+          <CardSource card={card} />
+        </article>}
+        <div className="g3-rv-bar">
+          {!shown && <button ref={flipButton} type="button" className="btn primary" onClick={() => setShown(true)}>{t('showAnswer')}<NIcon name={lang === 'ar' ? 'arrow-left' : 'arrow-right'} size={18} aria-hidden /></button>}
+          <Link to={back} className="btn ghost g3-end">{t('eFinish')}</Link>
+          <span className="spacer" />
+          <AskAiButton suggestions={['aiExplain', 'aiExample', 'aiSteps']} context={joinContext(['بطاقة مراجعة', `السؤال: ${card.front}`, `الجواب: ${card.back}`])} />
+          <ShareTextButton text={`${card.front}\n\n${card.back}`} />
+        </div>
+      </section>
+      <section className="card g3-rate">
+        <div className="card-head"><h2>{t('g3Rate')}<NIcon name="check" size={18} className="ico" aria-hidden /></h2></div>
+        <div className="g3-rates" role="group" aria-label={t('howWell')}>
           {ratings.map((r) => {
             const days = schedule(card, r, today(), 0).interval;
             return (
-              <button key={r} ref={r === 2 ? goodButton : undefined} type="button" className={`btn rate-${r}`} onClick={() => rate(r)}>
+              <button key={r} ref={r === 2 ? goodButton : undefined} type="button" className={`btn g3-r${r}`} disabled={!shown} onClick={() => rate(r)}>
                 <span>{t(rateKeys[r])}</span>
                 {!practice && <small>{inLabel(t, days)}</small>}
               </button>
             );
           })}
         </div>
-      )}
-      <p className="muted keys-hint">{t('reviewKeys')}</p>
+        <p className="muted">{t('g3RateHint')}</p>
+      </section>
+      <div className="g3-foot">
+        <button type="button" className="btn" onClick={() => { if (!printCards([{ card, deck: name }], dir, { q: t('eQuestion'), a: t('eAnswer'), title: name })) toast('errGeneric', true); }}><NIcon name="download" size={18} aria-hidden />{t('g3CardPdf')}</button>
+        <button type="button" className="btn" onClick={async () => { if (!await saveCardImage(card, dir, { q: t('eQuestion'), a: t('eAnswer') })) toast('errGeneric', true); }}><NIcon name="download" size={18} aria-hidden />{t('g3SaveImage')}</button>
+      </div>
+      <p className="muted g3-keys">{t('reviewKeys')}</p>
     </div>
   );
 }
@@ -139,9 +159,9 @@ function Loader({ deckId, practice }: { deckId?: string; practice: boolean }) {
   const name = deckId ? decks.data.find((d) => d.id === deckId)?.name ?? '' : t('eReviewAll');
   return (
     <>
-      {(!initial || !initial.length) && <PageHead title={t(practice ? 'practiceAll' : 'reviewDue')} />}
+      {(!initial || !initial.length) && <div className="g3-page"><G3Head title={t(practice ? 'practiceAll' : 'reviewDue')} crumb={[t('g3Cards'), t('g3Session')]} /></div>}
       {!initial ? <Status loading={!cards.error} error={cards.error} />
-        : !initial.length ? <Empty title={t('nothingDue')}><Link to={back} className="btn">{t('back')}</Link></Empty>
+        : !initial.length ? <div className="card g3-page-card"><Empty title={t('nothingDue')}><Link to={back} className="btn">{t('back')}</Link></Empty></div>
         : <Run cards={cards.data} initial={initial} practice={practice} back={back} name={name} />}
     </>
   );

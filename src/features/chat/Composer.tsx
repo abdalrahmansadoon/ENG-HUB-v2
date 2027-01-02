@@ -29,7 +29,7 @@ interface Props {
 }
 
 export default function Composer({ draftKey, reply, editing, canAttach, people = [], onCancelReply, onCancelEdit, onSend, onSaveEdit }: Props) {
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const { run, toast } = useFeedback();
   const voice = useRecorder();
   const [draft, setDraft] = useState(() => readDraft(draftKey));
@@ -129,47 +129,47 @@ export default function Composer({ draftKey, reply, editing, canAttach, people =
   };
 
   return (
-    <form className={dragging ? 'c-composer is-drop' : 'c-composer'} onSubmit={send}
+    <form className={dragging ? 'g3-c-composer is-drop' : 'g3-c-composer'} onSubmit={send}
       onDragOver={(e) => { if (attachable && e.dataTransfer.types.includes('Files')) { e.preventDefault(); setDragging(true); } }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false); }}
       onDrop={(e) => { setDragging(false); if (fromTransfer(e.dataTransfer)) e.preventDefault(); }}
       onKeyDown={(e) => { if (e.key !== 'Escape') return; if (panel) setPanel(null); else if (editing) onCancelEdit(); else if (reply) onCancelReply(); else return; e.preventDefault(); e.stopPropagation(); area.current?.focus(); }}>
-      {(editing || reply) && <div className="c-context">
+      {(editing || reply) && <div className="g3-c-context">
         {editing ? <Pencil size={18} aria-hidden /> : <Reply size={18} className="flip" aria-hidden />}
         <p><strong>{editing ? t('cEditing') : <>{t('cReplyingTo')} <bdi>{reply!.name}</bdi></>}</strong><span><bdi>{editing ? editing.text : reply!.text}</bdi></span></p>
         <button type="button" className="icon-btn plain" aria-label={t('cancel')} onClick={editing ? onCancelEdit : onCancelReply}><X size={18} /></button>
       </div>}
-      {progress !== null && <p className="c-context" role="status">{t('uploading')} <bdi>{progress}%</bdi></p>}
-      {!editing && hasAttachment && <div className="c-context">
+      {progress !== null && <p className="g3-c-context" role="status">{t('uploading')} <bdi>{progress}%</bdi></p>}
+      {!editing && hasAttachment && <div className="g3-c-context">
         {attachment.imageUrl ? <img src={attachment.imageUrl} alt={t('image')} /> : <><FileText size={22} aria-hidden /><p><span><bdi>{attachment.fileName}</bdi></span></p></>}
-        <button type="button" className="icon-btn plain c-end" aria-label={t('cRemoveAttach')} onClick={() => setAttachment({})}><X size={18} /></button>
+        <button type="button" className="icon-btn plain g3-c-end" aria-label={t('cRemoveAttach')} onClick={() => setAttachment({})}><X size={18} /></button>
       </div>}
-      {suggestions.length > 0 && <ul className="c-mentions" role="listbox" aria-label={t('cMention')}>{suggestions.map((p) => <li key={p.id} role="option" aria-selected={false}><button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => mention(p.name)}><bdi>{p.name}</bdi></button></li>)}</ul>}
-      {panel === 'emoji' && <div className="c-emoji" role="group" aria-label={t('cEmoji')}>{EMOJI.map((e) => <button key={e} type="button" onClick={() => insert(e)}>{e}</button>)}</div>}
-      {panel === 'attach' && <div className="c-attach">
-        <label><span className="c-attach-icon"><ImagePlus size={20} aria-hidden /></span>{t('cAttachImage')}<input type="file" accept="image/*" onChange={(e) => pick(e.currentTarget, 'image')} /></label>
-        <label><span className="c-attach-icon"><FileText size={20} aria-hidden /></span>{t('cAttachFile')}<input type="file" onChange={(e) => pick(e.currentTarget, 'file')} /></label>
+      {suggestions.length > 0 && <ul className="g3-c-mentions" role="listbox" aria-label={t('cMention')}>{suggestions.map((p) => <li key={p.id} role="option" aria-selected={false}><button type="button" onMouseDown={(e) => e.preventDefault()} onClick={() => mention(p.name)}><bdi>{p.name}</bdi></button></li>)}</ul>}
+      {panel === 'emoji' && <div className="g3-c-emoji" role="group" aria-label={t('cEmoji')}>{EMOJI.map((e) => <button key={e} type="button" onClick={() => insert(e)}>{e}</button>)}</div>}
+      {panel === 'attach' && <div className="g3-c-attach">
+        <label><span className="g3-c-attach-icon"><ImagePlus size={20} aria-hidden /></span>{t('cAttachImage')}<input type="file" accept="image/*" onChange={(e) => pick(e.currentTarget, 'image')} /></label>
+        <label><span className="g3-c-attach-icon"><FileText size={20} aria-hidden /></span>{t('cAttachFile')}<input type="file" onChange={(e) => pick(e.currentTarget, 'file')} /></label>
       </div>}
       {voice.seconds !== null ? (
-        <div className="c-row-input c-voice" role="group" aria-label={t('cVoiceRecording')}>
+        <div className="g3-c-row-input g3-c-voice" role="group" aria-label={t('cVoiceRecording')}>
           <button type="button" className="icon-btn plain danger" aria-label={t('cVoiceCancel')} onClick={voice.cancel}><Trash2 size={21} aria-hidden /></button>
-          <p className="c-voice-time" role="timer"><span className="c-rec-dot" aria-hidden /> {t('cVoiceRecording')} <bdi>{clock(voice.seconds)}</bdi></p>
-          <button type="button" className="c-send" aria-label={t('cVoiceSend')} onClick={() => void sendVoice()}><SendHorizontal size={21} className="flip" aria-hidden /></button>
+          <p className="g3-c-voice-time" role="timer"><span className="g3-c-rec-dot" aria-hidden /> {t('cVoiceRecording')} <bdi>{clock(voice.seconds)}</bdi></p>
+          <button type="button" className="g3-c-send" aria-label={t('cVoiceSend')} onClick={() => void sendVoice()}><SendHorizontal size={21} className="flip" aria-hidden /></button>
         </div>
-      ) : <div className="c-row-input">
-        <div className="c-field">
-          {canAttach && uploadsReady && !editing && <button type="button" className="icon-btn plain c-attach-btn" aria-label={t('cAttach')} aria-expanded={panel === 'attach'} disabled={progress !== null}
+      ) : <div className="g3-c-row-input">
+        <div className="g3-c-field">
+          {canAttach && uploadsReady && !editing && <button type="button" className="icon-btn plain g3-c-attach-btn" aria-label={t('cAttach')} aria-expanded={panel === 'attach'} disabled={progress !== null}
             onClick={() => setPanel(panel === 'attach' ? null : 'attach')}><NIcon name="file-plus" size={21} aria-hidden /></button>}
           <textarea ref={area} rows={1} maxLength={2000} dir="auto" aria-label={t('writeMessage')} placeholder={t('writeMessage')} value={text}
             onChange={(e) => { setText(e.target.value); setCaret(e.target.selectionStart ?? 0); }}
             onSelect={(e) => setCaret(e.currentTarget.selectionStart ?? 0)}
             onPaste={(e) => { if (fromTransfer(e.clipboardData)) e.preventDefault(); }}
             onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && matchMedia('(pointer: fine)').matches) { e.preventDefault(); send(); } }} />
-          <button type="button" className="icon-btn plain c-emoji-btn" aria-label={t('cEmoji')} aria-expanded={panel === 'emoji'} onClick={() => setPanel(panel === 'emoji' ? null : 'emoji')}><Smile size={22} aria-hidden /></button>
+          <button type="button" className="icon-btn plain g3-c-emoji-btn" aria-label={t('cEmoji')} aria-expanded={panel === 'emoji'} onClick={() => setPanel(panel === 'emoji' ? null : 'emoji')}><Smile size={22} aria-hidden /></button>
         </div>
-        {canVoice && <button type="button" className="c-mic" aria-label={t('cVoice')} onClick={() => void startVoice()}><Mic size={22} aria-hidden /></button>}
-        <button className="c-send" aria-label={t(editing ? 'cSaveEdit' : 'send')} disabled={!ready}>
-          {editing ? <Check size={22} aria-hidden /> : <SendHorizontal size={21} className="flip c-send-ico" aria-hidden />}<span className="c-send-txt">{t(editing ? 'cSaveEdit' : 'send')}</span>
+        {canVoice && <button type="button" className="g3-c-mic" aria-label={t('cVoice')} onClick={() => void startVoice()}><Mic size={22} aria-hidden /></button>}
+        <button className="g3-c-send" aria-label={t(editing ? 'cSaveEdit' : 'send')} disabled={!ready}>
+          {editing ? <Check size={22} aria-hidden /> : <NIcon name={lang === 'ar' ? 'arrow-left' : 'arrow-right'} size={20} className="g3-c-send-ico" aria-hidden />}<span className="g3-c-send-txt">{t(editing ? 'cSaveEdit' : 'send')}</span>
         </button>
       </div>}
     </form>

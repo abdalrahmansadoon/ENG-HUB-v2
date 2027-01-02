@@ -15,7 +15,7 @@ export default function ReportDialog({ message, kind, chatId, onClose }: { messa
   const [reason, setReason] = useState('');
   return (
     <Dialog title={t('cReportTitle')} onClose={onClose}>
-      <blockquote className="c-quote"><bdi>{message.text || t('cPhoto')}</bdi></blockquote>
+      <blockquote className="g3-c-quote"><bdi>{message.text || t('cPhoto')}</bdi></blockquote>
       <Form submitLabel={t('cReportSend')} disabled={!reason.trim()} onSubmit={async () => {
         if (!navigator.onLine) { toast('offline', true); return; }
         try {

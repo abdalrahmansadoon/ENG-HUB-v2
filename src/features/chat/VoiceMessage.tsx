@@ -62,25 +62,25 @@ export default function VoiceMessage({ id, url, seconds }: { id: string; url: st
   };
 
   return (
-    <div className={on ? 'c-vm is-on' : 'c-vm'} role="group" aria-label={t('cVoiceMessage')}>
+    <div className={on ? 'g3-c-vm is-on' : 'g3-c-vm'} role="group" aria-label={t('cVoiceMessage')}>
       <audio ref={audio} src={url} preload="none"
         onPlay={() => setOn(true)} onPause={() => setOn(false)} onEnded={() => { setOn(false); setTime(0); }}
         onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
         onLoadedMetadata={(e) => { const d = e.currentTarget.duration; if (Number.isFinite(d) && d > 0) setLength(d); }}
         onError={() => setFailed(true)} />
-      <button type="button" className="c-vm-btn" aria-label={t(on ? 'plPause' : 'plPlay')} onClick={toggle}>
-        {on ? <Pause size={20} aria-hidden /> : <Play size={20} aria-hidden className="c-vm-play" />}
+      <button type="button" className="g3-c-vm-btn" aria-label={t(on ? 'plPause' : 'plPlay')} onClick={toggle}>
+        {on ? <Pause size={20} aria-hidden /> : <Play size={20} aria-hidden className="g3-c-vm-play" />}
       </button>
-      <div className="c-vm-main">
-        <div className="c-vm-wave" role="slider" tabIndex={0} aria-label={t('cVoiceSeek')} aria-valuemin={0} aria-valuemax={Math.round(length)} aria-valuenow={Math.round(time)}
+      <div className="g3-c-vm-main">
+        <div className="g3-c-vm-wave" role="slider" tabIndex={0} aria-label={t('cVoiceSeek')} aria-valuemin={0} aria-valuemax={Math.round(length)} aria-valuenow={Math.round(time)}
           onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); seek(e); }}
           onPointerMove={(e) => { if (e.buttons) seek(e); }}
           onKeyDown={(e) => { const el = audio.current; if (!el) return; if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const dir = (e.key === 'ArrowRight' ? 1 : -1) * (getComputedStyle(e.currentTarget).direction === 'rtl' ? -1 : 1); el.currentTime = Math.min(length, Math.max(0, el.currentTime + 5 * dir)); setTime(el.currentTime); } }}>
           {bars.map((h, i) => <i key={i} className={i / BARS < done ? 'is-played' : ''} style={{ height: `${Math.round(h * 100)}%` }} />)}
         </div>
-        <div className="c-vm-meta">
-          <bdi className="c-vm-time">{failed ? t('videoError') : clock(on || time > 0 ? time : length)}</bdi>
-          <button type="button" className="c-vm-rate" aria-label={t('speed')} onClick={cycle}><bdi>{`${rate}×`}</bdi></button>
+        <div className="g3-c-vm-meta">
+          <bdi className="g3-c-vm-time">{failed ? t('videoError') : clock(on || time > 0 ? time : length)}</bdi>
+          <button type="button" className="g3-c-vm-rate" aria-label={t('speed')} onClick={cycle}><bdi>{`${rate}×`}</bdi></button>
         </div>
       </div>
     </div>

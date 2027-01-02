@@ -18,6 +18,9 @@ import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
 import { useSubjects } from '../useSubjects';
 import RichText from './RichText';
+import G3Head from '../cards/Head';
+import { printNote } from '../cards/export';
+import { usePins } from './pins';
 
 const Bold = (p: IconProps) => <NIcon name="bold" {...p} />;
 const Italic = (p: IconProps) => <NIcon name="italic" {...p} />;
@@ -36,9 +39,10 @@ function Editor({ id, initial, existing }: { id: string; initial: Draft; existin
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useSession();
-  const { t } = usePrefs();
+  const { t, lang } = usePrefs();
   const { run, confirm, toast } = useFeedback();
   const subjects = useSubjects();
+  const pins = usePins();
   const [draft, setDraft] = useState(initial);
   const [preview, setPreview] = useState(existing && !!initial.body);
   const [status, setStatus] = useState<Saving>('idle');
@@ -114,95 +118,89 @@ function Editor({ id, initial, existing }: { id: string; initial: Draft; existin
     { id: 'l', label: t('eBullets'), Icon: List, run: () => lines('• ') }, { id: 'c', label: t('eChecks'), Icon: Checks, run: () => lines('☐ ') }, { id: 'm', label: t('eMath'), Icon: Sigma, run: math },
   ];
 
-  return (
-    <>
-      <div className="nt-top">
-        <nav className="nt-crumb" aria-label={t('notes')}><Link to="/notes">{t('notes')}</Link><span aria-hidden>/</span><bdi dir="auto">{draft.title || t('untitled')}</bdi></nav>
-        <div className="nt-actions">
-          <span className={`save-state is-${status}`} role="status">{label}</span>
-          <button type="button" className="btn small" aria-pressed={preview} onClick={() => setPreview(!preview)}>
-            {preview ? <Pencil size={18} aria-hidden /> : <Eye size={18} aria-hidden />}{t(preview ? 'editNote' : 'previewNote')}
-          </button>
-          {existing && <ShareTextButton label={t('eShareClass')} text={`${draft.title}\n\n${draft.body}`} />}
-          <button type="button" className="icon-btn danger" aria-label={t('delete')} onClick={async () => {
-            if (!await confirm('confirmNote')) return;
-            removed.current = true;
-            if (!created.current || await run(() => store.remove(path), 'deleted')) navigate('/notes', { replace: true });
-            else removed.current = false;
-          }}><Trash2 size={18} aria-hidden /></button>
-        </div>
+  const tagTone = status === 'failed' ? 'red' : status === 'idle' || status === 'saved' ? 'green' : 'amber';
+  const body = (
+    <section className="card g3-editor">
+      <label className="field"><span>{t('title')}</span><input aria-label={t('title')} placeholder={t('title')} dir="auto" maxLength={140} value={draft.title} onChange={(e) => set({ title: e.target.value })} /></label>
+      <div className="g3-tools" role="toolbar" aria-label={t('noteBody')}>
+        {tool.map(({ id, label: l, Icon, run: act }) => <button key={id} type="button" className="btn small" disabled={preview} onMouseDown={(e) => e.preventDefault()} onClick={act}><Icon size={16} aria-hidden />{l}</button>)}
+        <input ref={picker} type="file" accept="image/*" hidden onChange={async (e) => {
+          const input = e.currentTarget; const file = input.files?.[0];
+          if (!file) return;
+          setSending(true);
+          await run(async () => { const url = await upload(file, undefined, 'image'); setDraft((old) => ({ ...old, images: [...old.images, url].slice(0, 6) })); });
+          setSending(false); input.value = '';
+        }} />
+        <button type="button" className="btn small" disabled={preview || !canUpload || sending} title={canUpload ? undefined : t('errUploadConfig')} onClick={() => picker.current?.click()}><ImageIcon size={16} aria-hidden />{t('eImageAdd')}</button>
+        <span className="spacer" />
+        <button type="button" className="btn small tonal" aria-pressed={preview} onClick={() => setPreview(!preview)}>{preview ? <Pencil size={16} aria-hidden /> : <Eye size={16} aria-hidden />}{t(preview ? 'editNote' : 'previewNote')}</button>
       </div>
-
-      <div className="nt-layout">
-        <section className="nt-doc">
-          {!preview && <div className="nt-tools" role="toolbar" aria-label={t('noteBody')}>
-            {tool.slice(0, 3).map(({ id, label: l, Icon, run: act }) => <button key={id} type="button" className="nt-tool" aria-label={l} title={l} onMouseDown={(e) => e.preventDefault()} onClick={act}><Icon size={18} aria-hidden /></button>)}
-            <span className="nt-sep" aria-hidden />
-            {tool.slice(3).map(({ id, label: l, Icon, run: act }) => <button key={id} type="button" className="nt-tool" aria-label={l} title={l} onMouseDown={(e) => e.preventDefault()} onClick={act}><Icon size={18} aria-hidden /></button>)}
-            <input ref={picker} type="file" accept="image/*" hidden onChange={async (e) => {
-              const input = e.currentTarget; const file = input.files?.[0];
-              if (!file) return;
-              setSending(true);
-              await run(async () => { const url = await upload(file, undefined, 'image'); setDraft((old) => ({ ...old, images: [...old.images, url].slice(0, 6) })); });
-              setSending(false); input.value = '';
-            }} />
-            <button type="button" className="nt-tool" aria-label={t('eImageAdd')} title={canUpload ? t('eImageAdd') : t('errUploadConfig')} disabled={!canUpload || sending} onClick={() => picker.current?.click()}><ImageIcon size={18} aria-hidden /></button>
-          </div>}
-          {preview ? (
-            <article className="nt-sheet note-view">
-              <span className={`nt-chip tone-${subjects.tone(draft.subjectId)}`}>{subjects.nameOf(draft.subjectId)}{linked && <> · {linked.title}</>}</span>
-              <h1 dir="auto">{draft.title || t('untitled')}</h1>
-              {draft.body ? <RichText text={draft.body} /> : <p className="muted">{t('emptyNote')}</p>}
-              {draft.images.map((url, i) => <ViewLink key={url} url={url} name={`${t('noteImage')} ${i + 1}`}><img src={url} alt={`${t('noteImage')} ${i + 1}`} loading="lazy" /></ViewLink>)}
-              {parseTags(draft.tags).length > 0 && <p className="tag-list">{parseTags(draft.tags).map((x) => <Link key={x} className="tag" to={`/notes?tag=${encodeURIComponent(x)}`}>{x}</Link>)}</p>}
-            </article>
-          ) : (
-            <div className="nt-sheet">
-              <span className={`nt-chip tone-${subjects.tone(draft.subjectId)}`}>{subjects.nameOf(draft.subjectId)}{linked && <> · {linked.title}</>}</span>
-              <h1 className="sr">{t(existing ? 'editNote' : 'newNote')}</h1>
-              <input className="note-title" aria-label={t('title')} placeholder={t('title')} dir="auto" maxLength={140} value={draft.title} onChange={(e) => set({ title: e.target.value })} />
-              <textarea ref={area} className="note-body" aria-label={t('noteBody')} placeholder={t('noteBody')} dir="auto" maxLength={20000} value={draft.body} onChange={(e) => set({ body: e.target.value })} />
-              <p className="muted nt-hint">{t('mathHint')} <bdi dir="ltr">$x^2$</bdi> {t('mathBlockHint')} <bdi dir="ltr">$$\int_0^1 x\,dx$$</bdi></p>
-              {draft.images.length > 0 && <ul className="thumbs">{draft.images.map((url, i) => (
-                <li key={url}><img src={url} alt={`${t('noteImage')} ${i + 1}`} /><button type="button" className="icon-btn danger" aria-label={`${t('removeImage')} ${i + 1}`} onClick={() => set({ images: draft.images.filter((x) => x !== url) })}><X size={16} aria-hidden /></button></li>
-              ))}</ul>}
-              <Field label={t('tags')} hint={t('tagsHint')}><input maxLength={300} dir="auto" value={draft.tags} onChange={(e) => set({ tags: e.target.value })} /></Field>
-            </div>
-          )}
-        </section>
-
-        <aside className="nt-side">
-          <div className="nt-linked">
-            <h2>{t('eLinkedTo')}</h2>
-            {linked ? (
-              <Link className="nt-lec" to={`/subjects/${linked.subjectId}/items/${linked.id}`}>
-                <span className="nt-lec-ico"><Play size={20} aria-hidden /></span>
-                <span><strong dir="auto">{linked.title}</strong>{draft.at !== undefined && <small>{t('eAtMinute').replace('{t}', clock(draft.at))}</small>}</span>
-              </Link>
-            ) : <p className="muted">{t('eNoLink')}</p>}
-            {!preview && <div className="nt-pick">
+      {preview ? (
+        <article className="g3-sheet note-view">
+          {draft.body ? <RichText text={draft.body} /> : <p className="muted">{t('emptyNote')}</p>}
+          {draft.images.map((url, i) => <ViewLink key={url} url={url} name={`${t('noteImage')} ${i + 1}`}><img src={url} alt={`${t('noteImage')} ${i + 1}`} loading="lazy" /></ViewLink>)}
+          {parseTags(draft.tags).length > 0 && <p className="chips">{parseTags(draft.tags).map((x) => <Link key={x} className="tag" to={`/notes?tag=${encodeURIComponent(x)}`}>{x}</Link>)}</p>}
+        </article>
+      ) : (
+        <div className="g3-sheet is-edit">
+          <textarea ref={area} aria-label={t('noteBody')} placeholder={t('noteBody')} dir="auto" maxLength={20000} value={draft.body} onChange={(e) => set({ body: e.target.value })} />
+          <p className="muted g3-hint">{t('mathHint')} <bdi dir="ltr">$x^2$</bdi> {t('mathBlockHint')} <bdi dir="ltr">$$\int_0^1 x\,dx$$</bdi></p>
+          {draft.images.length > 0 && <ul className="g3-thumbs">{draft.images.map((url, i) => (
+            <li key={url}><img src={url} alt={`${t('noteImage')} ${i + 1}`} /><button type="button" className="icon-btn danger" aria-label={`${t('removeImage')} ${i + 1}`} onClick={() => set({ images: draft.images.filter((x) => x !== url) })}><X size={16} aria-hidden /></button></li>
+          ))}</ul>}
+          <Field label={t('tags')} hint={t('tagsHint')}><input maxLength={300} dir="auto" value={draft.tags} onChange={(e) => set({ tags: e.target.value })} /></Field>
+        </div>
+      )}
+    </section>
+  );
+  const dir = lang === 'ar' ? 'rtl' : 'ltr';
+  return (
+    <div className="g3-page">
+      <G3Head title={draft.title || t('untitled')} sub={[subjects.nameOf(draft.subjectId), linked?.title].filter(Boolean).join(' · ')} crumb={[t('notes'), t(existing ? 'g3Edit' : 'newNote')]}>
+        {label && <span className={`tag ${tagTone}`} role="status">{label}</span>}
+        <button type="button" className="icon-btn danger" aria-label={t('delete')} onClick={async () => {
+          if (!await confirm('confirmNote')) return;
+          removed.current = true;
+          if (!created.current || await run(() => store.remove(path), 'deleted')) navigate('/notes', { replace: true });
+          else removed.current = false;
+        }}><Trash2 size={18} aria-hidden /></button>
+      </G3Head>
+      <div className="g3-nt-layout">
+        {body}
+        <aside className="g3-nt-side">
+          <section className="card">
+            <div className="card-head"><h2>{t('g3NoteProps')}<NIcon name="notebook" size={18} className="ico" aria-hidden /></h2></div>
+            <div className="form">
               <Field label={t('subject')}>
                 <Select value={draft.subjectId} onChange={(e) => set({ subjectId: e.target.value, itemId: '' })}>
                   <option value="">{t('general')}</option>
                   {subjects.data.map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
                 </Select>
               </Field>
-              {draft.subjectId && <Field label={t('relatedItem')} hint={t('optional')}>
+              {draft.subjectId && <Field label={t('relatedItem')}>
                 <Select value={draft.itemId} onChange={(e) => set({ itemId: e.target.value })}>
                   <option value="">{t('none')}</option>
                   {items.data.map((i) => <option key={i.id} value={i.id}>{i.title}</option>)}
                 </Select>
               </Field>}
-            </div>}
-          </div>
-          {aiOn && existing && draft.body.trim() && <div className="nt-cards mat pattern-dark">
-            <h2><NIcon name="lightbulb" size={20} aria-hidden />{t('eToCards')}</h2>
-            <p>{t('eToCardsHint')}</p>
-            <AskAiButton small label={t('eToCards')} suggestions={['eMakeCards']} about={draft.title} context={joinContext([`ملاحظة الطالب: ${draft.title}`, draft.body])} />
-          </div>}
+              {linked && <Link className="g3-lec" to={`/subjects/${linked.subjectId}/items/${linked.id}`}><Play size={16} aria-hidden /><span dir="auto">{linked.title}{draft.at !== undefined && <small> · {t('eAtMinute').replace('{t}', clock(draft.at))}</small>}</span></Link>}
+              <label className="g3-switch"><span>{t('g3PinNote')}<small className="muted">{t('g3PinLocal')}</small></span><input type="checkbox" role="switch" checked={pins.isPinned(id)} onChange={(e) => pins.toggle(id, e.target.checked)} /></label>
+            </div>
+          </section>
+          <section className="card">
+            <div className="card-head"><h2>{t('g3ShareConvert')}<NIcon name="cards" size={18} className="ico" aria-hidden /></h2></div>
+            <div className="g3-share">
+              {aiOn && existing && draft.body.trim() && <AskAiButton primary small={false} label={t('eToCards')} suggestions={['eMakeCards']} about={draft.title} context={joinContext([`ملاحظة الطالب: ${draft.title}`, draft.body])} />}
+              {existing && <ShareTextButton label={t('eShareClass')} text={`${draft.title}\n\n${draft.body}`} />}
+            </div>
+          </section>
         </aside>
       </div>
-    </>
+      <div className="g3-foot">
+        {existing && <button type="button" className="btn" onClick={() => { if (!printNote(draft.title || t('untitled'), draft.body, parseTags(draft.tags), dir)) toast('errGeneric', true); }}><NIcon name="download" size={18} aria-hidden />{t('g3NotePdf')}</button>}
+        {aiOn && <AskAiButton hint={t('g3AskWrite')} about={draft.title} context={joinContext([`ملاحظة الطالب: ${draft.title}`, draft.body])} suggestions={['aiExplain', 'aiExample']} />}
+      </div>
+    </div>
   );
 }
 
@@ -218,7 +216,7 @@ function Loader({ id }: { id: string }) {
   const note = useDoc<Note>(start ? null : `users/${user.uid}/notes/${id}`);
   useEffect(() => { if (note.data) setStart({ existing: true, draft: fromNote(note.data) }); }, [note.data]);
   if (start) return <Editor id={id} initial={start.draft} existing={start.existing} />;
-  return <><BackLink to="/notes" />{note.loading || note.error ? <Status loading={note.loading} error={note.error} /> : !note.data && <Empty page title={t('notFound')} />}</>;
+  return <div className="g3-page"><BackLink to="/notes" />{note.loading || note.error ? <Status loading={note.loading} error={note.error} /> : !note.data && <Empty page title={t('notFound')} />}</div>;
 }
 
 export default function NotePage() {

@@ -1,73 +1,100 @@
-import { Plus, Search } from '../../ui/brandIcons';
+import { NIcon } from '../../ui/brandIcons';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { formatTime } from '../../lib/dates';
-import { splitMath } from '../../lib/math';
+import AskAiButton from '../ai/AskAi';
+import { useCollection } from '../../data/context';
+import type { Item } from '../../data/types';
 import { normalize } from '../../lib/search';
-import { Empty, PageHead, Status } from '../../ui/kit';
+import { Empty, Select, Status } from '../../ui/kit';
 import NeedsRules from '../../ui/NeedsRules';
 import { usePrefs } from '../../ui/prefs';
-import { agoLabel } from '../cards/labels';
+import G3Head from '../cards/Head';
+import ViewToggle, { type ViewMode } from '../tasks/ViewToggle';
 import { useSubjects } from '../useSubjects';
+import { usePins } from './pins';
 import { useNotes } from './useNotes';
 
+type Tab = 'all' | 'pinned' | 'linked';
+const tabs: [Tab, 'g1All' | 'g3Pinned' | 'g3Linked'][] = [['all', 'g1All'], ['pinned', 'g3Pinned'], ['linked', 'g3Linked']];
+
+/** الملاحظات: صفوف أو مصفوفة، بتبويب الكل/المثبتة/المرتبطة وبحث وتصفية بالمقرر. */
 function List() {
   const { t, lang } = usePrefs();
   const notes = useNotes();
   const subjects = useSubjects();
+  const items = useCollection<Item>('items');
+  const pins = usePins();
   const [params, setParams] = useSearchParams();
-  const [text, setText] = useState('');
+  const [tools, setTools] = useState<'' | 'search' | 'filter'>('');
+  const tab = (tabs.some(([k]) => k === params.get('f')) ? params.get('f') : 'all') as Tab;
+  const view: ViewMode = params.get('view') === 'grid' ? 'grid' : 'rows';
   const subject = params.get('subject') ?? '';
   const tag = params.get('tag') ?? '';
-  // المعادلات لا تُقرأ بصيغتها المكتوبة، فنشير إليها فقط.
-  const preview = (body: string) => splitMath(body).map((p) => (p.type === 'text' ? p.value.replace(/\*\*|__/g, '') : `[${t('equation')}]`)).join('').slice(0, 180);
-  const set = (key: string, value: string) => {
+  const q = params.get('q') ?? '';
+  const set = (key: string, value: string, off = '') => {
     const next = new URLSearchParams(params);
-    if (value) next.set(key, value); else next.delete(key);
+    if (value === off) next.delete(key); else next.set(key, value);
     setParams(next, { replace: true });
   };
-  const words = normalize(text).split(' ').filter(Boolean);
+  const Go = lang === 'ar' ? 'arrow-left' : 'arrow-right';
+  const words = normalize(q).split(' ').filter(Boolean);
   const found = notes.data.filter((n) => (!subject || n.subjectId === (subject === 'general' ? '' : subject))
     && (!tag || n.tags.includes(tag))
+    && (tab === 'all' || (tab === 'pinned' ? pins.isPinned(n.id) : !!n.itemId))
     && words.every((w) => normalize(`${n.title} ${n.body} ${n.tags.join(' ')}`).includes(w)));
   const tags = [...new Set(notes.data.flatMap((n) => n.tags))].sort();
-  const used = subjects.data.filter((s) => notes.data.some((n) => n.subjectId === s.id));
-  const count = (id: string) => notes.data.filter((n) => n.subjectId === id).length;
-  // وقت آخر تعديل: اليوم بساعته، وغيره بعدد الأيام.
-  const when = (at: number) => { const d = agoLabel(t, at); return d === t('eToday') ? `${d} ${formatTime(at, lang)}` : d; };
+  const lecture = (id: string) => items.data.find((i) => i.id === id)?.title;
 
   if (notes.loading || notes.error) return <Status loading={notes.loading} error={notes.error} />;
-  if (!notes.data.length) return <Empty title={t('noNotes')}><span>{t('noNotesHint')}</span><Link className="btn primary" to="/notes/new">{t('newNote')}</Link></Empty>;
+  if (!notes.data.length) return <div className="card"><Empty title={t('noNotes')}><span>{t('noNotesHint')}</span><Link className="btn primary" to="/notes/new">{t('newNote')}</Link></Empty></div>;
+  const rowOf = (n: (typeof found)[number], i: number) => {
+    const pinned = pins.isPinned(n.id);
+    const sub = [subjects.nameOf(n.subjectId), n.itemId ? lecture(n.itemId) : ''].filter(Boolean);
+    return { n, pinned, sub, tint: i % 2 ? 'cyan' : 'blue' };
+  };
+  const rows = found.map(rowOf);
   return (
     <>
-      <div className="nt-bar">
-        <div className="nt-chips" role="group" aria-label={t('subject')}>
-          <button type="button" aria-pressed={!subject} onClick={() => set('subject', '')}>{t('eAll')} · <bdi>{notes.data.length}</bdi></button>
-          {used.map((s) => <button key={s.id} type="button" aria-pressed={subject === s.id} onClick={() => set('subject', subject === s.id ? '' : s.id)}>{subjects.label(s)} <bdi>{count(s.id)}</bdi></button>)}
-          {notes.data.some((n) => !n.subjectId) && <button type="button" aria-pressed={subject === 'general'} onClick={() => set('subject', subject === 'general' ? '' : 'general')}>{t('general')} <bdi>{notes.data.filter((n) => !n.subjectId).length}</bdi></button>}
+      <div className="g3-bar">
+        <div className="tabs" role="group" aria-label={t('notes')}>
+          {tabs.map(([k, key]) => <button key={k} type="button" aria-pressed={tab === k} className={tab === k ? 'is-active' : ''} onClick={() => set('f', k, 'all')}>{t(key)}</button>)}
         </div>
-        <label className="nt-find"><Search size={18} aria-hidden /><input type="search" aria-label={t('searchNotes')} placeholder={t('searchNotes')} value={text} onChange={(e) => setText(e.target.value)} /></label>
-        <Link to="/notes/new" className="btn primary nt-new">{t('newNote')}<Plus size={20} aria-hidden /></Link>
+        <div className="g3-bar-end">
+          <button type="button" className={`g3-icobtn${tools === 'search' || q ? ' is-on' : ''}`} aria-label={t('g2Search')} aria-expanded={tools === 'search'} onClick={() => setTools(tools === 'search' ? '' : 'search')}><NIcon name="search" size={18} aria-hidden /></button>
+          <button type="button" className={`g3-icobtn${tools === 'filter' || subject || tag ? ' is-on' : ''}`} aria-label={t('g2Filter')} aria-expanded={tools === 'filter'} onClick={() => setTools(tools === 'filter' ? '' : 'filter')}><NIcon name="filter" size={18} aria-hidden /></button>
+          <ViewToggle value={view} onChange={(v) => set('view', v, 'rows')} />
+        </div>
       </div>
-      {tags.length > 0 && <div className="nt-chips nt-tags" role="group" aria-label={t('tag')}>
-        {tags.map((x) => <button key={x} type="button" aria-pressed={tag === x} onClick={() => set('tag', tag === x ? '' : x)}>#{x}</button>)}
+      {tools === 'search' && <label className="search g3-tool"><NIcon name="search" size={18} aria-hidden /><input type="search" autoFocus value={q} placeholder={t('searchNotes')} aria-label={t('searchNotes')} onChange={(e) => set('q', e.target.value)} /></label>}
+      {tools === 'filter' && <div className="g3-tool g3-filters">
+        <Select aria-label={t('subject')} value={subject} onChange={(e) => set('subject', e.target.value)}>
+          <option value="">{t('allSubjects')}</option>
+          {subjects.data.filter((s) => notes.data.some((n) => n.subjectId === s.id)).map((s) => <option key={s.id} value={s.id}>{subjects.label(s)}</option>)}
+          {notes.data.some((n) => !n.subjectId) && <option value="general">{t('general')}</option>}
+        </Select>
+        {tags.length > 0 && <div className="chips" role="group" aria-label={t('tag')}>{tags.map((x) => <button key={x} type="button" className={`tag ${tag === x ? 'blue' : ''}`} aria-pressed={tag === x} onClick={() => set('tag', tag === x ? '' : x)}>#{x}</button>)}</div>}
       </div>}
       <p className="sr" role="status">{t('found')}: {found.length}</p>
-      {!found.length ? <Empty title={t('noMatches')} /> : (
-        <ul className="nt-grid">
-          {found.map((n) => (
-            <li key={n.id}>
-              <Link to={`/notes/${n.id}`} className={`nt-card tone-${subjects.tone(n.subjectId)}`}>
-                <span className="nt-chip">{subjects.nameOf(n.subjectId)}</span>
-                <strong dir="auto">{n.title || t('untitled')}</strong>
-                <p dir="auto">{preview(n.body) || (n.images.length ? t('imagesOnly') : '')}</p>
-                <time dateTime={new Date(n.updatedAt).toISOString()}>{when(n.updatedAt)}</time>
-              </Link>
-            </li>
-          ))}
-          <li><Link to="/notes/new" className="nt-card nt-start"><Plus size={34} aria-hidden /><span>{t('eStartNote')}</span></Link></li>
-        </ul>
+      {!rows.length ? <div className="card"><Empty title={t(tab === 'pinned' && !q && !subject && !tag ? 'g3NoPinned' : 'noMatches')} /></div> : view === 'rows' ? (
+        <ul className="g3-nlist">{rows.map(({ n, pinned, sub, tint }) => (
+          <li key={n.id}><Link to={`/notes/${n.id}`} className="card g3-nrow">
+            <span className={`tile ${tint}`} aria-hidden="true"><NIcon name="notebook" size={20} /></span>
+            <span className="g3-nmain"><strong dir="auto">{n.title || t('untitled')}</strong><span className="g3-sub" dir="auto">{sub.join(' · ')}</span></span>
+            <span className={`tag ${pinned ? 'cyan' : 'gray'}`}>{t(pinned ? 'g3PinnedTag' : 'g3NoteTag')}</span>
+            <NIcon name={Go} size={18} className="g3-go" aria-hidden />
+          </Link></li>
+        ))}</ul>
+      ) : (
+        <ul className="g3-ngrid">{rows.map(({ n, pinned, sub, tint }) => (
+          <li key={n.id}><Link to={`/notes/${n.id}`} className="card g3-ncard">
+            <span className={`tile ${tint}`} aria-hidden="true"><NIcon name="notebook" size={20} /></span>
+            <strong dir="auto">{n.title || t('untitled')}</strong>
+            <span className="g3-sub" dir="auto">{sub.join(' · ')}</span>
+            <span className={`tag ${pinned ? 'cyan' : 'gray'}`}>{t(pinned ? 'g3PinnedTag' : 'g3NoteTag')}</span>
+          </Link></li>
+        ))}</ul>
       )}
+      <div className="g3-foot"><AskAiButton hint={t('g3AskNotes')} about={t('notes')} suggestions={['aiExplain', 'aiExample']} /></div>
     </>
   );
 }
@@ -75,9 +102,11 @@ function List() {
 export default function NotesPage() {
   const { t } = usePrefs();
   return (
-    <>
-      <PageHead title={t('notes')}><p>{t('eNotesSub')}</p></PageHead>
-      <NeedsRules><List /><Link to="/notes/new" className="btn primary fab nt-fab"><Plus size={20} aria-hidden />{t('newNote')}</Link></NeedsRules>
-    </>
+    <div className="g3-page">
+      <G3Head title={t('notes')} sub={t('g3NotesSub')} crumb={['Enghub', t('notes')]}>
+        <Link to="/notes/new" className="btn primary"><NIcon name="check" size={18} aria-hidden />{t('g3NewNote')}</Link>
+      </G3Head>
+      <NeedsRules><List /></NeedsRules>
+    </div>
   );
 }
